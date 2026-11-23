@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+## Project
+
+inkle (`com.kaylakautai.inkle`) is a single-module Jetpack Compose reading app: Firebase Auth for sign-in (email + Google via Credential Manager), Firestore for users/books/sessions, and the Google Books API for search and book details.
+
+## Commands
+
+```bash
+./gradlew -q :app:assembleDebug                   # build
+./gradlew :app:testDebugUnitTest                  # all unit tests (what CI runs)
+./gradlew :app:testDebugUnitTest --tests "com.kaylakautai.inkle.ui.session.SessionViewModelTest"
+./gradlew :app:testDebugUnitTest --tests "*SessionViewModelTest.someTestName"
+./gradlew :app:connectedDebugAndroidTest          # instrumented tests (needs device/emulator)
+firebase deploy --only firestore:rules            # deploy firestore.rules
+firebase deploy --only hosting                    # deploy hosting/public
+```
+
+CI (`.github/workflows/unit-tests.yml`) runs only `:app:testDebugUnitTest` on JDK 21. No lint task is configured.
+
+## Secrets / config
+
+- `secrets.properties` (root, not committed) holds `BOOKS_API_KEY`; Gradle injects it into `BuildConfig.BOOKS_API_KEY`. A key change needs a rebuild. Unit tests don't need it.
+- The Books key is restricted to the app package + signing SHA-1. `BooksApiKeyInterceptor` sends `X-Android-Package` and `X-Android-Cert` (SHA-1 of the running APK's signature) on every request; a mismatch gives 403.
+- `google-services.json` is committed and only covers Auth/Firestore.
+- Dependency versions not inline in `app/build.gradle.kts` live in `buildSrc/src/main/kotlin/com/kaylakautai/inkle/dependencies/Libs.kt` (referenced as `Libs.*`).
+
+## Architecture
+
+**MVVM with a shared activity-scoped `MainViewModel`.** `MainActivity` hosts the nav graph and renders global UI from `MainViewModel` flows: full-screen loading, `InkleDialog`, toasts, the connection banner, and the stamp celebration overlay (`StampCelebrationViewModel`, activity-scoped because books can be finished from several screens).
+
+- Every screen ViewModel extends `common/BaseViewModel`, which forwards `navigate`, `navigateBack`, `showDialog`, `showErrorDialog`, `showToast`, `showWriteToast`, `updateLoadingState` to `MainViewModel`. ViewModels never touch the navigator directly.
+- Screens call `ViewModelBinding(viewModel, navigator)` first. It injects the `MainViewModel` and, if `isNavigationDestination = true`, collects `MainViewModel.navigationFlow` and performs `NavigateTo` / `NavigateBack` / `PopTo` (defined in `nav/InkleNavHost.kt`) on the `DestinationsNavigator`. A destination ViewModel without a navigator throws.
+- Navigation uses **Compose Destinations** (KSP): screens annotated `@Destination<RootGraph>`; generated code (`NavGraphs`, `*ScreenDestination`) lands in `com.kaylakautai.inkle.ui`. Build after adding/changing destination args.
+- Screen packages under `ui/` follow `XScreen` (wiring, lifecycle) → `XContent` (stateless UI) → `XUiState` + `XViewModel`. Shared composables are in `ui/components`, theme tokens (`Ink`, `Muted`, spacing, fonts) in `ui/theme`. User-facing strings go in `res/values/strings.xml`; ViewModels resolve them via `BaseViewModel.getString` (backed by `DependencyContextWrapper`).
+- DI is Hilt (`di/AppModule`, `AuthModule`, `CoroutineModule`). Use `CoroutineDispatcherProvider` rather than hard-coded dispatchers so tests can swap it.
+
+**Data layer.**
+- `repo/FireRepository` owns Firestore. `startListening(userId)` keeps `user`, `savedBooks`, `sessions` `StateFlow`s live via snapshot listeners until `clearUserData`. Reads use `Source.CACHE` when offline.
+- Writes go through `repo/FirestoreWrites.kt` (`awaitWrite` / `onWriteDone`) returning `WriteResult.SAVED` or `SAVED_OFFLINE`: offline (or after a 5s timeout) the write is treated as saved locally, since the Firestore Task never completes without the server. Show the result with `showWriteToast`.
+- `repo/BookRepository` + `network/BookApi` (Retrofit) for Google Books, with an OkHttp disk cache and `CacheForOfflineInterceptor` so previously seen books work offline. `ConnectivityObserver` drives the connection banner.
+- `auth/AuthRepository` wraps Firebase Auth; failures map to `AuthException`/`common/AuthFailureMessages`. Network/general errors use `common/ErrorType`.
+
+**Firestore rules coupling.** `firestore.rules` validates whole documents on every write. Field names and limits in `model/StoredBook.kt` (e.g. `MAX_AUTHORS`, `MAX_PAGE`), `MSession`/`StoredSession`, `MUser`, and `model/TextLimits.kt` must match the rules. `MBook.toStoredDocument()` omits blank/placeholder values; `invalidStoredBookFields` finds legacy/placeholder fields that FireRepository removes so older documents become updatable again. When changing a stored field, update the model, the rules, and deploy the rules together.
+
+## Testing
+
+- Unit tests are JVM-only (`unitTests.isReturnDefaultValues = true`), using JUnit4, coroutines-test, MockK, MockWebServer.
+- ViewModel tests extend `testing/BaseViewModelTest`, which provides `MainDispatcherRule`, a real `MainViewModel`, `collectNavigation`, `dialog()`, and `assertErrorDialog`.
+- Firestore is faked with `testing/FakeFirestore` + `ImmediateTask`; auth with `auth/FakeAuthRepository` / `FakeGoogleIdTokenProvider`; also `FakeConnectivityObserver`, `FakeSharedPreferences`, `TestContext`, and `TestData` fixtures. Reuse these instead of new mocks.
+
+## Working rules
+
+- Never run `firebase deploy` or edit `secrets.properties` without asking first.
+- After changes, run only the relevant test classes (`./gradlew :app:testDebugUnitTest --tests "*XViewModel*Test"`; the wildcard before `Test` also catches split classes like `UserViewModelAccountTest` / `UserViewModelProfileTest`), not the full suite. Don't run `connectedDebugAndroidTest` unless asked.
+- Don't read `build/`, `.gradle/`, or KSP-generated code (`app/build/generated/ksp/`: `NavGraphs`, `*ScreenDestination`); build instead.
+- For Compose, Material 3, Firebase, Hilt, or Compose Destinations APIs, use the `find-docs` skill (Context7) before writing code.
+- New screen = `XScreen` + `XViewModel` (extending `BaseViewModel`) + `XUiState`, with UI split into `XContent` when it isn't trivial, plus a `BaseViewModelTest` using the existing fakes.
+  - Top-level destination: annotate `@Destination<RootGraph>`, take a `navigator: DestinationsNavigator`, pass it to `ViewModelBinding`, and set `override val isNavigationDestination = true` in the ViewModel. Without the override, its navigation events are never collected; with it but no navigator, `ViewModelBinding` throws.
+  - Dashboard tab (like Home, Search, Session, User): add a `DashboardTab` entry in `DashboardScreen`, call `ViewModelBinding(viewModel)` without a navigator, and leave `isNavigationDestination` false. Navigation from a tab goes through the Dashboard's binding.
