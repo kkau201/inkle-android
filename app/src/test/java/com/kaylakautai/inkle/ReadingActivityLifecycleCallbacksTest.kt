@@ -1,6 +1,7 @@
 package com.kaylakautai.inkle
 
 import android.app.Activity
+import androidx.fragment.app.FragmentActivity
 import io.mockk.mockk
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -30,6 +31,28 @@ class ReadingActivityLifecycleCallbacksTest {
         callbacks.onActivityDestroyed(first)
 
         assertNull(callbacks.currentActivity)
+    }
+
+    @Test
+    fun asAnActivityProvider_returnsTheCurrentActivity() {
+        callbacks.onActivityResumed(first)
+
+        assertSame(first, callbacks.currentActivity())
+    }
+
+    @Test
+    fun asAnActivityProvider_fragmentActivityIsNullForAPlainActivity() {
+        callbacks.onActivityResumed(first)
+
+        assertNull(callbacks.currentFragmentActivity())
+    }
+
+    @Test
+    fun asAnActivityProvider_returnsAFragmentActivity() {
+        val fragmentActivity = mockk<FragmentActivity>(relaxed = true)
+        callbacks.onActivityResumed(fragmentActivity)
+
+        assertSame(fragmentActivity, callbacks.currentFragmentActivity())
     }
 
     @Test

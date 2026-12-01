@@ -1,7 +1,7 @@
 package com.kaylakautai.inkle.di
 
 import android.content.Context
-import com.kaylakautai.inkle.InkleApp
+import com.kaylakautai.inkle.ReadingActivityLifecycleCallbacks
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.ActivityProvider
 import com.kaylakautai.inkle.network.BookApi
@@ -39,10 +39,8 @@ object AppModule {
 
     @Provides
     fun provideActivityProvider(
-        @ApplicationContext context: Context
-    ): ActivityProvider {
-        return context as InkleApp
-    }
+        callbacks: ReadingActivityLifecycleCallbacks
+    ): ActivityProvider = callbacks
 
     @Singleton
     @Provides

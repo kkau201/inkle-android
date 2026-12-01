@@ -1,25 +1,17 @@
 package com.kaylakautai.inkle
 
-import android.app.Activity
 import android.app.Application
-import androidx.fragment.app.FragmentActivity
-import com.kaylakautai.inkle.common.ActivityProvider
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
 @HiltAndroidApp
-class InkleApp: Application(), ActivityProvider {
-    private val activityLifecycleCallbacks = ReadingActivityLifecycleCallbacks()
+class InkleApp : Application() {
+    @Inject
+    lateinit var activityLifecycleCallbacks: ReadingActivityLifecycleCallbacks
 
     override fun onCreate() {
+        // Hilt injects the fields in super.onCreate().
         super.onCreate()
         registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
-    }
-
-    override fun currentActivity(): Activity? {
-        return activityLifecycleCallbacks.currentActivity
-    }
-
-    override fun currentFragmentActivity(): FragmentActivity? {
-        return currentActivity() as? FragmentActivity
     }
 }
