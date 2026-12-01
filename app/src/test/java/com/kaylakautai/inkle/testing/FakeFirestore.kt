@@ -109,7 +109,8 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
 
     /**
      * Sends what Firestore now holds to every listener, as Firestore does when documents
-     * change. [fromCache] marks it as read from the device cache rather than the server.
+     * change. Writes through this fake do it themselves, so only tests that change [profile] or
+     * [books] directly need to call it. [fromCache] marks it as read from the device cache rather than the server.
      */
     fun pushChanges(fromCache: Boolean = false) {
         userListeners.toList().forEach { (uid, listener) ->
@@ -187,6 +188,7 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
                     userUpdates += updates
                     userWriteError?.let { return@answers Tasks.forException<Void>(it) }
                     profile = profile?.withUpdates(updates)
+                    pushChanges()
                     pendingUserWrite?.task ?: Tasks.forResult<Void>(null)
                 }
             }
@@ -198,11 +200,13 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
             if (!online) {
                 // Firestore applies it locally and syncs later.
                 books = books.map { if (it.id == id) it.withUpdates(updates) else it }
+                pushChanges()
                 return@coAnswers WriteResult.SAVED_OFFLINE
             }
             if (holdBookUpdates) heldBookUpdates.await()
             bookUpdateError?.let { throw it }
             books = books.map { if (it.id == id) it.withUpdates(updates) else it }
+            pushChanges()
             WriteResult.SAVED
         }
         every { bookQuery.add(any()) } answers {
@@ -211,6 +215,7 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
             addedBooks += doc
             bookAddError?.let { return@answers immediateTask<DocumentReference>(error = it) }
             books = books + doc.toBook(id = "added-${addedBooks.size}")
+            pushChanges()
             immediateTask(result = mockk<DocumentReference>())
         }
         every { bookQuery.document(any()) } answers {
@@ -251,6 +256,7 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
         deletedBookIds += docId
         bookDeleteErrors[docId]?.let { return immediateTask(error = it) }
         books = books.filterNot { it.id == docId }
+        pushChanges()
         return immediateTask()
     }
 

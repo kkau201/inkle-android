@@ -129,15 +129,7 @@ class UpdateUserViewModel @Inject constructor(
                 showToast(getString(R.string.update_user_error))
                 return@launch
             }
-            // The save is done. Refresh the shared profile so the Profile screen shows the
-            // new details; if that read fails, it reloads them itself.
-            try {
-                fireRepository.fetchUser(userId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.d(TAG, "Refreshing profile after save failed: $e")
-            }
+            // The Profile screen shows the new details through the repository's listener.
             updateLoadingState(LoadingState.Idle)
             showWriteToast(result, savedRes = R.string.update_user_saved)
             navigateBack()

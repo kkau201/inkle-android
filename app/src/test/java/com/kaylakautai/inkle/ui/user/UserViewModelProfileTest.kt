@@ -252,6 +252,8 @@ class UserViewModelProfileTest : BaseViewModelTest() {
 
     @Test
     fun saveGoalAndReward_savesBothForThisYearAndShowsThem() = runTest {
+        // As on the Dashboard: the shared profile updates itself when the document changes.
+        fireRepository.startListening(UID)
         viewModel.loadUser()
 
         viewModel.onSaveGoalAndReward(goal = 6, reward = "  a spa day ")
@@ -268,6 +270,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
     @Test
     fun saveGoalAndReward_blankReward_removesIt() = runTest {
         firestore.profile = TestData.profile.copy(reward = "a spa day", rewardYear = thisYear)
+        fireRepository.startListening(UID)
         viewModel.loadUser()
 
         viewModel.onSaveGoalAndReward(goal = 8, reward = "  ")

@@ -65,8 +65,8 @@ class SessionViewModelTest : BaseViewModelTest() {
     fun setUp() {
         givenSavedBooks(TestData.books + TestData.otherReadingBook)
         givenSessions(listOf(TestData.session))
-        coEvery { fireRepository.logSession(any(), any()) } returns WriteResult.SAVED
-        coEvery { fireRepository.deleteSession(any(), any()) } returns WriteResult.SAVED
+        coEvery { fireRepository.logSession(any(), any()) } coAnswers { savedAndSynced() }
+        coEvery { fireRepository.deleteSession(any(), any()) } coAnswers { savedAndSynced() }
         coEvery { fireRepository.updateBook(any(), any()) } returns WriteResult.SAVED
 
         viewModel = SessionViewModel(
@@ -83,8 +83,22 @@ class SessionViewModelTest : BaseViewModelTest() {
         coEvery { fireRepository.fetchSavedBooksByUser(UID) } returns DataOrException(data = books, e = error)
     }
 
+    /** The sessions Firestore holds: what the first load reads, and what the listener sends after a write. */
+    private var storedSessions = emptyList<MSession>()
+
     private fun givenSessions(sessions: List<MSession>) {
-        coEvery { fireRepository.fetchSessions(UID) } returns sessions
+        storedSessions = sessions
+        // Like the real fetch, a read also publishes what it found.
+        coEvery { fireRepository.fetchSessions(UID) } coAnswers {
+            liveSessions.value = sessions
+            sessions
+        }
+    }
+
+    /** A saved write reaches the screen through the repository's listener, not a re-read. */
+    private fun savedAndSynced(): WriteResult {
+        liveSessions.value = storedSessions
+        return WriteResult.SAVED
     }
 
     /** Loads, opens the log form and fills in a valid entry for [TestData.readingBook]. */
@@ -102,7 +116,7 @@ class SessionViewModelTest : BaseViewModelTest() {
     private fun captureLog(): Pair<io.mockk.CapturingSlot<MSession>, io.mockk.CapturingSlot<PageUpdate>> {
         val session = slot<MSession>()
         val page = slot<PageUpdate>()
-        coEvery { fireRepository.logSession(capture(session), capture(page)) } returns WriteResult.SAVED
+        coEvery { fireRepository.logSession(capture(session), capture(page)) } coAnswers { savedAndSynced() }
         return session to page
     }
 
@@ -132,6 +146,18 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         liveSessions.value = listOf(newSession, TestData.session)
 
+        assertEquals(listOf(newSession, TestData.session), state.sessions)
+    }
+
+    @Test
+    fun onSaveSession_doesNotReReadSessions_theListenerDeliversThem() = runTest {
+        fillValidLog()
+        givenSessions(listOf(newSession, TestData.session))
+
+        viewModel.onSaveSession()
+
+        // Only the first load read them; the journal got the new one from the listener.
+        coVerify(exactly = 1) { fireRepository.fetchSessions(UID) }
         assertEquals(listOf(newSession, TestData.session), state.sessions)
     }
 
@@ -382,7 +408,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         fillValidLog(pages = "12", note = "  Chapter 3  ")
         givenSessions(listOf(newSession, TestData.session))
         val saved = slot<MSession>()
-        coEvery { fireRepository.logSession(capture(saved), any()) } returns WriteResult.SAVED
+        coEvery { fireRepository.logSession(capture(saved), any()) } coAnswers { savedAndSynced() }
 
         viewModel.onSaveSession()
 
@@ -405,7 +431,7 @@ class SessionViewModelTest : BaseViewModelTest() {
     fun onSaveSession_blankNote_isSavedWithoutNote() = runTest {
         fillValidLog(note = "   ")
         val saved = slot<MSession>()
-        coEvery { fireRepository.logSession(capture(saved), any()) } returns WriteResult.SAVED
+        coEvery { fireRepository.logSession(capture(saved), any()) } coAnswers { savedAndSynced() }
 
         viewModel.onSaveSession()
 
@@ -420,7 +446,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         viewModel.onMonthChanged(2)
         viewModel.onDayChanged("29")
         val saved = slot<MSession>()
-        coEvery { fireRepository.logSession(capture(saved), any()) } returns WriteResult.SAVED
+        coEvery { fireRepository.logSession(capture(saved), any()) } coAnswers { savedAndSynced() }
 
         viewModel.onSaveSession()
 
@@ -644,7 +670,10 @@ class SessionViewModelTest : BaseViewModelTest() {
     @Test
     fun onSaveSession_offline_savesAndSaysItWillSync() = runTest {
         fillValidLog(pages = "12")
-        coEvery { fireRepository.logSession(any(), any()) } returns WriteResult.SAVED_OFFLINE
+        coEvery { fireRepository.logSession(any(), any()) } coAnswers {
+            savedAndSynced()
+            WriteResult.SAVED_OFFLINE
+        }
         givenSessions(listOf(newSession, TestData.session)) // read from the device cache
 
         viewModel.onSaveSession()
@@ -974,7 +1003,10 @@ class SessionViewModelTest : BaseViewModelTest() {
     @Test
     fun onRemoveSession_offline_removesAndSaysItWillSync() = runTest {
         viewModel.onLoad()
-        coEvery { fireRepository.deleteSession(any(), any()) } returns WriteResult.SAVED_OFFLINE
+        coEvery { fireRepository.deleteSession(any(), any()) } coAnswers {
+            savedAndSynced()
+            WriteResult.SAVED_OFFLINE
+        }
         givenSessions(emptyList())
 
         viewModel.onRemoveSession(TestData.session)

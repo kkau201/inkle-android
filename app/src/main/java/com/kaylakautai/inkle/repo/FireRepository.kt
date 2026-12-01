@@ -127,6 +127,14 @@ class FireRepository @Inject constructor(
         sessions.value = emptyList()
     }
 
+    /*
+     * Two ways in, with different jobs. The snapshot listeners ([startListening]) keep [user],
+     * [savedBooks] and [sessions] current, and are what shows the result of a write. The
+     * fetch* functions below are for a screen's first load: they report a failure to the caller
+     * and fill the flows before the server's first snapshot arrives. Don't re-fetch after a
+     * write; the listener already delivers it, offline too.
+     */
+
     suspend fun fetchUser(userId: String?): DataOrException<MUser?, Exception> {
         val result = getUserDetailsFromDatabase(userId)
 

@@ -228,22 +228,12 @@ class UpdateViewModel @Inject constructor(
         }
     }
 
+    /** Details (underneath) shows the change through the repository's listener. */
     private fun onSaved(result: WriteResult) {
-        viewModelScope.launch {
-            // Refresh the shared shelf so Details (underneath) shows the change straight away.
-            // The save already succeeded, so a failed refresh doesn't change the outcome.
-            try {
-                fireRepository.fetchSavedBooksByUser()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("Error", "onSaved: Error refreshing books", e)
-            }
-            saving = false
-            updateLoadingState(LoadingState.Idle)
-            showWriteToast(result, savedRes = R.string.update_book_success)
-            navigateBack()
-        }
+        saving = false
+        updateLoadingState(LoadingState.Idle)
+        showWriteToast(result, savedRes = R.string.update_book_success)
+        navigateBack()
     }
 
     private fun onSaveFailed() {

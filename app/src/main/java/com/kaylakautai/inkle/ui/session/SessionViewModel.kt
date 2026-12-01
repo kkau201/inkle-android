@@ -219,12 +219,11 @@ class SessionViewModel @Inject constructor(
         viewModelScope.launch(dispatchers.getIo()) {
             try {
                 val result = fireRepository.logSession(session, page)
-                // Includes the new session even offline (Firestore's cache has it).
-                val sessions = fireRepository.fetchSessions(userId)
+                // The new session reaches the journal through the repository's listener, even
+                // offline (Firestore applies the write to its cache straight away).
                 withContext(dispatchers.getMain()) {
                     uiState.update {
                         it.withToday().copy(
-                            sessions = sessions,
                             logging = false,
                             changingDate = false,
                             pagesInput = "",
@@ -379,15 +378,12 @@ class SessionViewModel @Inject constructor(
     private fun deleteSession(session: MSession) {
         val sessionId = session.id ?: return
         val book = uiState.value.books.find { it.shelfId() == session.googleBookId }
-        val userId = authRepository.currentUserId ?: return
         // Removed together, so the book's page and its journal stay in step.
         val page = book?.pageAfterRemoving(session)
         viewModelScope.launch(dispatchers.getIo()) {
             try {
                 val result = fireRepository.deleteSession(sessionId, page)
-                val sessions = fireRepository.fetchSessions(userId)
                 withContext(dispatchers.getMain()) {
-                    uiState.update { it.copy(sessions = sessions) }
                     showWriteToast(
                         result,
                         savedRes = R.string.session_removed,

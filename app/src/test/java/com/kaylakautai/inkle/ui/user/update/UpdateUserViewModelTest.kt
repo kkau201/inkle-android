@@ -45,6 +45,8 @@ class UpdateUserViewModelTest : BaseViewModelTest() {
             DependencyContextWrapper(fakeContext())
         )
         viewModel.setMainViewModel(mainViewModel)
+        // As on the Dashboard: the profile updates itself when the document changes.
+        fireRepository.startListening(TestData.UID)
     }
 
     private fun assertNothingSaved() = assertTrue(firestore.userUpdates.isEmpty())
@@ -280,20 +282,6 @@ class UpdateUserViewModelTest : BaseViewModelTest() {
         assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
         // Profile shows the edit straight away, from the device cache.
         assertEquals(TestData.EDITED_DISPLAY_NAME, fireRepository.user.value?.displayName)
-    }
-
-    @Test
-    fun save_refreshAfterSaveFails_stillConfirmsAndGoesBack() = runTest {
-        collectNavigation()
-        viewModel.onLoad()
-        firestore.userError = FakeFirestore.unavailable() // the read after the write fails
-
-        viewModel.onUpdateClick()
-
-        assertEquals(str(R.string.update_user_saved), mainViewModel.toastFlow.value)
-        assertEquals(listOf<NavigationEvent?>(NavigateBack), navigationEvents)
-        // Profile keeps showing the last known details (not blank) until it reloads.
-        assertEquals(TestData.DISPLAY_NAME, fireRepository.user.value?.displayName)
     }
 
     @Test

@@ -253,7 +253,9 @@ class UpdateViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun save_refreshesShelfSoDetailsShowsTheChange() = runTest {
+    fun save_updatesTheSharedShelfSoDetailsShowsTheChange() = runTest {
+        // As on the Dashboard: the shared shelf updates itself when the books change.
+        firestore.repository.startListening(TestData.UID)
         open(readingBook.googleBookId!!)
         viewModel.onStatusChanged(BookStatus.FINISHED)
 

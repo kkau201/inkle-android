@@ -400,7 +400,6 @@ class DetailsViewModel @Inject constructor(
             if (status == BookStatus.FINISHED) {
                 celebrations.bookFinished(storedBook.shelfKey(), finished)
             }
-            fetchSavedBooks()
         }
     }
 
@@ -438,7 +437,6 @@ class DetailsViewModel @Inject constructor(
             if (status == BookStatus.FINISHED && saved.bookStatus != BookStatus.FINISHED) {
                 celebrations.bookFinished(saved.shelfKey(), finished)
             }
-            fetchSavedBooks()
         }
     }
 
@@ -483,13 +481,7 @@ class DetailsViewModel @Inject constructor(
                 Log.e("Error", "removeBooks: Error deleting books", e)
                 showToast(getString(R.string.book_remove_error))
             }
-            // Refresh either way: some copies may have been removed.
-            fetchSavedBooks()
         }
-    }
-
-    private fun fetchSavedBooks() = viewModelScope.launch {
-        fireRepository.fetchSavedBooksByUser()
     }
 
     fun navToUpdateScreen() {

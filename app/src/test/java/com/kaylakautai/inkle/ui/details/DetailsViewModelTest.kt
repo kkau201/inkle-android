@@ -55,6 +55,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
     @Before
     fun setUp() {
         firestore.books = TestData.books + datedFinishedBook
+        // As on the Dashboard: the shelf updates itself when the books change.
+        fireRepository.startListening(UID)
         givenGoogleBooksReachable()
     }
 

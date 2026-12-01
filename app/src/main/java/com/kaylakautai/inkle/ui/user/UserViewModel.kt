@@ -127,15 +127,7 @@ class UserViewModel @Inject constructor(
                 showToast(getString(R.string.stamp_card_save_error))
                 return@launch
             }
-            // Refresh the shared profile so the card shows the change; if this read fails,
-            // the next resume reloads it.
-            try {
-                fireRepository.fetchUser(userId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.d(TAG, "Refreshing profile after save failed: $e")
-            }
+            // The card shows the change through the repository's listener.
             showWriteToast(result, savedRes = R.string.stamp_card_saved)
         }
     }
