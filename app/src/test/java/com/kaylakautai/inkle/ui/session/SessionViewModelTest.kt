@@ -2,7 +2,6 @@ package com.kaylakautai.inkle.ui.session
 
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.StoredBook
@@ -75,9 +74,8 @@ class SessionViewModelTest : BaseViewModelTest() {
             authRepository,
             celebrations,
             clock,
-            DependencyContextWrapper(fakeContext())
+            services()
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     private fun givenSavedBooks(books: List<MBook>?, error: Exception? = null) {
@@ -264,7 +262,7 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         assertFalse(state.booksLoaded)
         assertTrue(state.loadFailed)
-        assertNull(mainViewModel.toastFlow.value)
+        assertNull(appUi.toastFlow.value)
     }
 
     @Test
@@ -314,7 +312,7 @@ class SessionViewModelTest : BaseViewModelTest() {
     @Test
     fun onBookClick_opensThatBooksDetails() = runTest {
         val events = mutableListOf<NavigationEvent?>()
-        collectNavigation(mainViewModel, into = events)
+        collectNavigation(appUi, into = events)
 
         viewModel.onBookClick(TestData.readingBook.googleBookId!!)
 
@@ -445,7 +443,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         assertEquals(listOf(newSession, TestData.session), state.sessions)
         assertFalse(state.logging)
         assertEquals("", state.pagesInput)
-        assertEquals(str(R.string.session_saved), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_saved), appUi.toastFlow.value)
     }
 
     @Test
@@ -527,7 +525,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         assertEquals(15, saved.captured.pages)
         assertEquals(35, saved.captured.endPage)
         assertEquals(35, page.captured.page)
-        assertEquals(str(R.string.session_saved), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_saved), appUi.toastFlow.value)
     }
 
     @Test
@@ -699,7 +697,7 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         viewModel.onSaveSession()
 
-        assertEquals(str(R.string.saved_offline_toast), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.saved_offline_toast), appUi.toastFlow.value)
         assertFalse(state.logging)
         assertEquals(listOf(newSession, TestData.session), state.sessions)
     }
@@ -715,7 +713,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         confirmed.complete(WriteResult.SAVED)
 
         coVerify(exactly = 1) { fireRepository.logSession(any(), any()) }
-        assertEquals(str(R.string.session_saved), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_saved), appUi.toastFlow.value)
     }
 
     @Test
@@ -762,7 +760,7 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         viewModel.onSaveSession()
 
-        assertEquals(str(R.string.session_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_error), appUi.toastFlow.value)
         assertTrue(state.logging)
         assertEquals("12", state.pagesInput)
     }
@@ -849,7 +847,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         assertEquals(todayDisplay, updates.captured[StoredBook.FINISHED_ON])
         assertNotNull(updates.captured[StoredBook.FINISHED_READING])
         assertNull(state.finishing)
-        assertEquals(str(R.string.session_marked_finished), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_marked_finished), appUi.toastFlow.value)
     }
 
     @Test
@@ -880,7 +878,7 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         viewModel.onConfirmFinish()
 
-        assertEquals(str(R.string.saved_offline_toast), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.saved_offline_toast), appUi.toastFlow.value)
     }
 
     @Test
@@ -890,7 +888,7 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         viewModel.onConfirmFinish()
 
-        assertEquals(str(R.string.update_book_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.update_book_error), appUi.toastFlow.value)
     }
 
     @Test
@@ -901,7 +899,7 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         assertNull(state.finishing)
         coVerify(exactly = 0) { fireRepository.updateBook(any(), any()) }
-        assertEquals(str(R.string.session_saved), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_saved), appUi.toastFlow.value)
     }
 
     @Test
@@ -930,7 +928,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         viewModel.onConfirmFinish()
 
         assertEquals(todayDisplay, updates.captured[StoredBook.FINISHED_ON])
-        assertEquals(str(R.string.session_marked_finished), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_marked_finished), appUi.toastFlow.value)
     }
 
     @Test
@@ -1053,8 +1051,8 @@ class SessionViewModelTest : BaseViewModelTest() {
         // An older-style session (no end page): the book's place isn't touched.
         coVerify { fireRepository.deleteSession(TestData.session.id!!, null) }
         assertTrue(state.sessions.isEmpty())
-        assertNull(mainViewModel.dialogFlow.value)
-        assertEquals(str(R.string.session_removed), mainViewModel.toastFlow.value)
+        assertNull(appUi.dialogFlow.value)
+        assertEquals(str(R.string.session_removed), appUi.toastFlow.value)
     }
 
     @Test
@@ -1070,7 +1068,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertTrue(state.sessions.isEmpty())
-        assertEquals(str(R.string.removed_offline_toast), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.removed_offline_toast), appUi.toastFlow.value)
     }
 
     @Test
@@ -1080,14 +1078,14 @@ class SessionViewModelTest : BaseViewModelTest() {
         dialog().onSecondaryClick!!()
 
         coVerify(exactly = 0) { fireRepository.deleteSession(any(), any()) }
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
     fun onRemoveSession_unsavedSession_showsNoDialog() {
         viewModel.onRemoveSession(TestData.session.copy(id = null))
 
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -1099,7 +1097,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertEquals(listOf(TestData.session), state.sessions)
-        assertEquals(str(R.string.session_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.session_error), appUi.toastFlow.value)
     }
 
     /** Two sittings: pages 1-20, then 21-32, with the book saved as on page 32. */

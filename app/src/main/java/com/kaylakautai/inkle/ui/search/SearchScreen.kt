@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
-import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.utils.keyboardAsState
@@ -27,7 +26,6 @@ import com.kaylakautai.inkle.utils.keyboardAsState
 fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel()
 ) {
-    ViewModelBinding(viewModel)
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current

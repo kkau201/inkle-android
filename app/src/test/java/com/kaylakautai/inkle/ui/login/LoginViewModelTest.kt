@@ -10,7 +10,6 @@ import com.kaylakautai.inkle.auth.AuthUser
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.auth.NoActivityException
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Dashboard
@@ -44,12 +43,11 @@ class LoginViewModelTest : BaseViewModelTest() {
 
     private fun createViewModel(devLogin: DevLogin = DevLogin()) {
         viewModel = LoginViewModel(
-            DependencyContextWrapper(fakeContext()),
+            services(),
             tokenProvider,
             authRepository,
             devLogin
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     // region Dev login (fills the form from a throwaway test account; debug builds only)
@@ -120,7 +118,7 @@ class LoginViewModelTest : BaseViewModelTest() {
         assertEquals(listOf("fake-id-token"), authRepository.receivedIdTokens)
         assertEquals(listOf(UID to TestData.DISPLAY_NAME), authRepository.createdUserDocuments)
         assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         assertNull(viewModel.uiState.value.errorMessage)
     }
 
@@ -151,10 +149,10 @@ class LoginViewModelTest : BaseViewModelTest() {
         tokenProvider.onRequest = { token.await() }
 
         viewModel.onGoogleSignInClick()
-        assertTrue(mainViewModel.loadingFlow.value is LoadingState.Loading)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Loading)
 
         token.complete("late-token")
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         assertEquals(listOf("late-token"), authRepository.receivedIdTokens)
     }
 
@@ -177,7 +175,7 @@ class LoginViewModelTest : BaseViewModelTest() {
 
         assertNull(viewModel.uiState.value.errorMessage)
         assertTrue(navigationEvents.isEmpty())
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     @Test
@@ -185,12 +183,12 @@ class LoginViewModelTest : BaseViewModelTest() {
         collectNavigation()
         tokenProvider.onRequest = { CompletableDeferred<String>().await() }
         viewModel.onGoogleSignInClick()
-        assertTrue(mainViewModel.loadingFlow.value is LoadingState.Loading)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Loading)
 
         // What happens when the ViewModel is cleared mid-request.
         viewModel.viewModelScope.cancel()
 
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         assertNull(viewModel.uiState.value.errorMessage)
         assertTrue(navigationEvents.isEmpty())
     }
@@ -233,7 +231,7 @@ class LoginViewModelTest : BaseViewModelTest() {
         assertEquals(str(R.string.auth_error_use_password), viewModel.uiState.value.errorMessage)
         assertTrue(navigationEvents.isEmpty())
         assertTrue(authRepository.createdUserDocuments.isEmpty())
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     @Test
@@ -264,7 +262,7 @@ class LoginViewModelTest : BaseViewModelTest() {
         assertEquals(listOf("reader@example.com" to "secret"), authRepository.emailSignIns)
         assertTrue(authRepository.createdUserDocuments.isEmpty())
         assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     @Test
@@ -316,7 +314,7 @@ class LoginViewModelTest : BaseViewModelTest() {
             viewModel.uiState.value.errorMessage
         )
         assertTrue(navigationEvents.isEmpty())
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     @Test
@@ -354,12 +352,12 @@ class LoginViewModelTest : BaseViewModelTest() {
         viewModel.onSubmitClick()
 
         assertEquals(1, authRepository.verificationEmailsRequested)
-        val dialog = mainViewModel.dialogFlow.value
+        val dialog = appUi.dialogFlow.value
         assertEquals(str(R.string.verify_email_sent_title), dialog?.title)
         assertEquals(str(R.string.verify_email_sent_message), dialog?.message)
 
         dialog?.onPrimaryClick?.invoke()
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -370,7 +368,7 @@ class LoginViewModelTest : BaseViewModelTest() {
 
         viewModel.onSubmitClick()
 
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
         assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
     }
 
@@ -441,9 +439,9 @@ class LoginViewModelTest : BaseViewModelTest() {
         viewModel.onForgotPasswordClick()
 
         assertEquals(listOf("reader@example.com"), authRepository.passwordResetEmails)
-        assertEquals(str(R.string.reset_password_sent), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.reset_password_sent), appUi.toastFlow.value)
         assertNull(viewModel.uiState.value.errorMessage)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     @Test
@@ -457,8 +455,8 @@ class LoginViewModelTest : BaseViewModelTest() {
             str(R.string.auth_error_too_many_requests),
             viewModel.uiState.value.errorMessage
         )
-        assertNull(mainViewModel.toastFlow.value)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertNull(appUi.toastFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     // endregion

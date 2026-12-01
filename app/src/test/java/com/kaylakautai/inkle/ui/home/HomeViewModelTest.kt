@@ -2,7 +2,6 @@ package com.kaylakautai.inkle.ui.home
 
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MUser
@@ -45,9 +44,8 @@ class HomeViewModelTest : BaseViewModelTest() {
         viewModel = HomeViewModel(
             fireRepository,
             authRepository,
-            DependencyContextWrapper(fakeContext())
+            services()
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     private fun givenUserFetch(user: MUser?, error: Exception? = null) {
@@ -77,8 +75,8 @@ class HomeViewModelTest : BaseViewModelTest() {
             ),
             viewModel.uiState.value
         )
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.value)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -100,7 +98,7 @@ class HomeViewModelTest : BaseViewModelTest() {
         viewModel.onLoad()
 
         assertTrue(viewModel.uiState.value!!.readingList.isEmpty())
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
     }
 
     @Test
@@ -112,7 +110,7 @@ class HomeViewModelTest : BaseViewModelTest() {
         coVerify(exactly = 0) { fireRepository.fetchUser(any()) }
         coVerify(exactly = 0) { fireRepository.fetchSavedBooksByUser() }
         assertNull(viewModel.uiState.value)
-        assertTrue(mainViewModel.loadingFlow.value is LoadingState.Failed)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
         assertErrorDialog(R.string.error_unknown_user)
     }
 
@@ -124,7 +122,7 @@ class HomeViewModelTest : BaseViewModelTest() {
 
         coVerify(exactly = 0) { fireRepository.fetchSavedBooksByUser() }
         assertNull(viewModel.uiState.value)
-        assertEquals(LoadingState.Failed("Firestore unavailable"), mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Failed("Firestore unavailable"), appUi.loadingFlow.value)
         assertErrorDialog(R.string.error_unknown)
     }
 
@@ -136,8 +134,8 @@ class HomeViewModelTest : BaseViewModelTest() {
 
         viewModel.onLoad()
 
-        assertNull(mainViewModel.dialogFlow.value)
-        assertTrue(mainViewModel.loadingFlow.value !is LoadingState.Failed)
+        assertNull(appUi.dialogFlow.value)
+        assertTrue(appUi.loadingFlow.value !is LoadingState.Failed)
     }
 
     @Test
@@ -148,7 +146,7 @@ class HomeViewModelTest : BaseViewModelTest() {
         viewModel.onLoad()
 
         assertNull(viewModel.uiState.value)
-        assertEquals(LoadingState.Failed("Firestore unavailable"), mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Failed("Firestore unavailable"), appUi.loadingFlow.value)
         assertErrorDialog(R.string.error_unknown)
     }
 
@@ -189,9 +187,9 @@ class HomeViewModelTest : BaseViewModelTest() {
         authRepository.current = null
         viewModel.onLoad()
 
-        mainViewModel.dialogFlow.value!!.onPrimaryClick!!()
+        appUi.dialogFlow.value!!.onPrimaryClick!!()
 
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     // endregion
@@ -199,7 +197,7 @@ class HomeViewModelTest : BaseViewModelTest() {
     @Test
     fun onBookClick_navigatesToThatBooksDetails() = runTest {
         val events = mutableListOf<NavigationEvent?>()
-        collectNavigation(mainViewModel, into = events)
+        collectNavigation(appUi, into = events)
 
         viewModel.onBookClick(TestData.readingBook.id!!)
 

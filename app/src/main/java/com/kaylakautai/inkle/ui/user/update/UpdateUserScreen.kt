@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.LoadingState
-import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
 import com.kaylakautai.inkle.utils.keyboardAsState
@@ -33,7 +32,6 @@ fun UpdateUserScreen(
     viewModel: UpdateUserViewModel = hiltViewModel(),
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
-    ViewModelBinding(viewModel)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loadingState by viewModel.getLoadingState().collectAsStateWithLifecycle()
 

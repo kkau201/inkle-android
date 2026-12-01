@@ -16,7 +16,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
 
 @Composable
@@ -24,7 +23,6 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
-    ViewModelBinding(viewModel)
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(

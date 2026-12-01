@@ -2,45 +2,44 @@ package com.kaylakautai.inkle.common
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
-import com.kaylakautai.inkle.MainViewModel
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.nav.NavigateBack
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.repo.WriteResult
 import com.kaylakautai.inkle.ui.components.DialogState
 
+/**
+ * The base of every screen ViewModel. It forwards loading, dialogs, toasts and navigation to the
+ * shared [AppUi], which is injected, so there's nothing to set up before using them.
+ */
 abstract class BaseViewModel(
-    private val dependencyContextWrapper: DependencyContextWrapper
+    private val services: ViewModelServices
 ) : ViewModel() {
-    private lateinit var mainViewModel: MainViewModel
-
-    fun setMainViewModel(main: MainViewModel) {
-        mainViewModel = main
-    }
+    private val ui: AppUi get() = services.ui
 
     fun navigate(navigationEvent: NavigationEvent) {
-        mainViewModel.navigate(navigationEvent)
+        ui.navigate(navigationEvent)
     }
 
     fun navigateBack() {
-        mainViewModel.navigate(NavigateBack)
+        ui.navigate(NavigateBack)
     }
 
-    fun getLoadingState() = mainViewModel.loadingFlow
+    fun getLoadingState() = ui.loadingFlow
 
     fun updateLoadingState(state: LoadingState) {
-        if (state == mainViewModel.loadingFlow.value) return
-        if (state is LoadingState.Loading && mainViewModel.loadingFlow.value is LoadingState.Loading) return
+        if (state == ui.loadingFlow.value) return
+        if (state is LoadingState.Loading && ui.loadingFlow.value is LoadingState.Loading) return
 
-        mainViewModel.updateLoadingState(state)
+        ui.updateLoadingState(state)
     }
 
     fun showDialog(state: DialogState) {
-        mainViewModel.showDialog(state)
+        ui.showDialog(state)
     }
 
     fun dismissDialog() {
-        mainViewModel.dismissDialog()
+        ui.dismissDialog()
     }
 
     fun showErrorDialog(e: Throwable?) {
@@ -60,7 +59,7 @@ abstract class BaseViewModel(
     }
 
     fun showToast(text: String) {
-        mainViewModel.showToast(text)
+        ui.showToast(text)
     }
 
     /** Confirms a write: [savedRes] if the server has it, or that it'll sync once back online. */
@@ -68,15 +67,13 @@ abstract class BaseViewModel(
         result: WriteResult,
         @StringRes savedRes: Int,
         @StringRes offlineRes: Int = R.string.saved_offline_toast
-    ) {
-        showToast(getString(if (result == WriteResult.SAVED) savedRes else offlineRes))
-    }
+    ): Unit = showToast(getString(if (result == WriteResult.SAVED) savedRes else offlineRes))
 
     fun getString(@StringRes resId: Int): String {
-        return dependencyContextWrapper.context.getString(resId)
+        return services.context.getString(resId)
     }
 
     fun getString(@StringRes resId: Int, vararg args: String): String {
-        return dependencyContextWrapper.context.getString(resId, *args)
+        return services.context.getString(resId, *args)
     }
 }

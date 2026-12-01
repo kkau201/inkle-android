@@ -3,7 +3,6 @@ package com.kaylakautai.inkle.ui.user
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.UpdateUser
@@ -53,9 +52,8 @@ class UserViewModelProfileTest : BaseViewModelTest() {
             authRepository,
             FakeGoogleIdTokenProvider(),
             clock,
-            DependencyContextWrapper(fakeContext())
+            services()
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     // region Loading
@@ -66,8 +64,8 @@ class UserViewModelProfileTest : BaseViewModelTest() {
 
         assertEquals(loadedProfile, state.user)
         assertEquals(TestData.books, state.books)
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.value)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -86,7 +84,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         viewModel.loadUser()
 
         assertTrue(state.books.isEmpty())
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
     }
 
     @Test
@@ -97,7 +95,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
 
         verify(exactly = 0) { firestore.users.document(any()) }
         assertNull(state.user)
-        assertTrue(mainViewModel.loadingFlow.value is LoadingState.Failed)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
         assertErrorDialog(R.string.error_unknown_user)
     }
 
@@ -108,7 +106,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         viewModel.loadUser()
 
         assertNull(state.user)
-        assertEquals(LoadingState.Failed("Firestore unavailable"), mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Failed("Firestore unavailable"), appUi.loadingFlow.value)
         assertErrorDialog(R.string.error_unknown)
     }
 
@@ -119,7 +117,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         viewModel.loadUser()
 
         assertNull(state.user)
-        assertTrue(mainViewModel.loadingFlow.value is LoadingState.Failed)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
         assertErrorDialog(R.string.error_unknown)
     }
 
@@ -168,8 +166,8 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         assertTrue(state.booksFailed)
         assertTrue(state.books.isEmpty())
         // The profile itself loaded, so no blocking error dialog.
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.value)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -182,7 +180,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
 
         assertFalse(state.booksFailed)
         assertEquals(TestData.books, state.books)
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
     }
 
     @Test
@@ -193,7 +191,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         viewModel.onRetryBooksClick()
 
         assertTrue(state.booksFailed)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -267,7 +265,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         )
         assertEquals(6, state.user?.readingGoal)
         assertEquals("a spa day", state.user?.rewardFor(thisYear))
-        assertEquals(str(R.string.stamp_card_saved), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.stamp_card_saved), appUi.toastFlow.value)
     }
 
     @Test
@@ -321,7 +319,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
 
         viewModel.onSaveGoalAndReward(goal = 6, reward = "a spa day")
 
-        assertEquals(str(R.string.stamp_card_save_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.stamp_card_save_error), appUi.toastFlow.value)
         assertEquals(TestData.profile.readingGoal, state.user?.readingGoal)
     }
 
@@ -339,7 +337,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
     @Test
     fun editProfile_navigatesToUpdateUser() = runTest {
         val events = mutableListOf<NavigationEvent?>()
-        collectNavigation(mainViewModel, into = events)
+        collectNavigation(appUi, into = events)
 
         viewModel.navigateToUpdateUser()
 

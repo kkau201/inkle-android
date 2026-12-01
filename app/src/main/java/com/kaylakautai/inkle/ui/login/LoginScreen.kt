@@ -35,7 +35,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.LoadingState
-import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.ui.components.InputForm
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
 import com.kaylakautai.inkle.ui.components.InkleButton
@@ -43,7 +42,6 @@ import com.kaylakautai.inkle.ui.theme.Muted
 
 @Composable
 fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
-    ViewModelBinding(viewModel)
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val loadingState = viewModel.getLoadingState().collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current

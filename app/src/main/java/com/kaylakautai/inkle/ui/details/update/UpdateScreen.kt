@@ -22,7 +22,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
-import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
 import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
@@ -36,7 +35,6 @@ fun UpdateScreen(
     ),
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
-    ViewModelBinding(viewModel)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ObserveUpdateLifecycleEvents(lifecycleOwner, viewModel)

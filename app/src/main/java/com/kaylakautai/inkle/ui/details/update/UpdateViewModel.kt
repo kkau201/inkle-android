@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.timestamp
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.nav.UpdateBook
@@ -36,8 +36,8 @@ class UpdateViewModel @AssistedInject constructor(
     @Assisted private val args: UpdateBook,
     private val celebrations: StampCelebrations,
     private val clock: Clock,
-    dependencyContextWrapper: DependencyContextWrapper
-) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
+    services: ViewModelServices
+) : BaseViewModel(services), DefaultLifecycleObserver {
 
     val uiState: StateFlow<UpdateUiState>
         field: MutableStateFlow<UpdateUiState> = MutableStateFlow(UpdateUiState())

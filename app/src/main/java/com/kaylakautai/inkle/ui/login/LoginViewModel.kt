@@ -12,7 +12,7 @@ import com.kaylakautai.inkle.auth.AuthUser
 import com.kaylakautai.inkle.auth.GoogleIdTokenProvider
 import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.common.BaseViewModel
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.common.messageRes
 import com.kaylakautai.inkle.nav.Dashboard
@@ -28,11 +28,11 @@ import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    dependencyContextWrapper: DependencyContextWrapper,
+    services: ViewModelServices,
     private val googleIdTokenProvider: GoogleIdTokenProvider,
     private val authRepository: AuthRepository,
     private val devLogin: DevLogin
-) : BaseViewModel(dependencyContextWrapper) {
+) : BaseViewModel(services) {
 
     private val _uiState: MutableStateFlow<LoginUiState> =
         MutableStateFlow(LoginUiState(devLoginAvailable = devLogin.available))
@@ -163,7 +163,7 @@ class LoginViewModel @Inject constructor(
                 Log.d(TAG, "$name failed: $e")
                 _uiState.update { it.copy(errorMessage = errorMessageFor(e)) }
             } finally {
-                // Loading state lives in the Activity-scoped MainViewModel, so always reset it,
+                // Loading state lives in the activity-wide AppUi, so always reset it,
                 // including on cancellation, or the next screen would be stuck loading.
                 updateLoadingState(LoadingState.Idle)
             }

@@ -44,7 +44,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
 import com.kaylakautai.inkle.ui.home.HomeScreen
 import com.kaylakautai.inkle.ui.search.SearchScreen
@@ -60,7 +59,6 @@ fun DashboardScreen(
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
-    ViewModelBinding(viewModel)
     ObserveDashboardLifecycle(viewModel, lifecycleOwner)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

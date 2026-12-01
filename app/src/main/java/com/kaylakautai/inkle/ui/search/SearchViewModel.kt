@@ -3,7 +3,7 @@ package com.kaylakautai.inkle.ui.search
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.common.BaseViewModel
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.nav.Details
@@ -31,11 +31,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    dependencyContextWrapper: DependencyContextWrapper,
+    services: ViewModelServices,
     private val bookRepository: BookRepository,
     dispatchers: CoroutineDispatcherProvider,
     private val savedStateHandle: SavedStateHandle
-) : BaseViewModel(dependencyContextWrapper) {
+) : BaseViewModel(services) {
 
     /** The text in the search box, exactly as typed. Survives process death. */
     val query: StateFlow<String> = savedStateHandle.getStateFlow(KEY_QUERY, "")

@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.BaseViewModel
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.nav.Dashboard
 import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
@@ -20,10 +20,10 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class SplashViewModel @Inject constructor(
-    dependencyContextWrapper: DependencyContextWrapper,
+    services: ViewModelServices,
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository
-) : BaseViewModel(dependencyContextWrapper) {
+) : BaseViewModel(services) {
 
     init {
         viewModelScope.launch {

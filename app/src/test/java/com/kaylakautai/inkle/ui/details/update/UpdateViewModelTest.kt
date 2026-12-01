@@ -1,7 +1,6 @@
 package com.kaylakautai.inkle.ui.details.update
 
 import com.kaylakautai.inkle.R
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.TextLimits
@@ -51,9 +50,8 @@ class UpdateViewModelTest : BaseViewModelTest() {
             UpdateBook(googleBookId),
             celebrations,
             clock,
-            DependencyContextWrapper(fakeContext())
+            services()
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     private fun open(googleBookId: String) {
@@ -115,7 +113,7 @@ class UpdateViewModelTest : BaseViewModelTest() {
         open(readingBook.googleBookId!!)
 
         assertNull(state.book)
-        assertEquals(LoadingState.Failed("Firestore unavailable"), mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Failed("Firestore unavailable"), appUi.loadingFlow.value)
         assertErrorDialog(R.string.error_unknown)
     }
 
@@ -184,7 +182,7 @@ class UpdateViewModelTest : BaseViewModelTest() {
 
         viewModel.onSaveClick()
 
-        assertEquals(str(R.string.update_no_changes_made), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.update_no_changes_made), appUi.toastFlow.value)
         assertTrue(firestore.bookUpdates.isEmpty())
     }
 
@@ -195,7 +193,7 @@ class UpdateViewModelTest : BaseViewModelTest() {
 
         viewModel.onSaveClick()
 
-        assertEquals(str(R.string.update_no_changes_made), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.update_no_changes_made), appUi.toastFlow.value)
         assertTrue(firestore.bookUpdates.isEmpty())
     }
 
@@ -224,7 +222,7 @@ class UpdateViewModelTest : BaseViewModelTest() {
             mapOf(StoredBook.NOTES to "Better on a second read.", StoredBook.RATING to 5.0),
             updates
         )
-        assertEquals(str(R.string.update_book_success), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.update_book_success), appUi.toastFlow.value)
         assertEquals(listOf<NavigationEvent?>(NavigateBack), navigationEvents)
     }
 
@@ -241,16 +239,16 @@ class UpdateViewModelTest : BaseViewModelTest() {
         assertEquals(1, firestore.bookUpdates.size)
         assertEquals(
             LoadingState.Loading(LoadingState.LoadingType.FULL_SCREEN),
-            mainViewModel.loadingFlow.value
+            appUi.loadingFlow.value
         )
-        assertNull(mainViewModel.toastFlow.value)
+        assertNull(appUi.toastFlow.value)
         assertTrue(navigationEvents.isEmpty())
 
         firestore.finishHeldBookUpdates()
 
         // No fixed wait: done as soon as Firestore confirms.
-        assertEquals(str(R.string.update_book_success), mainViewModel.toastFlow.value)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(str(R.string.update_book_success), appUi.toastFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         assertEquals(listOf<NavigationEvent?>(NavigateBack), navigationEvents)
     }
 
@@ -492,8 +490,8 @@ class UpdateViewModelTest : BaseViewModelTest() {
 
         viewModel.onSaveClick()
 
-        assertEquals(str(R.string.update_book_error), mainViewModel.toastFlow.value)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(str(R.string.update_book_error), appUi.toastFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         assertTrue(navigationEvents.isEmpty())
         assertEquals(5, state.selectedRating)
     }
@@ -510,7 +508,7 @@ class UpdateViewModelTest : BaseViewModelTest() {
         viewModel.onSaveClick()
 
         assertEquals(2, firestore.bookUpdates.size)
-        assertEquals(str(R.string.update_book_success), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.update_book_success), appUi.toastFlow.value)
         assertEquals(listOf<NavigationEvent?>(NavigateBack), navigationEvents)
     }
 
@@ -523,8 +521,8 @@ class UpdateViewModelTest : BaseViewModelTest() {
 
         viewModel.onSaveClick()
 
-        assertEquals(str(R.string.saved_offline_toast), mainViewModel.toastFlow.value)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(str(R.string.saved_offline_toast), appUi.toastFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         assertEquals(listOf<NavigationEvent?>(NavigateBack), navigationEvents)
         assertEquals(5.0, firestore.books.single { it.id == datedFinishedBook.id }.rating)
     }

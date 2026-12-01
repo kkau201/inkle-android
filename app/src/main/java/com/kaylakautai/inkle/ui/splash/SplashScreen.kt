@@ -15,13 +15,14 @@ import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.kaylakautai.inkle.R
-import com.kaylakautai.inkle.common.ViewModelBinding
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
-fun SplashScreen(viewModel: SplashViewModel = hiltViewModel()) {
-    // SplashViewModel decides where to go (login, dashboard or an error dialog) on its own.
-    ViewModelBinding(viewModel)
-
+fun SplashScreen(
+    // Creating it is what starts it: it decides where to go (login, dashboard or an error
+    // dialog) on its own.
+    viewModel: SplashViewModel = hiltViewModel()
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

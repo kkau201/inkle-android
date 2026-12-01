@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.timestamp
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
@@ -60,8 +60,8 @@ class DetailsViewModel @AssistedInject constructor(
     private val clock: Clock,
     /** The book this screen is for: the route it was opened with. */
     @Assisted private val args: Details,
-    dependencyContextWrapper: DependencyContextWrapper
-) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
+    services: ViewModelServices
+) : BaseViewModel(services), DefaultLifecycleObserver {
 
     val uiState: StateFlow<DetailsUiState>
         field: MutableStateFlow<DetailsUiState> = MutableStateFlow(DetailsUiState())

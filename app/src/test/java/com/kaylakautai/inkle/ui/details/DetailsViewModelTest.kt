@@ -2,7 +2,6 @@ package com.kaylakautai.inkle.ui.details
 
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
@@ -80,9 +79,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
             celebrations,
             clock,
             Details(googleBookId),
-            DependencyContextWrapper(fakeContext())
+            services()
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     /** Opens Details for [googleBookId] and waits for the book info (loaded off the main thread). */
@@ -105,7 +103,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         assertEquals(unsavedBook, state.book)
         assertFalse(state.isSaved)
         assertNull(state.savedBook)
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
     }
 
     @Test
@@ -142,10 +140,10 @@ class DetailsViewModelTest : BaseViewModelTest() {
         createViewModel(unsavedBook.googleBookId!!)
 
         viewModel.loadBook()
-        mainViewModel.dialogFlow.first { it != null }
+        appUi.dialogFlow.first { it != null }
 
         assertErrorDialog(R.string.error_network)
-        assertTrue(mainViewModel.loadingFlow.value is LoadingState.Failed)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
         assertFalse(state.showingShelfCopy)
     }
 
@@ -160,8 +158,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
         assertEquals(TestData.readingBook, state.book)
         assertTrue(state.showingShelfCopy)
         assertTrue(state.isSaved)
-        assertEquals(LoadingState.Success, mainViewModel.loadingFlow.first { it == LoadingState.Success })
-        assertNull(mainViewModel.dialogFlow.value)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.first { it == LoadingState.Success })
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -169,15 +167,15 @@ class DetailsViewModelTest : BaseViewModelTest() {
         open(TestData.readingBook.googleBookId!!)
         val loaded = state.book
         givenGoogleBooksUnreachable()
-        mainViewModel.updateLoadingState(LoadingState.Idle)
+        appUi.updateLoadingState(LoadingState.Idle)
 
         // e.g. back from Update book after going offline.
         viewModel.loadBook()
-        mainViewModel.loadingFlow.first { it == LoadingState.Success }
+        appUi.loadingFlow.first { it == LoadingState.Success }
 
         assertEquals(loaded, state.book)
         assertFalse(state.showingShelfCopy)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -291,8 +289,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
         assertNotNull(doc[StoredBook.STARTED_READING])
         assertFalse(StoredBook.FINISHED_READING in doc)
         assertFalse(StoredBook.CURRENT_PAGE in doc)
-        assertEquals(str(R.string.book_saved_toast), mainViewModel.toastFlow.value)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertEquals(str(R.string.book_saved_toast), appUi.toastFlow.value)
+        assertNull(appUi.dialogFlow.value)
         assertTrue(state.isSaved)
         assertEquals(BookStatus.READING, state.savedBook?.bookStatus)
     }
@@ -478,7 +476,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         choose(R.string.home_filter_reading)
         dialog().onPrimaryClick!!()
 
-        assertEquals(str(R.string.saved_offline_toast), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.saved_offline_toast), appUi.toastFlow.value)
         assertTrue(state.isSaved)
     }
 
@@ -490,7 +488,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
         choose(R.string.home_filter_want_to_read)
 
-        assertEquals(str(R.string.saved_offline_toast), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.saved_offline_toast), appUi.toastFlow.value)
         assertEquals(BookStatus.LIBRARY, state.savedBook?.bookStatus)
     }
 
@@ -502,7 +500,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         viewModel.toggleSavedBook()
         dialog().onPrimaryClick!!()
 
-        assertEquals(str(R.string.removed_offline_toast), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.removed_offline_toast), appUi.toastFlow.value)
         assertFalse(state.isSaved)
     }
 
@@ -515,7 +513,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         choose(R.string.home_filter_reading)
         dialog().onPrimaryClick!!()
 
-        assertEquals(str(R.string.book_save_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.book_save_error), appUi.toastFlow.value)
         assertFalse(state.isSaved)
     }
 
@@ -527,7 +525,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         dialog().onSecondaryClick!!()
 
         assertTrue(firestore.addedBooks.isEmpty())
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -548,7 +546,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
         viewModel.onChooseStatus()
 
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     // endregion
@@ -564,7 +562,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertEquals(listOf(TestData.readingBook.id), firestore.deletedBookIds)
-        assertEquals(str(R.string.book_removed_toast), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.book_removed_toast), appUi.toastFlow.value)
         assertFalse(state.isSaved)
         assertNull(state.savedBook)
     }
@@ -589,7 +587,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         viewModel.toggleSavedBook()
         dialog().onPrimaryClick!!()
 
-        assertEquals(str(R.string.book_remove_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.book_remove_error), appUi.toastFlow.value)
         assertTrue(state.isSaved)
         assertEquals(TestData.readingBook, state.savedBook)
     }
@@ -604,7 +602,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         viewModel.toggleSavedBook()
         dialog().onPrimaryClick!!()
 
-        assertEquals(str(R.string.book_remove_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.book_remove_error), appUi.toastFlow.value)
         // The other copy did go, so the screen refreshes to what's left.
         assertTrue(state.isSaved)
         assertEquals(duplicate.id, state.bookId)
@@ -619,7 +617,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
         assertTrue(firestore.deletedBookIds.isEmpty())
         assertTrue(state.isSaved)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     // endregion
@@ -692,7 +690,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         assertNull(updates[StoredBook.FINISHED_READING])
         assertNull(updates[StoredBook.FINISHED_ON])
         assertNull(updates[StoredBook.CURRENT_PAGE])
-        assertEquals(str(R.string.update_book_success), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.update_book_success), appUi.toastFlow.value)
         assertEquals(BookStatus.LIBRARY, state.savedBook?.bookStatus)
     }
 
@@ -733,7 +731,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
         choose(R.string.home_filter_want_to_read)
 
-        assertEquals(str(R.string.update_book_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.update_book_error), appUi.toastFlow.value)
         assertEquals(BookStatus.READING, state.savedBook?.bookStatus)
     }
 

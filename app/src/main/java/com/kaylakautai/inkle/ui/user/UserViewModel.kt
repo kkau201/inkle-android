@@ -15,7 +15,7 @@ import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.auth.ReauthMethod
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.currentYear
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.common.messageRes
@@ -47,8 +47,8 @@ class UserViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val googleIdTokenProvider: GoogleIdTokenProvider,
     private val clock: Clock,
-    dependencyContextWrapper: DependencyContextWrapper
-) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
+    services: ViewModelServices
+) : BaseViewModel(services), DefaultLifecycleObserver {
     val uiState: StateFlow<UserUiState>
         field: MutableStateFlow<UserUiState> = MutableStateFlow(UserUiState(year = clock.currentYear()))
 

@@ -2,7 +2,6 @@ package com.kaylakautai.inkle.ui.splash
 
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Dashboard
 import com.kaylakautai.inkle.nav.Login
@@ -36,8 +35,7 @@ class SplashViewModelTest : BaseViewModelTest() {
 
     private fun TestScope.start() {
         collectNavigation()
-        SplashViewModel(DependencyContextWrapper(fakeContext()), fireRepository, authRepository)
-            .setMainViewModel(mainViewModel)
+        SplashViewModel(services(), fireRepository, authRepository)
     }
 
     @Test
@@ -95,6 +93,6 @@ class SplashViewModelTest : BaseViewModelTest() {
         advanceUntilIdle()
 
         assertTrue(navigationEvents.isEmpty())
-        assertEquals(str(R.string.login_error_message), mainViewModel.dialogFlow.value?.message)
+        assertEquals(str(R.string.login_error_message), appUi.dialogFlow.value?.message)
     }
 }

@@ -1,7 +1,6 @@
 package com.kaylakautai.inkle.ui.search
 
 import androidx.lifecycle.SavedStateHandle
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
@@ -57,12 +56,11 @@ class SearchViewModelTest : BaseViewModelTest() {
     private fun createViewModel(handle: SavedStateHandle) {
         savedStateHandle = handle
         viewModel = SearchViewModel(
-            DependencyContextWrapper(fakeContext()),
+            services(),
             bookRepository,
             dispatcherProvider,
             handle
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     /** Collects results like the screen does; cancel the returned job to "leave" the screen. */
@@ -337,7 +335,7 @@ class SearchViewModelTest : BaseViewModelTest() {
     @Test
     fun onBookClick_navigatesToThatBooksDetails() = runTest {
         val events = mutableListOf<NavigationEvent?>()
-        collectNavigation(mainViewModel, into = events)
+        collectNavigation(appUi, into = events)
 
         viewModel.onBookClick(TestData.readingBook.googleBookId!!)
 

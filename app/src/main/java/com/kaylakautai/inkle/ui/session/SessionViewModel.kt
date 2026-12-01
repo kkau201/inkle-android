@@ -5,7 +5,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
@@ -43,8 +43,8 @@ class SessionViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val celebrations: StampCelebrations,
     private val clock: Clock,
-    dependencyContextWrapper: DependencyContextWrapper
-) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
+    services: ViewModelServices
+) : BaseViewModel(services), DefaultLifecycleObserver {
 
     val uiState: StateFlow<SessionUiState>
         field = MutableStateFlow(SessionUiState().withToday(clock))

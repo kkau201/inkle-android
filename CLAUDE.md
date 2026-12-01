@@ -29,12 +29,11 @@ CI (`.github/workflows/unit-tests.yml`) runs only `:app:testDebugUnitTest` on JD
 
 ## Architecture
 
-**MVVM with a shared activity-scoped `MainViewModel`.** `MainActivity` hosts the nav graph and renders global UI from `MainViewModel` flows: full-screen loading, `InkleDialog`, toasts, the connection banner, and the stamp celebration overlay (`StampCelebrationViewModel`, activity-scoped because books can be finished from several screens).
+**MVVM with a shared, activity-lifetime `AppUi`.** `MainActivity` hosts the nav graph and renders global UI from the `AppUi` flows (`common/AppUi.kt`, `@ActivityRetainedScoped`): full-screen loading, `InkleDialog`, toasts, the connection banner, and the stamp celebration overlay (`StampCelebrationViewModel`, activity-scoped because books can be finished from several screens).
 
-- Every screen ViewModel extends `common/BaseViewModel`, which forwards `navigate`, `navigateBack`, `showDialog`, `showErrorDialog`, `showToast`, `showWriteToast`, `updateLoadingState` to `MainViewModel`. ViewModels never touch the back stack.
-- Screens call `ViewModelBinding(viewModel)` first. It gives the ViewModel the activity's `MainViewModel`, which `MainContent` provides as `LocalMainViewModel`.
-- Navigation uses **Navigation 3**. Routes are `@Serializable` `NavKey`s in `nav/Routes.kt` (a route is also its own arguments). `InkleNavHost` keeps the saved back stack, maps each route to its screen in an `entryProvider`, and is the only code that changes the back stack. ViewModels call `navigate(NavigateTo(route, popCurrent, clearBackStack))` or `navigateBack()`; these go through `MainViewModel` into the `Navigator` queue (`nav/Navigator.kt`), which the host collects once. Back on the only screen left closes the app. A screen that needs its route's arguments gets its ViewModel by Hilt assisted injection (see `DetailsViewModel` and `DetailsScreen`).
-- Screen packages under `ui/` follow `XScreen` (wiring, lifecycle) → `XContent` (stateless UI) → `XUiState` + `XViewModel`. Shared composables are in `ui/components`, theme tokens (`Ink`, `Muted`, spacing, fonts) in `ui/theme`. User-facing strings go in `res/values/strings.xml`; ViewModels resolve them via `BaseViewModel.getString` (backed by `DependencyContextWrapper`).
+- Every screen ViewModel extends `common/BaseViewModel`, which forwards `navigate`, `navigateBack`, `showDialog`, `showErrorDialog`, `showToast`, `showWriteToast`, `updateLoadingState` to the injected `AppUi`. ViewModels never touch the back stack. A ViewModel takes a `ViewModelServices` (the shared `AppUi` and a context for strings) and passes it to `BaseViewModel`, so there is no setup call before using any of this; anything else all screen ViewModels need goes in `ViewModelServices`.
+- Navigation uses **Navigation 3**. Routes are `@Serializable` `NavKey`s in `nav/Routes.kt` (a route is also its own arguments). `InkleNavHost` keeps the saved back stack, maps each route to its screen in an `entryProvider`, and is the only code that changes the back stack. ViewModels call `navigate(NavigateTo(route, popCurrent, clearBackStack))` or `navigateBack()`; these go through `AppUi` into the `Navigator` queue (`nav/Navigator.kt`), which the host collects once. Back on the only screen left closes the app. A screen that needs its route's arguments gets its ViewModel by Hilt assisted injection (see `DetailsViewModel` and `DetailsScreen`).
+- Screen packages under `ui/` follow `XScreen` (wiring, lifecycle) → `XContent` (stateless UI) → `XUiState` + `XViewModel`. Shared composables are in `ui/components`, theme tokens (`Ink`, `Muted`, spacing, fonts) in `ui/theme`. User-facing strings go in `res/values/strings.xml`; ViewModels resolve them via `BaseViewModel.getString` (backed by `ViewModelServices.context`).
 - DI is Hilt (`di/AppModule`, `AuthModule`, `CoroutineModule`). Use `CoroutineDispatcherProvider` rather than hard-coded dispatchers so tests can swap it.
 
 **Data layer.**
@@ -48,7 +47,7 @@ CI (`.github/workflows/unit-tests.yml`) runs only `:app:testDebugUnitTest` on JD
 ## Testing
 
 - Unit tests are JVM-only (`unitTests.isReturnDefaultValues = true`), using JUnit4, coroutines-test, MockK, MockWebServer.
-- ViewModel tests extend `testing/BaseViewModelTest`, which provides `MainDispatcherRule`, a real `MainViewModel`, `collectNavigation`, `dialog()`, and `assertErrorDialog`.
+- ViewModel tests extend `testing/BaseViewModelTest`, which provides `MainDispatcherRule`, a real `appUi`, `services()` (what ViewModels are constructed with), `collectNavigation`, `dialog()`, and `assertErrorDialog`.
 - Firestore is faked with `testing/FakeFirestore` + `ImmediateTask`; auth with `auth/FakeAuthRepository` / `FakeGoogleIdTokenProvider`; also `FakeConnectivityObserver`, `FakeSharedPreferences`, `TestContext`, and `TestData` fixtures. Reuse these instead of new mocks.
 
 ## Working rules
@@ -60,4 +59,4 @@ CI (`.github/workflows/unit-tests.yml`) runs only `:app:testDebugUnitTest` on JD
 - Testing delete-account on a device or emulator: sign up a brand-new throwaway account first (for example `inkle-e2e-<timestamp>@example.com` with a random password). Never delete the dev login account or a real one. The app uses the real Firebase project, so if a test stops partway, remove the leftover test account.
 - New screen = `XScreen` + `XViewModel` (extending `BaseViewModel`) + `XUiState`, with UI split into `XContent` when it isn't trivial, plus a `BaseViewModelTest` using the existing fakes.
   - Top-level destination: add a `@Serializable` route to `nav/Routes.kt` (a `data object`, or a `data class` when it takes arguments) and an `entry<Route> { XScreen() }` to `InkleNavHost`. Open it with `navigate(NavigateTo(Route))`. If the ViewModel needs the route's arguments, make it `@HiltViewModel(assistedFactory = …)` with an `@Assisted` route parameter, and create it in the screen with `hiltViewModel<VM, VM.Factory>(creationCallback = …)`.
-  - Dashboard tab (like Home, Search, Session, User): add a `DashboardTab` entry in `DashboardScreen` and call `ViewModelBinding(viewModel)`. Tabs navigate like any other screen.
+  - Dashboard tab (like Home, Search, Session, User): add a `DashboardTab` entry in `DashboardScreen`. Tabs navigate like any other screen.

@@ -1,19 +1,20 @@
 package com.kaylakautai.inkle.nav
 
 import androidx.navigation3.runtime.NavKey
+import dagger.hilt.android.scopes.ActivityRetainedScoped
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Where navigation requests wait for [InkleNavHost], the one place that acts on them.
  *
  * It's a queue, not a broadcast: a request made while the host isn't collecting (for example
- * during a rotation) is kept and handled afterwards, and it's handled exactly once.
+ * during a rotation) is kept and handled afterwards, and it's handled exactly once. It lives as
+ * long as the activity does, so a request left over from one launch can't reach the next.
  */
-@Singleton
+@ActivityRetainedScoped
 class Navigator @Inject constructor() {
 
     private val queue = Channel<NavigationEvent>(Channel.UNLIMITED)

@@ -10,7 +10,6 @@ import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.auth.ReauthMethod
-import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
@@ -49,9 +48,8 @@ class UserViewModelAccountTest : BaseViewModelTest() {
             authRepository,
             tokenProvider,
             FakeClock(),
-            DependencyContextWrapper(fakeContext())
+            services()
         )
-        viewModel.setMainViewModel(mainViewModel)
     }
 
     private fun typePassword(password: String) = dialog().passwordInput!!.onValueChange(password)
@@ -73,7 +71,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         assertEquals(1, authRepository.signOutCount)
         verify { fireRepository.clearUserData() }
         assertEquals(listOf<NavigationEvent?>(toLogin), navigationEvents)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -87,7 +85,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         assertEquals(0, authRepository.signOutCount)
         verify(exactly = 0) { fireRepository.clearUserData() }
         assertTrue(navigationEvents.isEmpty())
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     // endregion
@@ -154,7 +152,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
 
         assertEquals(1, authRepository.verificationEmailsRequested)
         assertTrue(viewModel.uiState.value.verificationResent)
-        assertEquals(str(R.string.verify_email_resent), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.verify_email_resent), appUi.toastFlow.value)
     }
 
     @Test
@@ -165,7 +163,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
 
         viewModel.onResendVerificationClick()
 
-        assertEquals(str(R.string.verify_email_resend_failed), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.verify_email_resend_failed), appUi.toastFlow.value)
         assertEquals(false, viewModel.uiState.value.verificationResent)
     }
 
@@ -197,9 +195,9 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         assertEquals(listOf("fake-id-token"), authRepository.googleReauthTokens)
         assertEquals(1, authRepository.deleteCount)
         verify { fireRepository.clearUserData() }
-        assertEquals(str(R.string.delete_account_done), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.delete_account_done), appUi.toastFlow.value)
         assertEquals(listOf<NavigationEvent?>(toLogin), navigationEvents)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         // No logout detour any more.
         assertEquals(0, authRepository.signOutCount)
     }
@@ -213,9 +211,9 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertNothingDeleted()
-        assertNull(mainViewModel.toastFlow.value)
+        assertNull(appUi.toastFlow.value)
         assertTrue(navigationEvents.isEmpty())
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     @Test
@@ -226,7 +224,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertNothingDeleted()
-        assertEquals(str(R.string.auth_error_wrong_account), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.auth_error_wrong_account), appUi.toastFlow.value)
     }
 
     @Test
@@ -237,8 +235,8 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertNothingDeleted()
-        assertEquals(str(R.string.google_sign_in_failed), mainViewModel.toastFlow.value)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(str(R.string.google_sign_in_failed), appUi.toastFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
     @Test
@@ -249,12 +247,12 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertNothingDeleted()
-        assertEquals(str(R.string.google_sign_in_failed), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.google_sign_in_failed), appUi.toastFlow.value)
     }
 
     @Test
     fun deleteAccount_whileAnotherRequestIsLoading_isIgnored() = runTest {
-        mainViewModel.updateLoadingState(LoadingState.Loading())
+        appUi.updateLoadingState(LoadingState.Loading())
 
         viewModel.onDeleteAccountClick()
         dialog().onPrimaryClick!!()
@@ -273,7 +271,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         assertEquals(0, tokenProvider.requestCount)
         assertNothingDeleted()
         assertTrue(navigationEvents.isEmpty())
-        assertNull(mainViewModel.dialogFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     // endregion
@@ -325,7 +323,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         assertNothingDeleted()
         assertEquals(str(R.string.delete_account_wrong_password), dialog().passwordInput!!.error)
         assertEquals("", dialog().passwordInput!!.value)
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
 
         // Typing again clears the error.
         typePassword("s")
@@ -342,8 +340,8 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         dialog().onPrimaryClick!!()
 
         assertNothingDeleted()
-        assertEquals(str(R.string.auth_error_network), mainViewModel.toastFlow.value)
-        assertNull(mainViewModel.dialogFlow.value)
+        assertEquals(str(R.string.auth_error_network), appUi.toastFlow.value)
+        assertNull(appUi.dialogFlow.value)
     }
 
     // endregion
@@ -356,10 +354,10 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         viewModel.onDeleteAccountClick()
         dialog().onPrimaryClick!!()
 
-        assertEquals(str(R.string.delete_account_error), mainViewModel.toastFlow.value)
+        assertEquals(str(R.string.delete_account_error), appUi.toastFlow.value)
         assertTrue(navigationEvents.isEmpty())
         verify(exactly = 0) { fireRepository.clearUserData() }
-        assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
+        assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
 
 }

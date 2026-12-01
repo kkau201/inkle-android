@@ -3,7 +3,7 @@ package com.kaylakautai.inkle.ui.home
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.common.BaseViewModel
-import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.Details
@@ -24,8 +24,8 @@ import kotlin.coroutines.cancellation.CancellationException
 class HomeViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
-    dependencyContextWrapper: DependencyContextWrapper
-) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
+    services: ViewModelServices
+) : BaseViewModel(services), DefaultLifecycleObserver {
 
     val uiState: StateFlow<HomeUiState?>
         field: MutableStateFlow<HomeUiState?> = MutableStateFlow(null)

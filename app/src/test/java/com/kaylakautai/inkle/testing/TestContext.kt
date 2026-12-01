@@ -2,7 +2,7 @@ package com.kaylakautai.inkle.testing
 
 import android.content.Context
 import androidx.annotation.StringRes
-import com.kaylakautai.inkle.MainViewModel
+import com.kaylakautai.inkle.common.AppUi
 import com.kaylakautai.inkle.nav.NavigationEvent
 import io.mockk.every
 import io.mockk.mockk
@@ -20,10 +20,10 @@ fun fakeContext(): Context = mockk<Context>().also { context ->
     every { context.getString(any(), *anyVararg()) } answers { str(firstArg()) }
 }
 
-/** Records every navigation event [main] emits into [into] for the rest of the test. */
+/** Records every navigation event [ui] emits into [into] for the rest of the test. */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun TestScope.collectNavigation(main: MainViewModel, into: MutableList<NavigationEvent?>) {
+fun TestScope.collectNavigation(ui: AppUi, into: MutableList<NavigationEvent?>) {
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-        main.navigationEvents.collect { into += it }
+        ui.navigationEvents.collect { into += it }
     }
 }
