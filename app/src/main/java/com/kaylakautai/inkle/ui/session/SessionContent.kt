@@ -109,9 +109,9 @@ fun SessionContent(
                 onSave = onSave
             )
         }
-        state.finishing?.let { form ->
+        state.finishing?.let { pending ->
             FinishBookDialog(
-                form = form,
+                form = pending.form,
                 onRatingChanged = onFinishRatingChanged,
                 onNoteChanged = onFinishNoteChanged,
                 onCancel = onCancelFinish,

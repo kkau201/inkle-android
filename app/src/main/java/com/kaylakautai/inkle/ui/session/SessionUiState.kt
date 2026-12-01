@@ -34,9 +34,11 @@ data class SessionUiState(
     val pagesError: PagesError? = null,
     val dateError: Boolean = false,
     val logging: Boolean = false,
+    /** A session is being saved, so Save is off and a second tap doesn't log it twice. */
+    val saving: Boolean = false,
     val changingDate: Boolean = false,
-    /** The finish form, while it's open. */
-    val finishing: FinishForm? = null
+    /** The finish form and what it will save, while it's open. */
+    val finishing: PendingFinish? = null
 ) {
     /** The date being logged is today. */
     val isToday: Boolean get() = year == todayYear && month == todayMonth && day == todayDay
@@ -47,6 +49,18 @@ data class SessionUiState(
 
 /** How the Session screen identifies a book: its Google Books id, as sessions store. */
 internal fun MBook.shelfId(): String? = googleBookId ?: id
+
+/**
+ * A book about to be marked finished: the [form] being filled in, the [book] it's for, and the
+ * date it will be saved as finished on. Kept together so they can't fall out of step.
+ */
+data class PendingFinish(
+    val form: FinishForm,
+    val book: MBook,
+    val year: Int,
+    val month: Int?,
+    val day: Int?
+)
 
 /** Marking a book finished, with an optional rating and note for it. */
 data class FinishForm(

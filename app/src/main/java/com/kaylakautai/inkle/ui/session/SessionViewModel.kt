@@ -24,6 +24,7 @@ import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.ui.details.update.FinishedParts
 import com.kaylakautai.inkle.ui.details.update.MIN_FINISHED_YEAR
+import com.kaylakautai.inkle.ui.details.update.finishedOn
 import com.kaylakautai.inkle.ui.details.update.maxFinishedYear
 import com.kaylakautai.inkle.ui.details.update.toFinishedOn
 import com.kaylakautai.inkle.ui.details.update.todaySessionParts
@@ -48,10 +49,11 @@ class SessionViewModel @Inject constructor(
     val uiState: StateFlow<SessionUiState>
         field = MutableStateFlow(SessionUiState().withToday(clock))
 
-    private var isWatching = false
+    init {
+        watchForChanges()
+    }
 
     fun onLoad() {
-        watchForChanges()
         uiState.update { it.copy(loadFailed = false) }
         viewModelScope.launch {
             try {
@@ -75,8 +77,6 @@ class SessionViewModel @Inject constructor(
 
     /** Once loaded, keeps the journal and the books to pick from current as they change. */
     private fun watchForChanges() {
-        if (isWatching) return
-        isWatching = true
         viewModelScope.launch {
             fireRepository.savedBooks.collect { books ->
                 uiState.update { if (it.booksLoaded) it.withShelf(books) else it }
@@ -178,11 +178,8 @@ class SessionViewModel @Inject constructor(
         }
     }
 
-    /** True while a session is being saved, so a second tap doesn't log it twice. */
-    private var saving = false
-
     fun onSaveSession() {
-        if (saving) return
+        if (uiState.value.saving) return
         val state = uiState.value
         val book = state.books.find { it.shelfId() == state.selectedBookId }
         val place = book?.readingPlace(state.sessions) ?: 0
@@ -212,7 +209,7 @@ class SessionViewModel @Inject constructor(
         )
         // Saved with the session, so the book's progress can't fall out of step with it.
         val page = book.id?.let { PageUpdate(bookId = it, page = entry.pageReached) }
-        saving = true
+        uiState.update { it.copy(saving = true) }
         viewModelScope.launch {
             try {
                 val result = fireRepository.logSession(session, page)
@@ -237,7 +234,7 @@ class SessionViewModel @Inject constructor(
                 Log.e("Error", "onSaveSession: Error saving session", e)
                 showToast(getString(R.string.session_error))
             } finally {
-                saving = false
+                uiState.update { it.copy(saving = false) }
             }
         }
     }
@@ -270,9 +267,6 @@ class SessionViewModel @Inject constructor(
         )
     }
 
-    /** The book and date the open finish form will save, while [SessionUiState.finishing] is set. */
-    private var finishing: Pair<MBook, FinishedOn>? = null
-
     /** Opens the finish form, starting from the book's current rating and note. */
     private fun confirmFinish(
         book: MBook,
@@ -282,15 +276,20 @@ class SessionViewModel @Inject constructor(
         cancelText: String
     ) {
         if (book.id == null) return
-        finishing = book to finishedOn
         uiState.update {
             it.copy(
-                finishing = FinishForm(
-                    title = title,
-                    message = message,
-                    cancelText = cancelText,
-                    rating = book.rating?.toInt()?.takeIf { rating -> rating in 1..5 } ?: 0,
-                    noteInput = book.notes.orEmpty()
+                finishing = PendingFinish(
+                    form = FinishForm(
+                        title = title,
+                        message = message,
+                        cancelText = cancelText,
+                        rating = book.rating?.toInt()?.takeIf { rating -> rating in 1..5 } ?: 0,
+                        noteInput = book.notes.orEmpty()
+                    ),
+                    book = book,
+                    year = finishedOn.year,
+                    month = finishedOn.month,
+                    day = finishedOn.day
                 )
             )
         }
@@ -299,28 +298,33 @@ class SessionViewModel @Inject constructor(
     /** Tapping the chosen star again clears the rating, as it's optional. */
     fun onFinishRatingChanged(rating: Int) {
         uiState.update { state ->
-            val form = state.finishing ?: return@update state
-            state.copy(finishing = form.copy(rating = if (rating == form.rating) 0 else rating))
+            val pending = state.finishing ?: return@update state
+            val form = pending.form
+            state.copy(
+                finishing = pending.copy(form = form.copy(rating = if (rating == form.rating) 0 else rating))
+            )
         }
     }
 
     fun onFinishNoteChanged(input: String) {
         uiState.update { state ->
-            val form = state.finishing ?: return@update state
-            state.copy(finishing = form.copy(noteInput = input.limitTo(TextLimits.BOOK_NOTES)))
+            val pending = state.finishing ?: return@update state
+            state.copy(
+                finishing = pending.copy(
+                    form = pending.form.copy(noteInput = input.limitTo(TextLimits.BOOK_NOTES))
+                )
+            )
         }
     }
 
     fun onCancelFinish() {
-        finishing = null
         uiState.update { it.copy(finishing = null) }
     }
 
     fun onConfirmFinish() {
-        val (book, finishedOn) = finishing ?: return
-        val form = uiState.value.finishing ?: return
+        val pending = uiState.value.finishing ?: return
         onCancelFinish()
-        markFinished(book, finishedOn, form)
+        markFinished(pending.book, finishedOn(pending.year, pending.month, pending.day), pending.form)
     }
 
     /** The shelf listener then moves the book off this screen and onto the Finished shelf. */

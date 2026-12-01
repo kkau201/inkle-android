@@ -140,6 +140,7 @@ private fun ColumnScope.LogSessionForm(
     )
     InkleButton(
         text = stringResource(R.string.update_save),
+        enabled = !state.saving,
         onClick = onSave
     )
     FormCancelLink(text = stringResource(R.string.update_cancel), onClick = onCancel)

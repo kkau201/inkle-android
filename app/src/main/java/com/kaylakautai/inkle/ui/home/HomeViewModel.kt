@@ -30,10 +30,11 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState?>
         field: MutableStateFlow<HomeUiState?> = MutableStateFlow(null)
 
-    private var isWatching = false
+    init {
+        watchForChanges()
+    }
 
     fun onLoad() {
-        watchForChanges()
         viewModelScope.launch {
             try {
                 updateLoadingState(LoadingState.Loading())
@@ -60,8 +61,6 @@ class HomeViewModel @Inject constructor(
 
     /** Once the shelf has loaded, keeps it current as the books or profile change. */
     private fun watchForChanges() {
-        if (isWatching) return
-        isWatching = true
         viewModelScope.launch {
             fireRepository.savedBooks.collect { books ->
                 uiState.update { it?.copy(readingList = books) }

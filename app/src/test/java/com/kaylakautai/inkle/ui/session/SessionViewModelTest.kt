@@ -719,6 +719,42 @@ class SessionViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun onSaveSession_marksTheStateSavingUntilItsDone() = runTest {
+        fillValidLog(pages = "12")
+        val confirmed = CompletableDeferred<WriteResult>()
+        coEvery { fireRepository.logSession(any(), any()) } coAnswers { confirmed.await() }
+        assertFalse(state.saving)
+
+        viewModel.onSaveSession()
+        assertTrue(state.saving)
+
+        confirmed.complete(WriteResult.SAVED)
+        assertFalse(state.saving)
+    }
+
+    @Test
+    fun onSaveSession_saveFails_isNoLongerSaving() = runTest {
+        fillValidLog(pages = "12")
+        coEvery { fireRepository.logSession(any(), any()) } throws IllegalStateException("rejected")
+
+        viewModel.onSaveSession()
+
+        assertFalse(state.saving)
+    }
+
+    @Test
+    fun finishForm_keepsTheBookAndDateItWillSaveInState() = runTest {
+        logPagesOfBook(pageCount = 32, pages = 12)
+
+        val pending = state.finishing ?: error("Finish form not open")
+
+        assertEquals(TestData.readingBook.id, pending.book.id)
+        assertEquals(todayYear, pending.year)
+        assertEquals(todayMonth, pending.month)
+        assertEquals(todayDay, pending.day)
+    }
+
+    @Test
     fun onSaveSession_saveFails_showsErrorAndKeepsForm() = runTest {
         fillValidLog(pages = "12")
         // The batch is all-or-nothing, so neither the session nor the page was saved.
@@ -762,7 +798,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         }
     }
 
-    private val form get() = state.finishing ?: error("Finish form not open")
+    private val form get() = state.finishing?.form ?: error("Finish form not open")
 
     /** Captures what the next book update writes, and reports it saved. */
     private fun captureBookUpdate(): io.mockk.CapturingSlot<Map<String, Any?>> {
