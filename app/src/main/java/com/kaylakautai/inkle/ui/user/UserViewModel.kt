@@ -79,6 +79,8 @@ class UserViewModel @Inject constructor(
                 // A books failure doesn't stop the profile showing; the screen says so in place.
                 fetchBooks()
                 updateLoadingState(LoadingState.Success)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 updateLoadingState(LoadingState.Failed(e.message))
                 showErrorDialog(e)

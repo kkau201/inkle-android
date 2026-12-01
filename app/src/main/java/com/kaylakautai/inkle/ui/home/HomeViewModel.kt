@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -47,6 +48,8 @@ class HomeViewModel @Inject constructor(
                     )
                 }
                 updateLoadingState(LoadingState.Success)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 updateLoadingState(LoadingState.Failed(e.message))
                 showErrorDialog(e)

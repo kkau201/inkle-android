@@ -60,6 +60,8 @@ class SessionViewModel @Inject constructor(
                 uiState.update { state ->
                     state.withShelf(books).copy(booksLoaded = true, sessions = sessions, loadFailed = false)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("Error", "onLoad: Error loading sessions", e)
                 uiState.update { it.copy(loadFailed = true) }
@@ -377,6 +379,8 @@ class SessionViewModel @Inject constructor(
                     savedRes = R.string.session_removed,
                     offlineRes = R.string.removed_offline_toast
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("Error", "deleteSession: Error removing session", e)
                 showToast(getString(R.string.session_error))

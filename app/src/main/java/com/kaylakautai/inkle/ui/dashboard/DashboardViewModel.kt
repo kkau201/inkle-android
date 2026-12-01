@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
@@ -34,6 +35,8 @@ class DashboardViewModel @Inject constructor(
                 val currentUserId =
                     authRepository.currentUserId ?: throw ErrorType.UnknownUserException
                 fireRepository.fetchUser(currentUserId).getOrThrow()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 updateLoadingState(LoadingState.Failed(e.message))
                 showErrorDialog(e)

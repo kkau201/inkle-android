@@ -28,6 +28,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.coroutines.cancellation.CancellationException
 
 class HomeViewModelTest : BaseViewModelTest() {
 
@@ -127,6 +128,18 @@ class HomeViewModelTest : BaseViewModelTest() {
         assertNull(viewModel.uiState.value)
         assertEquals(LoadingState.Failed("Firestore unavailable"), mainViewModel.loadingFlow.value)
         assertErrorDialog(R.string.error_unknown)
+    }
+
+    @Test
+    fun onLoad_cancelled_showsNoError() = runTest {
+        givenUserFetch(TestData.profile)
+        // e.g. the user leaves the screen mid-load: cancellation isn't a failure.
+        coEvery { fireRepository.fetchSavedBooksByUser() } throws CancellationException("left")
+
+        viewModel.onLoad()
+
+        assertNull(mainViewModel.dialogFlow.value)
+        assertTrue(mainViewModel.loadingFlow.value !is LoadingState.Failed)
     }
 
     @Test

@@ -65,6 +65,8 @@ class UpdateViewModel @Inject constructor(
                 )
             }
             updateLoadingState(LoadingState.Success)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             updateLoadingState(LoadingState.Failed(e.message))
             showErrorDialog(e)
