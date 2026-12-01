@@ -1,6 +1,7 @@
 package com.kaylakautai.inkle.di
 
 import android.content.Context
+import com.kaylakautai.inkle.BuildConfig
 import com.kaylakautai.inkle.ReadingActivityLifecycleCallbacks
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.ActivityProvider
@@ -12,6 +13,7 @@ import com.kaylakautai.inkle.config.Constants
 import com.kaylakautai.inkle.network.AndroidConnectivityObserver
 import com.kaylakautai.inkle.network.ConnectivityObserver
 import com.kaylakautai.inkle.network.NetworkInterceptor
+import com.kaylakautai.inkle.network.httpLoggingInterceptor
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.FireRepository.Companion.BOOKS_COLLECTION
 import com.kaylakautai.inkle.repo.FireRepository.Companion.SESSIONS_COLLECTION
@@ -54,6 +56,7 @@ object AppModule {
             .cache(Cache(File(context.cacheDir, "google_books"), BOOKS_CACHE_BYTES))
             .addInterceptor(booksApiKeyInterceptor)
             .addInterceptor(networkInterceptor)
+            .apply { if (BuildConfig.DEBUG) addInterceptor(httpLoggingInterceptor()) }
             .addNetworkInterceptor(CacheForOfflineInterceptor())
             .build()
 

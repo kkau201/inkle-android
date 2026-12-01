@@ -125,8 +125,9 @@ dependencies {
     // Retrofit
     implementation(libs.retrofit)
 
-    // OkHttp
+    // OkHttp (the logging interceptor is only used when BuildConfig.DEBUG; R8 drops it from release)
     implementation(libs.okhttp)
+    implementation(libs.okhttp.logging.interceptor)
 
     // JSON Converter
     implementation(libs.retrofit.converter.gson)
