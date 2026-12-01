@@ -424,21 +424,22 @@ class DetailsViewModel @Inject constructor(
         } else if (startPage != null) {
             updates[StoredBook.CURRENT_PAGE] = startPage
         }
-        fireRepository.updateBook(
-            bookId = bookId,
-            bookUpdates = updates,
-            onSaved = { result ->
-                showWriteToast(result, savedRes = R.string.update_book_success)
-                if (status == BookStatus.FINISHED && saved.bookStatus != BookStatus.FINISHED) {
-                    celebrations.bookFinished(saved.shelfKey(), finished)
-                }
-                fetchSavedBooks()
-            },
-            onError = {
-                Log.e("Error", "updateStatus: Error updating book", it)
+        viewModelScope.launch {
+            val result = try {
+                fireRepository.updateBook(bookId, updates)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Error", "updateStatus: Error updating book", e)
                 showToast(getString(R.string.update_book_error))
+                return@launch
             }
-        )
+            showWriteToast(result, savedRes = R.string.update_book_success)
+            if (status == BookStatus.FINISHED && saved.bookStatus != BookStatus.FINISHED) {
+                celebrations.bookFinished(saved.shelfKey(), finished)
+            }
+            fetchSavedBooks()
+        }
     }
 
     private fun readingTimes(

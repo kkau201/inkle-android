@@ -342,18 +342,19 @@ class SessionViewModel @Inject constructor(
             val note = form.noteInput.trim()
             if (note != book.notes.orEmpty().trim()) put(StoredBook.NOTES, note)
         }
-        fireRepository.updateBook(
-            bookId = bookId,
-            bookUpdates = updates,
-            onSaved = { result ->
-                showWriteToast(result, savedRes = R.string.session_marked_finished)
-                celebrations.bookFinished(book.shelfKey(), finishedOn.toTimestamp())
-            },
-            onError = { e ->
+        viewModelScope.launch {
+            val result = try {
+                fireRepository.updateBook(bookId, updates)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 Log.e("Error", "markFinished: Error updating book", e)
                 showToast(getString(R.string.update_book_error))
+                return@launch
             }
-        )
+            showWriteToast(result, savedRes = R.string.session_marked_finished)
+            celebrations.bookFinished(book.shelfKey(), finishedOn.toTimestamp())
+        }
     }
 
     fun onRemoveSession(session: MSession) {

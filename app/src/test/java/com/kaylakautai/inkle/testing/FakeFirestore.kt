@@ -28,9 +28,11 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Mocked Firestore collections behind a real [FireRepository], so tests also cover how
@@ -87,7 +89,7 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
      * "while saving" states.
      */
     var holdBookUpdates = false
-    private val heldBookUpdates = mutableListOf<() -> Unit>()
+    private var heldBookUpdates = CompletableDeferred<Unit>()
 
     /** Book ids whose delete fails, with the error to fail with. */
     val bookDeleteErrors = mutableMapOf<String, Exception>()
@@ -189,28 +191,19 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
                 }
             }
         }
-        every { repository.updateBook(any(), any(), any(), any()) } answers {
+        coEvery { repository.updateBook(any(), any()) } coAnswers {
             val id = firstArg<String>()
             val updates = secondArg<Map<String, Any?>>()
-            val onSaved = thirdArg<(WriteResult) -> Unit>()
-            val onError = arg<(Exception) -> Unit>(3)
             bookUpdates += id to updates
             if (!online) {
                 // Firestore applies it locally and syncs later.
                 books = books.map { if (it.id == id) it.withUpdates(updates) else it }
-                onSaved(WriteResult.SAVED_OFFLINE)
-                return@answers
+                return@coAnswers WriteResult.SAVED_OFFLINE
             }
-            val finish = {
-                val error = bookUpdateError
-                if (error == null) {
-                    books = books.map { if (it.id == id) it.withUpdates(updates) else it }
-                    onSaved(WriteResult.SAVED)
-                } else {
-                    onError(error)
-                }
-            }
-            if (holdBookUpdates) heldBookUpdates += finish else finish()
+            if (holdBookUpdates) heldBookUpdates.await()
+            bookUpdateError?.let { throw it }
+            books = books.map { if (it.id == id) it.withUpdates(updates) else it }
+            WriteResult.SAVED
         }
         every { bookQuery.add(any()) } answers {
             @Suppress("UNCHECKED_CAST")
@@ -250,9 +243,8 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
 
     /** Lets book updates held by [holdBookUpdates] finish. */
     fun finishHeldBookUpdates() {
-        val held = heldBookUpdates.toList()
-        heldBookUpdates.clear()
-        held.forEach { it() }
+        heldBookUpdates.complete(Unit)
+        heldBookUpdates = CompletableDeferred()
     }
 
     private fun deleteBook(docId: String): Task<Void> {

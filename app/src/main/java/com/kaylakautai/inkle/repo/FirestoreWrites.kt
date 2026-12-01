@@ -35,25 +35,6 @@ internal suspend fun Task<*>.awaitWrite(online: Boolean): WriteResult {
     } ?: savedOffline()
 }
 
-/** Callback version of [awaitWrite]: exactly one of [onSaved] or [onError] is called. */
-internal fun Task<*>.onWriteDone(
-    online: Boolean,
-    onSaved: (WriteResult) -> Unit,
-    onError: (Exception) -> Unit
-) {
-    if (!online) {
-        onSaved(savedOffline())
-        return
-    }
-    addOnCompleteListener { task ->
-        if (task.isSuccessful) {
-            onSaved(WriteResult.SAVED)
-        } else {
-            onError(task.exception ?: IllegalStateException("Firestore write failed"))
-        }
-    }
-}
-
 private fun Task<*>.savedOffline(): WriteResult {
     // Rare: rejected when it finally syncs (e.g. by firestore.rules). The user has moved on by
     // then, so just log it.

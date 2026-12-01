@@ -267,13 +267,11 @@ class FireRepository @Inject constructor(
         update(book, StoredBook.CURRENT_PAGE, change.page?.takeIf { it > 0 } ?: FieldValue.delete())
     }
 
-    /** Exactly one of [onSaved] or [onError] is called. */
-    fun updateBook(
-        bookId: String,
-        bookUpdates: Map<String, Any?>,
-        onSaved: (WriteResult) -> Unit,
-        onError: (Exception) -> Unit
-    ) {
+    /**
+     * Updates fields of a book; a null or blank value removes the field (optional fields must be
+     * absent rather than empty). Throws if the server rejects it.
+     */
+    suspend fun updateBook(bookId: String, bookUpdates: Map<String, Any?>): WriteResult {
         val updates = bookUpdates.mapValues { (_, value) ->
             when (value) {
                 null -> FieldValue.delete()
@@ -281,9 +279,7 @@ class FireRepository @Inject constructor(
                 else -> value
             }
         }
-        queryBook.document(bookId)
-            .update(updates)
-            .onWriteDone(isOnline(), onSaved, onError)
+        return queryBook.document(bookId).update(updates).awaitWrite(isOnline())
     }
 
     /** Saves [book] as a new document. Throws if the server rejects it. */

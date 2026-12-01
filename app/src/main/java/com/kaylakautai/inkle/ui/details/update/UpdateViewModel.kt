@@ -206,26 +206,21 @@ class UpdateViewModel @Inject constructor(
             if (updates.isNotEmpty()) {
                 saving = true
                 updateLoadingState(LoadingState.Loading(LoadingState.LoadingType.FULL_SCREEN))
-                try {
-                    fireRepository.updateBook(
-                        bookId = book.id.toString(),
-                        bookUpdates = updates,
-                        onSaved = { result ->
-                            if (selectedStatus == BookStatus.FINISHED &&
-                                book.bookStatus != BookStatus.FINISHED
-                            ) {
-                                celebrations.bookFinished(book.shelfKey(), finishedTimeStamp)
-                            }
-                            onSaved(result)
-                        },
-                        onError = { e ->
-                            Log.e("Error", "onSaveClick: Error updating book", e)
-                            onSaveFailed()
-                        }
-                    )
-                } catch (e: Exception) {
-                    Log.e("Error", "onSaveClick: Error updating book", e)
-                    onSaveFailed()
+                val changes = updates
+                viewModelScope.launch {
+                    val result = try {
+                        fireRepository.updateBook(book.id.toString(), changes)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e("Error", "onSaveClick: Error updating book", e)
+                        onSaveFailed()
+                        return@launch
+                    }
+                    if (selectedStatus == BookStatus.FINISHED && book.bookStatus != BookStatus.FINISHED) {
+                        celebrations.bookFinished(book.shelfKey(), finishedTimeStamp)
+                    }
+                    onSaved(result)
                 }
             } else {
                 showToast(getString(R.string.update_no_changes_made))

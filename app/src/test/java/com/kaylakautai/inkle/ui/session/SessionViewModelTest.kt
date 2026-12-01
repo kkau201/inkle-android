@@ -67,9 +67,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         givenSessions(listOf(TestData.session))
         coEvery { fireRepository.logSession(any(), any()) } returns WriteResult.SAVED
         coEvery { fireRepository.deleteSession(any(), any()) } returns WriteResult.SAVED
-        every { fireRepository.updateBook(any(), any(), any(), any()) } answers {
-            thirdArg<(WriteResult) -> Unit>()(WriteResult.SAVED)
-        }
+        coEvery { fireRepository.updateBook(any(), any()) } returns WriteResult.SAVED
 
         viewModel = SessionViewModel(
             fireRepository,
@@ -467,7 +465,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         assertEquals(32, saved.captured.endPage)
         assertEquals(PageUpdate(TestData.readingBook.id!!, 32), page.captured)
         // One batched write: the book isn't updated separately.
-        verify(exactly = 0) { fireRepository.updateBook(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { fireRepository.updateBook(any(), any()) }
     }
 
     @Test
@@ -707,9 +705,10 @@ class SessionViewModelTest : BaseViewModelTest() {
     }
 
     private fun givenBookUpdate(result: WriteResult = WriteResult.SAVED, error: Exception? = null) {
-        every { fireRepository.updateBook(any(), any(), any(), any()) } answers {
-            if (error != null) arg<(Exception) -> Unit>(3)(error)
-            else thirdArg<(WriteResult) -> Unit>()(result)
+        if (error != null) {
+            coEvery { fireRepository.updateBook(any(), any()) } throws error
+        } else {
+            coEvery { fireRepository.updateBook(any(), any()) } returns result
         }
     }
 
@@ -718,9 +717,7 @@ class SessionViewModelTest : BaseViewModelTest() {
     /** Captures what the next book update writes, and reports it saved. */
     private fun captureBookUpdate(): io.mockk.CapturingSlot<Map<String, Any?>> {
         val updates = slot<Map<String, Any?>>()
-        every { fireRepository.updateBook(any(), capture(updates), any(), any()) } answers {
-            thirdArg<(WriteResult) -> Unit>()(WriteResult.SAVED)
-        }
+        coEvery { fireRepository.updateBook(any(), capture(updates)) } returns WriteResult.SAVED
         return updates
     }
 
@@ -762,7 +759,7 @@ class SessionViewModelTest : BaseViewModelTest() {
 
         viewModel.onConfirmFinish()
 
-        verify { fireRepository.updateBook(TestData.readingBook.id!!, any(), any(), any()) }
+        coVerify { fireRepository.updateBook(TestData.readingBook.id!!, any()) }
         assertEquals(todayDisplay, updates.captured[StoredBook.FINISHED_ON])
         assertNotNull(updates.captured[StoredBook.FINISHED_READING])
         assertNull(state.finishing)
@@ -817,7 +814,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         viewModel.onCancelFinish()
 
         assertNull(state.finishing)
-        verify(exactly = 0) { fireRepository.updateBook(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { fireRepository.updateBook(any(), any()) }
         assertEquals(str(R.string.session_saved), mainViewModel.toastFlow.value)
     }
 
@@ -834,7 +831,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         // ...and finishing applies to that book, not the first one in the carousel.
         givenBookUpdate()
         viewModel.onConfirmFinish()
-        verify { fireRepository.updateBook(TestData.readingBook.id!!, any(), any(), any()) }
+        coVerify { fireRepository.updateBook(TestData.readingBook.id!!, any()) }
     }
 
     @Test
@@ -859,7 +856,7 @@ class SessionViewModelTest : BaseViewModelTest() {
         viewModel.onCancelFinish()
 
         assertNull(state.finishing)
-        verify(exactly = 0) { fireRepository.updateBook(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { fireRepository.updateBook(any(), any()) }
     }
 
     @Test
