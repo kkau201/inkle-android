@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.kaylakautai.inkle.MainViewModel
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.nav.NavigationEvent
+import com.kaylakautai.inkle.nav.Navigator
 import com.kaylakautai.inkle.ui.components.DialogState
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
@@ -17,7 +18,7 @@ open class BaseViewModelTest {
     val dispatcherProvider: TestDispatcherProvider
         get() = TestDispatcherProvider(mainDispatcherRule.testDispatcher)
 
-    val mainViewModel = MainViewModel()
+    val mainViewModel = MainViewModel(Navigator())
 
     val navigationEvents = mutableListOf<NavigationEvent?>()
 

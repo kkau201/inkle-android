@@ -1,0 +1,31 @@
+package com.kaylakautai.inkle.nav
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+/*
+ * Every screen the app can navigate to. A route is also its own navigation arguments, so the
+ * compiler checks that a screen is opened with what it needs, and the back stack can be saved
+ * across process death. The entries that show them are in InkleNavHost.
+ */
+
+@Serializable
+data object Splash : NavKey
+
+@Serializable
+data object Login : NavKey
+
+/** Home, Session, Search and Profile are tabs inside this one destination. */
+@Serializable
+data object Dashboard : NavKey
+
+/** A book's details, by its Google Books id. */
+@Serializable
+data class Details(val bookId: String) : NavKey
+
+/** Edit a saved book's status, rating, notes and dates, by its Google Books id. */
+@Serializable
+data class UpdateBook(val bookId: String) : NavKey
+
+@Serializable
+data object UpdateUser : NavKey

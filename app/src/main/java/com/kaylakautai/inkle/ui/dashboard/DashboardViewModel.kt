@@ -23,7 +23,6 @@ class DashboardViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
-    override val isNavigationDestination: Boolean = true
 
     val uiState: StateFlow<DashboardUiState>
         field: MutableStateFlow<DashboardUiState> = MutableStateFlow(DashboardUiState())

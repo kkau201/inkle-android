@@ -1,12 +1,12 @@
 package com.kaylakautai.inkle.ui.details.update
 
-import androidx.lifecycle.SavedStateHandle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.nav.NavigateBack
+import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
@@ -48,7 +48,7 @@ class UpdateViewModelTest : BaseViewModelTest() {
     private fun createViewModel(googleBookId: String) {
         viewModel = UpdateViewModel(
             firestore.repository,
-            SavedStateHandle(mapOf("bookId" to googleBookId)),
+            UpdateBook(googleBookId),
             celebrations,
             clock,
             DependencyContextWrapper(fakeContext())

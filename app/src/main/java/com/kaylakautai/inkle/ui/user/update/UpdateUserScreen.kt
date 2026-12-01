@@ -27,18 +27,13 @@ import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
 import com.kaylakautai.inkle.utils.keyboardAsState
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
-@Destination<RootGraph>
 @Composable
 fun UpdateUserScreen(
     viewModel: UpdateUserViewModel = hiltViewModel(),
-    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
-    navigator: DestinationsNavigator
+    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
-    ViewModelBinding(viewModel = viewModel, navigator = navigator)
+    ViewModelBinding(viewModel)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val loadingState by viewModel.getLoadingState().collectAsStateWithLifecycle()
 

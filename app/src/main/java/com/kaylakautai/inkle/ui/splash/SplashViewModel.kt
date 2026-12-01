@@ -6,11 +6,11 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
+import com.kaylakautai.inkle.nav.Dashboard
+import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.ui.components.DialogState
-import com.kaylakautai.inkle.ui.destinations.DashboardScreenDestination
-import com.kaylakautai.inkle.ui.destinations.LoginScreenDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -24,7 +24,6 @@ class SplashViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository
 ) : BaseViewModel(dependencyContextWrapper) {
-    override val isNavigationDestination: Boolean = true
 
     init {
         viewModelScope.launch {
@@ -34,7 +33,7 @@ class SplashViewModel @Inject constructor(
             val user = authRepository.currentUser
             if (user == null) {
                 Log.d(TAG, "Not signed in: navigate to login screen")
-                navigate(NavigateTo(to = LoginScreenDestination, popCurrent = true))
+                navigate(NavigateTo(to = Login, popCurrent = true))
                 return@launch
             }
 
@@ -51,7 +50,7 @@ class SplashViewModel @Inject constructor(
             val result = fireRepository.fetchUser(user.uid)
             if (result.getOrNull() != null) {
                 Log.d(TAG, "Navigate to home screen")
-                navigate(NavigateTo(to = DashboardScreenDestination, popCurrent = true))
+                navigate(NavigateTo(to = Dashboard, popCurrent = true))
             } else {
                 showErrorLoadingUser()
             }
@@ -67,7 +66,7 @@ class SplashViewModel @Inject constructor(
                 primaryButtonText = getString(R.string.login_error_primary_btn),
                 onPrimaryClick = {
                     dismissDialog()
-                    navigate(NavigateTo(to = LoginScreenDestination, popCurrent = true))
+                    navigate(NavigateTo(to = Login, popCurrent = true))
                 }
             )
         )

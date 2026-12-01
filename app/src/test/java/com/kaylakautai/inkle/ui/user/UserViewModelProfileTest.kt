@@ -6,6 +6,7 @@ import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
@@ -14,7 +15,6 @@ import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
-import com.kaylakautai.inkle.ui.destinations.UpdateUserScreenDestination
 import com.google.firebase.firestore.FieldValue
 import com.kaylakautai.inkle.model.MAX_READING_GOAL
 import com.kaylakautai.inkle.model.READING_GOAL
@@ -343,6 +343,6 @@ class UserViewModelProfileTest : BaseViewModelTest() {
 
         viewModel.navigateToUpdateUser()
 
-        assertEquals(listOf<NavigationEvent?>(NavigateTo(UpdateUserScreenDestination)), events)
+        assertEquals(listOf<NavigationEvent?>(NavigateTo(UpdateUser)), events)
     }
 }

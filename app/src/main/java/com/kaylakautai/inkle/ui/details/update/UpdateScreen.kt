@@ -24,22 +24,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
+import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
 import com.kaylakautai.inkle.utils.keyboardAsState
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
-@Suppress("UNUSED_PARAMETER")
-@Destination<RootGraph>
 @Composable
 fun UpdateScreen(
-    bookId: String,
-    navigator: DestinationsNavigator,
-    viewModel: UpdateViewModel = hiltViewModel(),
+    route: UpdateBook,
+    viewModel: UpdateViewModel = hiltViewModel<UpdateViewModel, UpdateViewModel.Factory>(
+        creationCallback = { factory -> factory.create(route) }
+    ),
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
-    ViewModelBinding(viewModel = viewModel, navigator = navigator)
+    ViewModelBinding(viewModel)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ObserveUpdateLifecycleEvents(lifecycleOwner, viewModel)

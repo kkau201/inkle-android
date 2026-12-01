@@ -32,7 +32,6 @@ class UpdateUserViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
-    override val isNavigationDestination: Boolean = true
 
     val uiState: StateFlow<UpdateUserUiState>
         field: MutableStateFlow<UpdateUserUiState> = MutableStateFlow(UpdateUserUiState())

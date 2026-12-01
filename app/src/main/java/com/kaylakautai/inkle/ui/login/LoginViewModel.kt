@@ -15,9 +15,9 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.common.messageRes
+import com.kaylakautai.inkle.nav.Dashboard
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.ui.components.DialogState
-import com.kaylakautai.inkle.ui.destinations.DashboardScreenDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,11 +30,12 @@ import kotlin.coroutines.cancellation.CancellationException
 class LoginViewModel @Inject constructor(
     dependencyContextWrapper: DependencyContextWrapper,
     private val googleIdTokenProvider: GoogleIdTokenProvider,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val devLogin: DevLogin
 ) : BaseViewModel(dependencyContextWrapper) {
-    override val isNavigationDestination: Boolean = true
 
-    private val _uiState: MutableStateFlow<LoginUiState> = MutableStateFlow(LoginUiState())
+    private val _uiState: MutableStateFlow<LoginUiState> =
+        MutableStateFlow(LoginUiState(devLoginAvailable = devLogin.available))
     val uiState: StateFlow<LoginUiState> = _uiState
 
     fun onEmailChange(input: String) {
@@ -45,6 +46,19 @@ class LoginViewModel @Inject constructor(
         val minimum = if (uiState.value.loginScreenState == LoginScreenState.SIGN_UP) 6 else 1
         val isValid = input.trim().length >= minimum
         _uiState.update { it.copy(password = input, isPasswordValid = isValid) }
+    }
+
+    /**
+     * Fills the form with the dev account (see [DevLogin]); does nothing without one. It only
+     * fills: signing in is still the Login button's job.
+     */
+    fun onDevLoginFill() {
+        if (!devLogin.available) return
+        if (uiState.value.loginScreenState != LoginScreenState.LOGIN) {
+            onSwitchScreens(LoginScreenState.LOGIN)
+        }
+        onEmailChange(devLogin.email)
+        onPasswordChange(devLogin.password)
     }
 
     fun updatePasswordVisibility(visible: Boolean) {
@@ -138,7 +152,7 @@ class LoginViewModel @Inject constructor(
             updateLoadingState(LoadingState.Loading())
             try {
                 authRepository.ensureUserDocument(action())
-                navigate(NavigateTo(to = DashboardScreenDestination, popCurrent = true))
+                navigate(NavigateTo(to = Dashboard, popCurrent = true))
             } catch (e: GetCredentialCancellationException) {
                 // User dismissed the Google account picker: not an error.
                 Log.d(TAG, "$name cancelled: ${e.message}")

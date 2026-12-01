@@ -4,6 +4,8 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.Dashboard
+import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.testing.BaseViewModelTest
@@ -11,8 +13,6 @@ import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
-import com.kaylakautai.inkle.ui.destinations.DashboardScreenDestination
-import com.kaylakautai.inkle.ui.destinations.LoginScreenDestination
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,7 +48,7 @@ class SplashViewModelTest : BaseViewModelTest() {
         advanceTimeBy(1001.milliseconds)
 
         assertEquals(
-            listOf<NavigationEvent?>(NavigateTo(LoginScreenDestination, popCurrent = true)),
+            listOf<NavigationEvent?>(NavigateTo(Login, popCurrent = true)),
             navigationEvents
         )
     }
@@ -64,7 +64,7 @@ class SplashViewModelTest : BaseViewModelTest() {
 
         assertTrue(authRepository.createdUserDocuments.isEmpty())
         assertEquals(
-            listOf<NavigationEvent?>(NavigateTo(DashboardScreenDestination, popCurrent = true)),
+            listOf<NavigationEvent?>(NavigateTo(Dashboard, popCurrent = true)),
             navigationEvents
         )
     }
@@ -80,7 +80,7 @@ class SplashViewModelTest : BaseViewModelTest() {
 
         assertEquals(listOf(UID to TestData.DISPLAY_NAME), authRepository.createdUserDocuments)
         assertEquals(
-            listOf<NavigationEvent?>(NavigateTo(DashboardScreenDestination, popCurrent = true)),
+            listOf<NavigationEvent?>(NavigateTo(Dashboard, popCurrent = true)),
             navigationEvents
         )
     }

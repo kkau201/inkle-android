@@ -12,6 +12,7 @@ import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.auth.ReauthMethod
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
+import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
@@ -20,7 +21,6 @@ import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
-import com.kaylakautai.inkle.ui.destinations.LoginScreenDestination
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -40,7 +40,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         FakeFirestore(currentUserId = { authRepository.currentUserId }).repository
     private lateinit var viewModel: UserViewModel
 
-    private val toLogin = NavigateTo(LoginScreenDestination, clearBackStack = true)
+    private val toLogin = NavigateTo(Login, clearBackStack = true)
 
     @Before
     fun setUp() {

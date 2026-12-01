@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
@@ -27,7 +28,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A throwaway test account for the login screen's long-press-the-logo shortcut.
+            // Debug builds only: release gets empty values, so it never contains them.
+            buildConfigField("String", "DEV_LOGIN_EMAIL", "\"${secret("DEV_LOGIN_EMAIL")}\"")
+            buildConfigField("String", "DEV_LOGIN_PASSWORD", "\"${secret("DEV_LOGIN_PASSWORD")}\"")
+        }
         release {
+            buildConfigField("String", "DEV_LOGIN_EMAIL", "\"\"")
+            buildConfigField("String", "DEV_LOGIN_PASSWORD", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -52,15 +61,18 @@ android {
     }
 }
 
-fun booksApiKey(): String {
+/** One value from the untracked local secrets file, or "" if it or the file is missing. */
+fun secret(name: String): String {
     val secretsFile = rootProject.file("secrets.properties")
     if (!secretsFile.exists()) return ""
     return Properties().apply {
         secretsFile.inputStream().use { load(it) }
-    }.getProperty("BOOKS_API_KEY").orEmpty()
+    }.getProperty(name).orEmpty()
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
 }
+
+fun booksApiKey(): String = secret("BOOKS_API_KEY")
 
 // A release build without the Books key would ship and then get 403s on every search, so refuse
 // to build one. Debug builds and unit tests don't need the key.
@@ -84,10 +96,6 @@ tasks.configureEach {
 tasks.withType<Test>().configureEach {
     inputs.file("src/main/AndroidManifest.xml").withPropertyName("manifest")
     inputs.dir("src/main/res/xml").withPropertyName("xmlResources")
-}
-
-ksp {
-    arg("compose-destinations.codeGenPackageName", "com.kaylakautai.inkle.ui")
 }
 
 // Versions live in gradle/libs.versions.toml.
@@ -115,11 +123,13 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
-    // Compose Destinations
-    implementation(libs.compose.destinations.core)
-    ksp(libs.compose.destinations.ksp)
+    // Navigation 3
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.kotlinx.serialization.json)
 
     // Lifecycle
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
