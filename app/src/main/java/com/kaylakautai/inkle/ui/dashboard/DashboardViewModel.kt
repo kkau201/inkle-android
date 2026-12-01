@@ -9,7 +9,6 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -30,7 +29,7 @@ class DashboardViewModel @Inject constructor(
     fun onLoad() {
         // Every tab then updates by itself when the user's data changes, even on another device.
         authRepository.currentUserId?.let(fireRepository::startListening)
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             try {
                 val currentUserId =
                     authRepository.currentUserId ?: throw ErrorType.UnknownUserException

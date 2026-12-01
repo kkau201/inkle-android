@@ -6,7 +6,6 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
-import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
@@ -17,14 +16,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
-    private val dispatchers: CoroutineDispatcherProvider,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
 
@@ -35,23 +32,21 @@ class HomeViewModel @Inject constructor(
 
     fun onLoad() {
         watchForChanges()
-        viewModelScope.launch(dispatchers.getIo()) {
+        viewModelScope.launch {
             try {
                 updateLoadingState(LoadingState.Loading())
                 val currentUserId = authRepository.currentUserId ?: throw ErrorType.UnknownUserException
                 val user = fireRepository.user.value ?: fireRepository.fetchUser(currentUserId).getOrThrow()
                 val books = fireRepository.fetchSavedBooksByUser().getOrThrow()
 
-                withContext(dispatchers.getMain()) {
-                    uiState.update {
-                        HomeUiState(
-                            displayName = user?.displayName,
-                            userAvatar = user?.avatar,
-                            readingList = books
-                        )
-                    }
-                    updateLoadingState(LoadingState.Success)
+                uiState.update {
+                    HomeUiState(
+                        displayName = user?.displayName,
+                        userAvatar = user?.avatar,
+                        readingList = books
+                    )
                 }
+                updateLoadingState(LoadingState.Success)
             } catch (e: Exception) {
                 updateLoadingState(LoadingState.Failed(e.message))
                 showErrorDialog(e)

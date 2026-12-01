@@ -8,7 +8,6 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
-import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.limitTo
@@ -24,7 +23,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -32,7 +30,6 @@ import kotlin.coroutines.cancellation.CancellationException
 class UpdateViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     savedStateHandle: SavedStateHandle,
-    private val dispatchers: CoroutineDispatcherProvider,
     private val celebrations: StampCelebrations,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
@@ -45,31 +42,29 @@ class UpdateViewModel @Inject constructor(
     /** True from sending a save until it succeeds or fails, so a second tap is ignored. */
     private var saving = false
 
-    fun loadBook() = viewModelScope.launch(dispatchers.getIo()) {
+    fun loadBook() = viewModelScope.launch {
         try {
             updateLoadingState(LoadingState.Loading())
             val allSavedBooks = fireRepository.fetchSavedBooksByUser().getOrThrow()
             val savedBook = allSavedBooks.find { it.googleBookId == args.bookId }
             val parts = savedBook.finishedParts()
-            withContext(dispatchers.getMain()) {
-                uiState.update { state ->
-                    state.copy(
-                        bookId = savedBook?.id,
-                        book = savedBook,
-                        isSaved = savedBook != null,
-                        noteInput = (savedBook?.notes ?: ""),
-                        selectedStatus = savedBook?.bookStatus ?: BookStatus.LIBRARY,
-                        selectedRating = savedBook?.rating?.toInt() ?: 0,
-                        finishedYear = parts.year,
-                        finishedMonth = parts.month,
-                        finishedDay = parts.day,
-                        finishedOnError = false,
-                        currentPageInput = savedBook?.currentPage?.takeIf { it > 0 }?.toString().orEmpty(),
-                        currentPageError = false
-                    )
-                }
-                updateLoadingState(LoadingState.Success)
+            uiState.update { state ->
+                state.copy(
+                    bookId = savedBook?.id,
+                    book = savedBook,
+                    isSaved = savedBook != null,
+                    noteInput = (savedBook?.notes ?: ""),
+                    selectedStatus = savedBook?.bookStatus ?: BookStatus.LIBRARY,
+                    selectedRating = savedBook?.rating?.toInt() ?: 0,
+                    finishedYear = parts.year,
+                    finishedMonth = parts.month,
+                    finishedDay = parts.day,
+                    finishedOnError = false,
+                    currentPageInput = savedBook?.currentPage?.takeIf { it > 0 }?.toString().orEmpty(),
+                    currentPageError = false
+                )
             }
+            updateLoadingState(LoadingState.Success)
         } catch (e: Exception) {
             updateLoadingState(LoadingState.Failed(e.message))
             showErrorDialog(e)

@@ -37,7 +37,6 @@ import com.kaylakautai.inkle.ui.destinations.UpdateScreenDestination
 import com.google.firebase.Timestamp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -105,7 +104,7 @@ class DetailsViewModel @Inject constructor(
             }
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             try {
                 bookRepository.getBookInfo(args.bookId).collect { result ->
                     when (result) {

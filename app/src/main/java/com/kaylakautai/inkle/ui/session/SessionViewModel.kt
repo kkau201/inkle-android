@@ -7,7 +7,6 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.ErrorType
-import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.StoredBook
@@ -33,7 +32,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -41,7 +39,6 @@ import kotlin.coroutines.cancellation.CancellationException
 class SessionViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
-    private val dispatchers: CoroutineDispatcherProvider,
     private val celebrations: StampCelebrations,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
@@ -54,22 +51,18 @@ class SessionViewModel @Inject constructor(
     fun onLoad() {
         watchForChanges()
         uiState.update { it.copy(loadFailed = false) }
-        viewModelScope.launch(dispatchers.getIo()) {
+        viewModelScope.launch {
             try {
                 val userId = authRepository.currentUserId
                     ?: throw ErrorType.UnknownUserException
                 val books = fireRepository.fetchSavedBooksByUser(userId).getOrThrow()
                 val sessions = fireRepository.fetchSessions(userId)
-                withContext(dispatchers.getMain()) {
-                    uiState.update { state ->
-                        state.withShelf(books).copy(booksLoaded = true, sessions = sessions, loadFailed = false)
-                    }
+                uiState.update { state ->
+                    state.withShelf(books).copy(booksLoaded = true, sessions = sessions, loadFailed = false)
                 }
             } catch (e: Exception) {
                 Log.e("Error", "onLoad: Error loading sessions", e)
-                withContext(dispatchers.getMain()) {
-                    uiState.update { it.copy(loadFailed = true) }
-                }
+                uiState.update { it.copy(loadFailed = true) }
             }
         }
     }
@@ -216,33 +209,29 @@ class SessionViewModel @Inject constructor(
         // Saved with the session, so the book's progress can't fall out of step with it.
         val page = book.id?.let { PageUpdate(bookId = it, page = entry.pageReached) }
         saving = true
-        viewModelScope.launch(dispatchers.getIo()) {
+        viewModelScope.launch {
             try {
                 val result = fireRepository.logSession(session, page)
                 // The new session reaches the journal through the repository's listener, even
                 // offline (Firestore applies the write to its cache straight away).
-                withContext(dispatchers.getMain()) {
-                    uiState.update {
-                        it.withToday().copy(
-                            logging = false,
-                            changingDate = false,
-                            pagesInput = "",
-                            noteInput = "",
-                            bookError = false,
-                            pagesError = null,
-                            dateError = false
-                        )
-                    }
-                    showWriteToast(result, savedRes = R.string.session_saved)
-                    if (book.reachedTheEnd(entry.pageReached)) offerToFinish(book, finishedOn = readOn)
+                uiState.update {
+                    it.withToday().copy(
+                        logging = false,
+                        changingDate = false,
+                        pagesInput = "",
+                        noteInput = "",
+                        bookError = false,
+                        pagesError = null,
+                        dateError = false
+                    )
                 }
+                showWriteToast(result, savedRes = R.string.session_saved)
+                if (book.reachedTheEnd(entry.pageReached)) offerToFinish(book, finishedOn = readOn)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("Error", "onSaveSession: Error saving session", e)
-                withContext(dispatchers.getMain()) {
-                    showToast(getString(R.string.session_error))
-                }
+                showToast(getString(R.string.session_error))
             } finally {
                 saving = false
             }
@@ -380,16 +369,14 @@ class SessionViewModel @Inject constructor(
         val book = uiState.value.books.find { it.shelfId() == session.googleBookId }
         // Removed together, so the book's page and its journal stay in step.
         val page = book?.pageAfterRemoving(session)
-        viewModelScope.launch(dispatchers.getIo()) {
+        viewModelScope.launch {
             try {
                 val result = fireRepository.deleteSession(sessionId, page)
-                withContext(dispatchers.getMain()) {
-                    showWriteToast(
-                        result,
-                        savedRes = R.string.session_removed,
-                        offlineRes = R.string.removed_offline_toast
-                    )
-                }
+                showWriteToast(
+                    result,
+                    savedRes = R.string.session_removed,
+                    offlineRes = R.string.removed_offline_toast
+                )
             } catch (e: Exception) {
                 Log.e("Error", "deleteSession: Error removing session", e)
                 showToast(getString(R.string.session_error))

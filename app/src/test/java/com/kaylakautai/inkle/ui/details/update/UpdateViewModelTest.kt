@@ -47,7 +47,6 @@ class UpdateViewModelTest : BaseViewModelTest() {
         viewModel = UpdateViewModel(
             firestore.repository,
             SavedStateHandle(mapOf("bookId" to googleBookId)),
-            dispatcherProvider,
             celebrations,
             DependencyContextWrapper(fakeContext())
         )

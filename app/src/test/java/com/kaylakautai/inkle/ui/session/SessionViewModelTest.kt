@@ -72,7 +72,6 @@ class SessionViewModelTest : BaseViewModelTest() {
         viewModel = SessionViewModel(
             fireRepository,
             authRepository,
-            dispatcherProvider,
             celebrations,
             DependencyContextWrapper(fakeContext())
         )

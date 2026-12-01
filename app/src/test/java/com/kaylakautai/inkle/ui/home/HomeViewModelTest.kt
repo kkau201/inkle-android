@@ -45,7 +45,6 @@ class HomeViewModelTest : BaseViewModelTest() {
         viewModel = HomeViewModel(
             fireRepository,
             authRepository,
-            dispatcherProvider,
             DependencyContextWrapper(fakeContext())
         )
         viewModel.setMainViewModel(mainViewModel)
