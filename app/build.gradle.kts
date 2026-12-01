@@ -79,6 +79,13 @@ tasks.configureEach {
     if (name == "preReleaseBuild") dependsOn(checkBooksApiKey)
 }
 
+// BackupRulesTest reads the manifest and the backup rule files directly, so a change to them has
+// to re-run the unit tests (Gradle can't see that dependency itself).
+tasks.withType<Test>().configureEach {
+    inputs.file("src/main/AndroidManifest.xml").withPropertyName("manifest")
+    inputs.dir("src/main/res/xml").withPropertyName("xmlResources")
+}
+
 ksp {
     arg("compose-destinations.codeGenPackageName", "com.kaylakautai.inkle.ui")
 }

@@ -23,6 +23,7 @@ CI (`.github/workflows/unit-tests.yml`) runs only `:app:testDebugUnitTest` on JD
 - `secrets.properties` (root, not committed) holds `BOOKS_API_KEY`; Gradle injects it into `BuildConfig.BOOKS_API_KEY`. A key change needs a rebuild. Unit tests don't need it.
 - The Books key is restricted to the app package + signing SHA-1. `BooksApiKeyInterceptor` sends `X-Android-Package` and `X-Android-Cert` (SHA-1 of the running APK's signature) on every request; a mismatch gives 403.
 - `google-services.json` is committed and only covers Auth/Firestore.
+- The app backs up nothing, on purpose: `allowBackup="false"` plus exclude-everything rules in `res/xml/data_extraction_rules.xml` (Android 12+, cloud and device transfer) and `res/xml/backup_rules.xml` (Android 11 and lower). Data lives in Firestore; the rest on the device is device-specific. `BackupRulesTest` fails if an `<include>` is added or a section is left out.
 - All dependency and plugin versions live in the version catalog `gradle/libs.versions.toml` (referenced as `libs.*` in the build files). Add or bump versions there, not inline.
 
 ## Architecture
