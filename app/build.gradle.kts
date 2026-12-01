@@ -1,12 +1,11 @@
-import com.kaylakautai.inkle.dependencies.Libs
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.dagger.hilt.android")
-    id("com.google.devtools.ksp")
-    id("com.google.gms.google-services")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -67,67 +66,68 @@ ksp {
     arg("compose-destinations.codeGenPackageName", "com.kaylakautai.inkle.ui")
 }
 
+// Versions live in gradle/libs.versions.toml.
 dependencies {
 
-    implementation("androidx.core:core-ktx:1.19.1")
-    implementation("androidx.activity:activity-compose:1.13.0")
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation(Libs.Testing.CoroutinesTest)
-    testImplementation(Libs.Testing.Mockk)
-    testImplementation(Libs.Testing.MockWebServer)
-    androidTestImplementation("androidx.test.ext:junit:1.3.0")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
-    androidTestImplementation(platform("androidx.compose:compose-bom:2026.09.00"))
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    debugImplementation("androidx.compose.ui:ui-tooling")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.okhttp.mockwebserver3)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Hilt
-    implementation(Libs.Hilt.Android)
-    ksp(Libs.Hilt.Compiler)
-    implementation(Libs.Hilt.Navigation)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.compose)
 
     // Compose Destinations
-    implementation(Libs.Destinations.Core)
-    ksp(Libs.Destinations.Ksp)
+    implementation(libs.compose.destinations.core)
+    ksp(libs.compose.destinations.ksp)
 
     // Lifecycle
-    implementation(Libs.Lifecycle.ViewModel)
-    implementation(Libs.Lifecycle.Runtime)
-    implementation(Libs.Lifecycle.RuntimeCompose)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
     // Coil
-    implementation(Libs.Misc.Coil)
+    implementation(libs.coil.compose)
 
     // Retrofit
-    implementation(Libs.Misc.Retrofit)
+    implementation(libs.retrofit)
 
     // OkHttp
-    implementation(Libs.Misc.Http)
+    implementation(libs.okhttp)
 
     // JSON Converter
-    implementation(Libs.Misc.JsonConverter)
+    implementation(libs.retrofit.converter.gson)
 
     // Material
-    implementation(Libs.Misc.MaterialIconsExtended)
+    implementation(libs.androidx.compose.material.icons.extended)
 
     // Lottie
-    implementation(Libs.Misc.Lottie)
+    implementation(libs.lottie.compose)
 
     // Firebase
-    implementation(platform(Libs.Firebase.BoM))
-    implementation(Libs.Firebase.Auth)
-    implementation(Libs.Firebase.Firestore)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
 
     // Credential Manager (Sign in with Google)
-    implementation(Libs.Credentials.Core)
-    implementation(Libs.Credentials.PlayServicesAuth)
-    implementation(Libs.Credentials.GoogleId)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 
 }

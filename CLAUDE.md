@@ -23,7 +23,7 @@ CI (`.github/workflows/unit-tests.yml`) runs only `:app:testDebugUnitTest` on JD
 - `secrets.properties` (root, not committed) holds `BOOKS_API_KEY`; Gradle injects it into `BuildConfig.BOOKS_API_KEY`. A key change needs a rebuild. Unit tests don't need it.
 - The Books key is restricted to the app package + signing SHA-1. `BooksApiKeyInterceptor` sends `X-Android-Package` and `X-Android-Cert` (SHA-1 of the running APK's signature) on every request; a mismatch gives 403.
 - `google-services.json` is committed and only covers Auth/Firestore.
-- Dependency versions not inline in `app/build.gradle.kts` live in `buildSrc/src/main/kotlin/com/kaylakautai/inkle/dependencies/Libs.kt` (referenced as `Libs.*`).
+- All dependency and plugin versions live in the version catalog `gradle/libs.versions.toml` (referenced as `libs.*` in the build files). Add or bump versions there, not inline.
 
 ## Architecture
 
