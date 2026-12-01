@@ -14,9 +14,9 @@ import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import com.kaylakautai.inkle.ui.search.SearchViewModel.Companion.SEARCH_DEBOUNCE_MS
-import io.mockk.coEvery
-import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -49,7 +49,7 @@ class SearchViewModelTest : BaseViewModelTest() {
     @Before
     fun setUp() {
         // Any query a test doesn't stub returns the full sample library.
-        coEvery { bookRepository.getBooksByQuery(any()) } returns
+        every { bookRepository.getBooksByQuery(any()) } returns
             flowOf(RemoteResult.Loading, RemoteResult.Success(TestData.books))
         createViewModel(SavedStateHandle())
     }
@@ -77,14 +77,14 @@ class SearchViewModelTest : BaseViewModelTest() {
     }
 
     private fun givenResults(query: String, results: Flow<RemoteResult<List<MBook>>>) {
-        coEvery { bookRepository.getBooksByQuery(query) } returns results
+        every { bookRepository.getBooksByQuery(query) } returns results
     }
 
     private fun givenResults(query: String, vararg results: RemoteResult<List<MBook>>) =
         givenResults(query, flowOf(*results))
 
     private fun assertSearchCount(count: Int) =
-        coVerify(exactly = count) { bookRepository.getBooksByQuery(any()) }
+        verify(exactly = count) { bookRepository.getBooksByQuery(any()) }
 
     // region Idle
 
@@ -133,7 +133,7 @@ class SearchViewModelTest : BaseViewModelTest() {
         assertSearchCount(0)
 
         advanceTimeBy(2.milliseconds)
-        coVerify(exactly = 1) { bookRepository.getBooksByQuery("austen") }
+        verify(exactly = 1) { bookRepository.getBooksByQuery("austen") }
         assertEquals(SearchResults.Success(austenResults), results)
     }
 
@@ -148,7 +148,7 @@ class SearchViewModelTest : BaseViewModelTest() {
         waitForTypingPause()
 
         assertSearchCount(1)
-        coVerify { bookRepository.getBooksByQuery("austen") }
+        verify { bookRepository.getBooksByQuery("austen") }
     }
 
     @Test
@@ -157,7 +157,7 @@ class SearchViewModelTest : BaseViewModelTest() {
 
         typeAndPause("  austen ")
 
-        coVerify { bookRepository.getBooksByQuery("austen") }
+        verify { bookRepository.getBooksByQuery("austen") }
         assertEquals("  austen ", viewModel.query.value)
     }
 
@@ -265,7 +265,7 @@ class SearchViewModelTest : BaseViewModelTest() {
     @Test
     fun repositoryThrows_showsErrorAndKeepsSearching() = runTest {
         val error = IllegalStateException("boom")
-        coEvery { bookRepository.getBooksByQuery("austen") } throws error
+        every { bookRepository.getBooksByQuery("austen") } returns flow { throw error }
         givenResults("emma", RemoteResult.Success(listOf(TestData.libraryBook)))
         showScreen()
 
@@ -288,7 +288,7 @@ class SearchViewModelTest : BaseViewModelTest() {
         viewModel.onRetryClick()
         runCurrent()
 
-        coVerify(exactly = 2) { bookRepository.getBooksByQuery("austen") }
+        verify(exactly = 2) { bookRepository.getBooksByQuery("austen") }
         assertEquals(SearchResults.Success(austenResults), results)
     }
 

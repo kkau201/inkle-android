@@ -11,13 +11,13 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 class BookRepository @Inject constructor(private val bookApi: BookApi) {
-    suspend fun getBooksByQuery(q: String): Flow<RemoteResult<List<MBook>>> {
+    fun getBooksByQuery(q: String): Flow<RemoteResult<List<MBook>>> {
         return flow {
             emit(bookApi.getBooksByQuery(q).items?.toModels() ?: emptyList())
         }.asResult()
     }
 
-    suspend fun getBookInfo(bookId: String): Flow<RemoteResult<MBook>> {
+    fun getBookInfo(bookId: String): Flow<RemoteResult<MBook>> {
         return flow {
             emit(bookApi.getBookById(bookId).toModel())
         }.asResult()

@@ -23,9 +23,9 @@ import com.kaylakautai.inkle.ui.destinations.UpdateScreenDestination
 import com.kaylakautai.inkle.ui.session.readingPlace
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import com.kaylakautai.inkle.ui.model.BookStatus
-import io.mockk.coEvery
-import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -62,7 +62,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
     /** Google Books knows every shelf book, plus one that isn't saved. */
     private fun givenGoogleBooksReachable() {
-        coEvery { bookRepository.getBookInfo(any()) } answers {
+        every { bookRepository.getBookInfo(any()) } answers {
             val id = firstArg<String>()
             val book = (firestore.books + unsavedBook).first { it.googleBookId == id }
             flowOf(RemoteResult.Loading, RemoteResult.Success(book))
@@ -200,11 +200,11 @@ class DetailsViewModelTest : BaseViewModelTest() {
         connectivity.online.value = true
 
         // Only the first open asked Google Books.
-        coVerify(exactly = 1) { bookRepository.getBookInfo(any()) }
+        verify(exactly = 1) { bookRepository.getBookInfo(any()) }
     }
 
     private fun givenGoogleBooksUnreachable() {
-        coEvery { bookRepository.getBookInfo(any()) } returns
+        every { bookRepository.getBookInfo(any()) } returns
             flowOf(RemoteResult.Loading, RemoteResult.Error(ErrorType.NetworkException(null)))
     }
 
