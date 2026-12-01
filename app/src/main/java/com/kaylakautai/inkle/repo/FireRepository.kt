@@ -1,7 +1,6 @@
 package com.kaylakautai.inkle.repo
 
 import android.util.Log
-import com.kaylakautai.inkle.data.DataOrException
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.MUser
@@ -28,6 +27,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * The profile, for screens that can't work without one. Throws if the read failed, and also if
+ * there is no profile document (which [FireRepository.fetchUser] reports as a null success).
+ */
+fun Result<MUser?>.getProfileOrThrow(): MUser =
+    getOrThrow() ?: throw IllegalStateException("No profile document for this user")
 
 /** Where a book's reader has got to, saved alongside a session change. A null [page] removes it. */
 data class PageUpdate(val bookId: String, val page: Int?)
@@ -135,51 +141,50 @@ class FireRepository @Inject constructor(
      * write; the listener already delivers it, offline too.
      */
 
-    suspend fun fetchUser(userId: String?): DataOrException<MUser?, Exception> {
+    /** The user's profile, or null if there is none. A failed read is a failure result. */
+    suspend fun fetchUser(userId: String?): Result<MUser?> {
         val result = getUserDetailsFromDatabase(userId)
 
         // A failed read says nothing about the profile, so keep the last one rather than
         // blanking every screen showing it. A missing document (no error) does clear it.
-        if (result.e == null) user.update { result.data }
+        result.onSuccess { profile -> user.update { profile } }
 
         return result
     }
 
-    suspend fun fetchSavedBooksByUser(): DataOrException<List<MBook>, Exception> {
+    suspend fun fetchSavedBooksByUser(): Result<List<MBook>> {
         val userId = currentUserId() ?: user.value?.userId
         if (userId.isNullOrBlank()) {
             savedBooks.update { emptyList() }
-            return DataOrException(data = emptyList())
+            return Result.success(emptyList())
         }
         return fetchSavedBooksByUser(userId)
     }
 
-    suspend fun fetchSavedBooksByUser(userId: String): DataOrException<List<MBook>, Exception> {
+    suspend fun fetchSavedBooksByUser(userId: String): Result<List<MBook>> {
         val result = getAllBooksFromDatabase(userId)
-        val savedBooks = result.data?.filter { it.userId == userId } ?: emptyList()
-        this.savedBooks.update { savedBooks }
-        result.data = savedBooks
+            .map { books -> books.filter { it.userId == userId } }
+        // A failed read leaves the shelf empty until the listener or a retry fills it.
+        savedBooks.update { result.getOrNull().orEmpty() }
         return result
     }
 
-    suspend fun getAllBooksFromDatabase(userId: String): DataOrException<List<MBook>, Exception> {
-        val dataOrException = DataOrException<List<MBook>, Exception>()
-
-        try {
-            dataOrException.data = queryBook
-                .whereEqualTo(StoredBook.USER_ID, userId)
-                .get(readSource())
-                .await()
-                .documents
-                .map { documentSnapshot ->
-                    documentSnapshot.repairStoredFields()
-                    documentSnapshot.toStoredBook()
-                }
+    private suspend fun getAllBooksFromDatabase(userId: String): Result<List<MBook>> {
+        return try {
+            Result.success(
+                queryBook
+                    .whereEqualTo(StoredBook.USER_ID, userId)
+                    .get(readSource())
+                    .await()
+                    .documents
+                    .map { documentSnapshot ->
+                        documentSnapshot.repairStoredFields()
+                        documentSnapshot.toStoredBook()
+                    }
+            )
         } catch (e: FirebaseFirestoreException) {
-            dataOrException.e = e
+            Result.failure(e)
         }
-
-        return dataOrException
     }
 
     /**
@@ -211,9 +216,8 @@ class FireRepository @Inject constructor(
         )
     }
 
-    private suspend fun getUserDetailsFromDatabase(currentUserId: String?): DataOrException<MUser?, Exception> {
-        val dataOrException = DataOrException<MUser?, Exception>()
-        try {
+    private suspend fun getUserDetailsFromDatabase(currentUserId: String?): Result<MUser?> {
+        return try {
             // User documents are keyed by the Firebase Auth uid: users/{uid}.
             val userDocument = currentUserId
                 ?.let { queryUser.document(it).get(readSource()).await() }
@@ -224,12 +228,10 @@ class FireRepository @Inject constructor(
                     document.reference.update(unused.associateWith { FieldValue.delete() })
                 }
             }
-            dataOrException.data = userDocument?.toModel()
+            Result.success(userDocument?.toModel())
         } catch (e: FirebaseFirestoreException) {
-            dataOrException.e = e
+            Result.failure(e)
         }
-
-        return dataOrException
     }
 
     suspend fun fetchSessions(userId: String): List<MSession> {

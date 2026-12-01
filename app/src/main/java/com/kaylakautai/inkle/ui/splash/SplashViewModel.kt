@@ -49,7 +49,7 @@ class SplashViewModel @Inject constructor(
             }
 
             val result = fireRepository.fetchUser(user.uid)
-            if (result.data != null) {
+            if (result.getOrNull() != null) {
                 Log.d(TAG, "Navigate to home screen")
                 navigate(NavigateTo(to = DashboardScreenDestination, popCurrent = true))
             } else {

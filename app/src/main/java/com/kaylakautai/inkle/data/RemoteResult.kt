@@ -6,6 +6,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import javax.annotation.concurrent.Immutable
 
+/**
+ * The progress of a request that a screen watches as a [Flow]: [Loading] first, then [Success] or
+ * [Error]. For a one-off read or write that just succeeds or fails, return a [Result] instead.
+ */
 @Immutable
 sealed interface RemoteResult<out T> {
     data class Success<T>(val data: T) : RemoteResult<T>

@@ -26,6 +26,7 @@ import com.kaylakautai.inkle.model.asReadingGoal
 import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.repo.getProfileOrThrow
 import com.kaylakautai.inkle.ui.components.DialogPasswordInput
 import com.kaylakautai.inkle.ui.components.DialogState
 import com.kaylakautai.inkle.ui.destinations.LoginScreenDestination
@@ -75,7 +76,7 @@ class UserViewModel @Inject constructor(
                 updateLoadingState(LoadingState.Loading())
                 val currentUserId = authRepository.currentUserId
                     ?: throw ErrorType.UnknownUserException
-                fireRepository.fetchUser(currentUserId).getOrThrow()
+                fireRepository.fetchUser(currentUserId).getProfileOrThrow()
                 // A books failure doesn't stop the profile showing; the screen says so in place.
                 fetchBooks()
                 updateLoadingState(LoadingState.Success)
@@ -98,7 +99,7 @@ class UserViewModel @Inject constructor(
 
     private suspend fun fetchBooks() {
         val failed = try {
-            fireRepository.fetchSavedBooksByUser().e != null
+            fireRepository.fetchSavedBooksByUser().isFailure
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

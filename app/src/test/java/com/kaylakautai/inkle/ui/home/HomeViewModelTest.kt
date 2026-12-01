@@ -4,7 +4,6 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
-import com.kaylakautai.inkle.data.DataOrException
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MUser
 import com.kaylakautai.inkle.nav.NavigateTo
@@ -52,14 +51,13 @@ class HomeViewModelTest : BaseViewModelTest() {
     }
 
     private fun givenUserFetch(user: MUser?, error: Exception? = null) {
-        coEvery { fireRepository.fetchUser(UID) } returns DataOrException(data = user, e = error)
+        coEvery { fireRepository.fetchUser(UID) } returns
+            if (error != null) Result.failure(error) else Result.success(user)
     }
 
     private fun givenBooksFetch(books: List<MBook>?, error: Exception? = null) {
-        coEvery { fireRepository.fetchSavedBooksByUser() } returns DataOrException(
-            data = books,
-            e = error
-        )
+        coEvery { fireRepository.fetchSavedBooksByUser() } returns
+            if (error != null) Result.failure(error) else Result.success(books.orEmpty())
     }
 
     // region onLoad

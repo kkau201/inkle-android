@@ -3,7 +3,6 @@ package com.kaylakautai.inkle.ui.splash
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.DependencyContextWrapper
-import com.kaylakautai.inkle.data.DataOrException
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.repo.FireRepository
@@ -58,7 +57,7 @@ class SplashViewModelTest : BaseViewModelTest() {
     fun signedIn_withProfile_goesToDashboard() = runTest {
         authRepository.current = user
         authRepository.existingUserDocuments += UID
-        coEvery { fireRepository.fetchUser(UID) } returns DataOrException(data = profile)
+        coEvery { fireRepository.fetchUser(UID) } returns Result.success(profile)
 
         start()
         advanceUntilIdle()
@@ -74,7 +73,7 @@ class SplashViewModelTest : BaseViewModelTest() {
     fun signedIn_withoutProfile_createsItAndGoesToDashboard() = runTest {
         // e.g. the profile write failed during sign-up
         authRepository.current = user
-        coEvery { fireRepository.fetchUser(UID) } returns DataOrException(data = profile)
+        coEvery { fireRepository.fetchUser(UID) } returns Result.success(profile)
 
         start()
         advanceUntilIdle()
@@ -90,7 +89,7 @@ class SplashViewModelTest : BaseViewModelTest() {
     fun signedIn_profileCantBeLoaded_showsErrorDialogInsteadOfHanging() = runTest {
         authRepository.current = user
         authRepository.createDocumentError = IllegalStateException("offline")
-        coEvery { fireRepository.fetchUser(UID) } returns DataOrException(data = null)
+        coEvery { fireRepository.fetchUser(UID) } returns Result.success(null)
 
         start()
         advanceUntilIdle()

@@ -149,7 +149,7 @@ class DetailsViewModel @Inject constructor(
         }
         // Read from the device cache when offline, so this is quick.
         val shelfCopy = try {
-            fireRepository.fetchSavedBooksByUser().data?.find { it.googleBookId == args.bookId }
+            fireRepository.fetchSavedBooksByUser().getOrNull()?.find { it.googleBookId == args.bookId }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -166,7 +166,7 @@ class DetailsViewModel @Inject constructor(
     }
 
     fun toggleSavedBook() = viewModelScope.launch {
-        val savedCopies = fireRepository.fetchSavedBooksByUser().data
+        val savedCopies = fireRepository.fetchSavedBooksByUser().getOrNull()
             ?.filter { it.googleBookId == args.bookId && !it.id.isNullOrBlank() }
             .orEmpty()
         if (savedCopies.isNotEmpty()) {

@@ -9,6 +9,7 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.repo.getProfileOrThrow
 import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,13 +38,13 @@ class HomeViewModel @Inject constructor(
             try {
                 updateLoadingState(LoadingState.Loading())
                 val currentUserId = authRepository.currentUserId ?: throw ErrorType.UnknownUserException
-                val user = fireRepository.user.value ?: fireRepository.fetchUser(currentUserId).getOrThrow()
+                val user = fireRepository.user.value ?: fireRepository.fetchUser(currentUserId).getProfileOrThrow()
                 val books = fireRepository.fetchSavedBooksByUser().getOrThrow()
 
                 uiState.update {
                     HomeUiState(
-                        displayName = user?.displayName,
-                        userAvatar = user?.avatar,
+                        displayName = user.displayName,
+                        userAvatar = user.avatar,
                         readingList = books
                     )
                 }

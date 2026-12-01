@@ -8,6 +8,7 @@ import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.repo.getProfileOrThrow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +35,7 @@ class DashboardViewModel @Inject constructor(
             try {
                 val currentUserId =
                     authRepository.currentUserId ?: throw ErrorType.UnknownUserException
-                fireRepository.fetchUser(currentUserId).getOrThrow()
+                fireRepository.fetchUser(currentUserId).getProfileOrThrow()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

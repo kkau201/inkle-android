@@ -6,7 +6,6 @@ import com.kaylakautai.inkle.testing.TestData.UID
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,7 +51,7 @@ class FireRepositoryTest {
 
         val result = repository.fetchUser(UID)
 
-        assertNotNull(result.e)
+        assertTrue(result.isFailure)
         assertEquals(TestData.DISPLAY_NAME, repository.user.value?.displayName)
     }
 

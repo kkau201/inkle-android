@@ -3,7 +3,6 @@ package com.kaylakautai.inkle.ui.session
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.DependencyContextWrapper
-import com.kaylakautai.inkle.data.DataOrException
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.StoredBook
@@ -79,7 +78,8 @@ class SessionViewModelTest : BaseViewModelTest() {
     }
 
     private fun givenSavedBooks(books: List<MBook>?, error: Exception? = null) {
-        coEvery { fireRepository.fetchSavedBooksByUser(UID) } returns DataOrException(data = books, e = error)
+        coEvery { fireRepository.fetchSavedBooksByUser(UID) } returns
+            if (error != null) Result.failure(error) else Result.success(books.orEmpty())
     }
 
     /** The sessions Firestore holds: what the first load reads, and what the listener sends after a write. */
