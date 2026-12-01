@@ -18,24 +18,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.ui.components.ActionButton
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
 import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
-@Suppress("UNUSED_PARAMETER")
-@Destination<RootGraph>
 @Composable
 fun DetailsScreen(
-    bookId: String,
-    viewModel: DetailsViewModel = hiltViewModel(),
-    navigator: DestinationsNavigator,
+    route: Details,
+    viewModel: DetailsViewModel = hiltViewModel<DetailsViewModel, DetailsViewModel.Factory>(
+        creationCallback = { factory -> factory.create(route) }
+    ),
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
-    ViewModelBinding(viewModel = viewModel, navigator = navigator)
+    ViewModelBinding(viewModel)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ObserveDetailsLifecycleEvents(lifecycleOwner, viewModel)

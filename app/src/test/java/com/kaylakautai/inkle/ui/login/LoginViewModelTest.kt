@@ -13,13 +13,13 @@ import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.Dashboard
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
-import com.kaylakautai.inkle.ui.destinations.DashboardScreenDestination
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
@@ -43,7 +43,7 @@ class LoginViewModelTest : BaseViewModelTest() {
         viewModel.setMainViewModel(mainViewModel)
     }
 
-    private val dashboard = NavigateTo(to = DashboardScreenDestination, popCurrent = true)
+    private val dashboard = NavigateTo(to = Dashboard, popCurrent = true)
 
     // region Google sign-in
 

@@ -16,18 +16,11 @@ import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ViewModelBinding
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
-@Destination<RootGraph>(start = true)
 @Composable
-fun SplashScreen(
-    viewModel: SplashViewModel = hiltViewModel(),
-    navigator: DestinationsNavigator
-) {
+fun SplashScreen(viewModel: SplashViewModel = hiltViewModel()) {
     // SplashViewModel decides where to go (login, dashboard or an error dialog) on its own.
-    ViewModelBinding(viewModel = viewModel, navigator = navigator)
+    ViewModelBinding(viewModel)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

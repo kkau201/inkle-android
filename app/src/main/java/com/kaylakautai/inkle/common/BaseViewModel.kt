@@ -14,12 +14,6 @@ abstract class BaseViewModel(
 ) : ViewModel() {
     private lateinit var mainViewModel: MainViewModel
 
-    /**
-     * If this model is owned by a navigation destination
-     * (a composable with `@Destination` annotation)
-     */
-    open val isNavigationDestination: Boolean = false
-
     fun setMainViewModel(main: MainViewModel) {
         mainViewModel = main
     }

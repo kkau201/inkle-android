@@ -40,17 +40,10 @@ import com.kaylakautai.inkle.ui.components.InputForm
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
 import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.theme.Muted
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
-@Destination<RootGraph>
 @Composable
-fun LoginScreen(
-    viewModel: LoginViewModel = hiltViewModel(),
-    navigator: DestinationsNavigator
-) {
-    ViewModelBinding(viewModel = viewModel, navigator = navigator)
+fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
+    ViewModelBinding(viewModel)
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val loadingState = viewModel.getLoadingState().collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current

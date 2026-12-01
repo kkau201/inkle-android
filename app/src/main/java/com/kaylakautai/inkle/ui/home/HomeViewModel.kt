@@ -6,11 +6,11 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.getProfileOrThrow
-import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +73,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun onBookClick(bookId: String) = navigate(NavigateTo(DetailsScreenDestination(bookId)))
+    fun onBookClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
 
 }

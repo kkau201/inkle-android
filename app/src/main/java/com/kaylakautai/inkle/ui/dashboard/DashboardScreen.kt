@@ -54,18 +54,13 @@ import com.kaylakautai.inkle.ui.theme.InkBase
 import com.kaylakautai.inkle.ui.theme.NavBar
 import com.kaylakautai.inkle.ui.theme.PaperBase
 import com.kaylakautai.inkle.ui.user.UserScreen
-import com.ramcosta.composedestinations.annotation.Destination
-import com.ramcosta.composedestinations.annotation.RootGraph
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
-@Destination<RootGraph>
 @Composable
 fun DashboardScreen(
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
-    viewModel: DashboardViewModel = hiltViewModel(),
-    navigator: DestinationsNavigator
+    viewModel: DashboardViewModel = hiltViewModel()
 ) {
-    ViewModelBinding(viewModel = viewModel, navigator = navigator)
+    ViewModelBinding(viewModel)
     ObserveDashboardLifecycle(viewModel, lifecycleOwner)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

@@ -6,9 +6,9 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.data.RemoteResult
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.BookRepository
-import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -89,7 +89,7 @@ class SearchViewModel @Inject constructor(
         retries.value++
     }
 
-    fun onBookClick(bookId: String) = navigate(NavigateTo(DetailsScreenDestination(bookId)))
+    fun onBookClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
 
     companion object {
         const val SEARCH_DEBOUNCE_MS = 400L

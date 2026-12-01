@@ -1,6 +1,5 @@
 package com.kaylakautai.inkle.ui.details
 
-import androidx.lifecycle.SavedStateHandle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.DependencyContextWrapper
@@ -8,7 +7,9 @@ import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.StoredBook
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
@@ -20,7 +21,6 @@ import com.kaylakautai.inkle.testing.TestData.datedFinishedBook
 import com.kaylakautai.inkle.testing.TestData.unsavedBook
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
-import com.kaylakautai.inkle.ui.destinations.UpdateScreenDestination
 import com.kaylakautai.inkle.ui.session.readingPlace
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import com.kaylakautai.inkle.ui.model.BookStatus
@@ -79,7 +79,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
             connectivity,
             celebrations,
             clock,
-            SavedStateHandle(mapOf("bookId" to googleBookId)),
+            Details(googleBookId),
             DependencyContextWrapper(fakeContext())
         )
         viewModel.setMainViewModel(mainViewModel)
@@ -230,7 +230,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
         viewModel.navToUpdateScreen()
 
         val event = navigationEvents.filterIsInstance<NavigateTo>().single()
-        assertEquals(UpdateScreenDestination(TestData.readingBook.googleBookId!!).route, event.to.route)
+        assertEquals(UpdateBook(TestData.readingBook.googleBookId!!), event.to)
     }
 
     // endregion

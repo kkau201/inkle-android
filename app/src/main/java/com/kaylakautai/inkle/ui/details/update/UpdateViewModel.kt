@@ -2,7 +2,6 @@ package com.kaylakautai.inkle.ui.details.update
 
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
@@ -10,34 +9,35 @@ import com.kaylakautai.inkle.common.timestamp
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.StoredBook
+import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.WriteResult
 import com.kaylakautai.inkle.ui.components.shelfKey
-import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import com.kaylakautai.inkle.ui.model.BookStatus
 import com.google.firebase.Timestamp
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
-@HiltViewModel
-class UpdateViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = UpdateViewModel.Factory::class)
+class UpdateViewModel @AssistedInject constructor(
     private val fireRepository: FireRepository,
-    savedStateHandle: SavedStateHandle,
+    /** The book being edited: the route this screen was opened with. */
+    @Assisted private val args: UpdateBook,
     private val celebrations: StampCelebrations,
     private val clock: Clock,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
-    override val isNavigationDestination: Boolean = true
-    private val args = DetailsScreenDestination.argsFrom(savedStateHandle)
 
     val uiState: StateFlow<UpdateUiState>
         field: MutableStateFlow<UpdateUiState> = MutableStateFlow(UpdateUiState())
@@ -245,5 +245,10 @@ class UpdateViewModel @Inject constructor(
 
     fun onCancelClick() {
         navigateBack()
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(args: UpdateBook): UpdateViewModel
     }
 }

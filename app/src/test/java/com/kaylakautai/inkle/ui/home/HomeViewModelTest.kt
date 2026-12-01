@@ -6,6 +6,7 @@ import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MUser
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.repo.FireRepository
@@ -14,7 +15,6 @@ import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
-import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import com.kaylakautai.inkle.ui.model.Avatar
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -204,7 +204,7 @@ class HomeViewModelTest : BaseViewModelTest() {
         viewModel.onBookClick(TestData.readingBook.id!!)
 
         val event = events.filterIsInstance<NavigateTo>().single()
-        assertEquals(DetailsScreenDestination(TestData.readingBook.id!!).route, event.to.route)
+        assertEquals(Details(TestData.readingBook.id!!), event.to)
     }
 
     // region HomeUiState

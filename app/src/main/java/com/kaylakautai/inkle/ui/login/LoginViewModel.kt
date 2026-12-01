@@ -15,9 +15,9 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.common.messageRes
+import com.kaylakautai.inkle.nav.Dashboard
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.ui.components.DialogState
-import com.kaylakautai.inkle.ui.destinations.DashboardScreenDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +32,6 @@ class LoginViewModel @Inject constructor(
     private val googleIdTokenProvider: GoogleIdTokenProvider,
     private val authRepository: AuthRepository
 ) : BaseViewModel(dependencyContextWrapper) {
-    override val isNavigationDestination: Boolean = true
 
     private val _uiState: MutableStateFlow<LoginUiState> = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState
@@ -138,7 +137,7 @@ class LoginViewModel @Inject constructor(
             updateLoadingState(LoadingState.Loading())
             try {
                 authRepository.ensureUserDocument(action())
-                navigate(NavigateTo(to = DashboardScreenDestination, popCurrent = true))
+                navigate(NavigateTo(to = Dashboard, popCurrent = true))
             } catch (e: GetCredentialCancellationException) {
                 // User dismissed the Google account picker: not an error.
                 Log.d(TAG, "$name cancelled: ${e.message}")

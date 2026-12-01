@@ -2,7 +2,6 @@ package com.kaylakautai.inkle.ui.details
 
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
@@ -11,7 +10,9 @@ import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.network.ConnectivityObserver
 import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.auth.AuthRepository
@@ -32,11 +33,12 @@ import com.kaylakautai.inkle.ui.details.update.finishedDateLabel
 import com.kaylakautai.inkle.ui.details.update.finishedParts
 import com.kaylakautai.inkle.ui.details.update.maxFinishedYear
 import com.kaylakautai.inkle.ui.details.update.toFinishedOn
-import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.ui.session.readingPlace
-import com.kaylakautai.inkle.ui.destinations.UpdateScreenDestination
 import com.google.firebase.Timestamp
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,21 +49,19 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
-import javax.inject.Inject
 
-@HiltViewModel
-class DetailsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = DetailsViewModel.Factory::class)
+class DetailsViewModel @AssistedInject constructor(
     private val bookRepository: BookRepository,
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
     private val connectivity: ConnectivityObserver,
     private val celebrations: StampCelebrations,
     private val clock: Clock,
-    savedStateHandle: SavedStateHandle,
+    /** The book this screen is for: the route it was opened with. */
+    @Assisted private val args: Details,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
-    override val isNavigationDestination: Boolean = true
-    private val args = DetailsScreenDestination.argsFrom(savedStateHandle)
 
     val uiState: StateFlow<DetailsUiState>
         field: MutableStateFlow<DetailsUiState> = MutableStateFlow(DetailsUiState())
@@ -490,6 +490,11 @@ class DetailsViewModel @Inject constructor(
     }
 
     fun navToUpdateScreen() {
-        navigate(NavigateTo(UpdateScreenDestination(args.bookId)))
+        navigate(NavigateTo(UpdateBook(args.bookId)))
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(args: Details): DetailsViewModel
     }
 }

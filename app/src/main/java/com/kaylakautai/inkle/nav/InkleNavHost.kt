@@ -1,72 +1,72 @@
 package com.kaylakautai.inkle.nav
 
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
-import androidx.navigation.NavBackStackEntry
-import com.kaylakautai.inkle.ui.NavGraphs
-import com.ramcosta.composedestinations.DestinationsNavHost
-import com.ramcosta.composedestinations.animations.NavHostAnimatedDestinationStyle
-import com.ramcosta.composedestinations.rememberNavHostEngine
-import com.ramcosta.composedestinations.spec.Direction
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.kaylakautai.inkle.ui.dashboard.DashboardScreen
+import com.kaylakautai.inkle.ui.details.DetailsScreen
+import com.kaylakautai.inkle.ui.details.update.UpdateScreen
+import com.kaylakautai.inkle.ui.login.LoginScreen
+import com.kaylakautai.inkle.ui.splash.SplashScreen
+import com.kaylakautai.inkle.ui.user.update.UpdateUserScreen
+import kotlinx.coroutines.flow.Flow
 
-@Composable
-fun InkleNavHost() {
-    val navHostEngine = rememberNavHostEngine(
-        navHostContentAlignment = Alignment.TopCenter,
-    )
-
-    DestinationsNavHost(
-        navGraph = NavGraphs.root,
-        engine = navHostEngine,
-        defaultTransitions = object : NavHostAnimatedDestinationStyle() {
-            override val enterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Start,
-                    tween(700),
-                )
-            }
-            override val exitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.Start,
-                    tween(700),
-                )
-            }
-            override val popEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-                slideIntoContainer(
-                    AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(700),
-                )
-            }
-            override val popExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-                slideOutOfContainer(
-                    AnimatedContentTransitionScope.SlideDirection.End,
-                    tween(700),
-                )
-            }
-        },
-    )
-}
-
-sealed interface NavigationEvent
-
-data object NavigateBack : NavigationEvent
+private const val SlideMillis = 700
 
 /**
- * @param popCurrent remove the current screen before navigating.
- * @param clearBackStack remove every screen before navigating, so [to] becomes the only entry
- *   and Back exits the app (e.g. after logout).
+ * The app's screens and how to move between them. This is the one place that acts on
+ * navigation requests: ViewModels ask through [Navigator] and [events] delivers them here.
  */
-data class NavigateTo(
-    val to: Direction,
-    val popCurrent: Boolean = false,
-    val clearBackStack: Boolean = false
-) : NavigationEvent
+@Composable
+fun InkleNavHost(events: Flow<NavigationEvent>) {
+    // Saved with the instance state, so the screens come back after the process is killed.
+    val backStack = rememberNavBackStack(Splash)
+    val activity = LocalActivity.current
 
-data class PopTo(
-    val route: String,
-    val inclusive: Boolean = false
-) : NavigationEvent
+    LaunchedEffect(events) {
+        events.collect { event ->
+            if (backStack.applyNavigation(event)) activity?.finish()
+        }
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { if (backStack.applyNavigation(NavigateBack)) activity?.finish() },
+        contentAlignment = Alignment.TopCenter,
+        // Each screen gets its own saved state and ViewModels, cleared when it's left.
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator()
+        ),
+        entryProvider = entryProvider {
+            entry<Splash> { SplashScreen() }
+            entry<Login> { LoginScreen() }
+            entry<Dashboard> { DashboardScreen() }
+            entry<Details> { key -> DetailsScreen(key) }
+            entry<UpdateBook> { key -> UpdateScreen(key) }
+            entry<UpdateUser> { UpdateUserScreen() }
+        },
+        transitionSpec = {
+            slideInHorizontally(tween(SlideMillis)) { it } togetherWith
+                slideOutHorizontally(tween(SlideMillis)) { -it }
+        },
+        popTransitionSpec = {
+            slideInHorizontally(tween(SlideMillis)) { -it } togetherWith
+                slideOutHorizontally(tween(SlideMillis)) { it }
+        },
+        predictivePopTransitionSpec = {
+            slideInHorizontally(tween(SlideMillis)) { -it } togetherWith
+                slideOutHorizontally(tween(SlideMillis)) { it }
+        }
+    )
+}

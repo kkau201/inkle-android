@@ -25,13 +25,13 @@ import com.kaylakautai.inkle.model.REWARD_YEAR
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.asReadingGoal
 import com.kaylakautai.inkle.model.limitTo
+import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.getProfileOrThrow
 import com.kaylakautai.inkle.ui.components.DialogPasswordInput
 import com.kaylakautai.inkle.ui.components.DialogState
-import com.kaylakautai.inkle.ui.destinations.LoginScreenDestination
-import com.kaylakautai.inkle.ui.destinations.UpdateUserScreenDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -113,7 +113,7 @@ class UserViewModel @Inject constructor(
     }
 
     fun navigateToUpdateUser() {
-        navigate(NavigateTo(UpdateUserScreenDestination))
+        navigate(NavigateTo(UpdateUser))
     }
 
     /** Saves the year's goal and reward from the back of the stamp card. A blank reward removes it. */
@@ -277,7 +277,7 @@ class UserViewModel @Inject constructor(
                 authRepository.deleteAccount()
                 fireRepository.clearUserData()
                 showToast(getString(R.string.delete_account_done))
-                navigate(NavigateTo(LoginScreenDestination, clearBackStack = true))
+                navigate(NavigateTo(Login, clearBackStack = true))
             } catch (e: GetCredentialCancellationException) {
                 // User closed the Google account picker: they changed their mind.
                 Log.d(TAG, "Delete account cancelled: ${e.message}")
@@ -308,7 +308,7 @@ class UserViewModel @Inject constructor(
             authRepository.signOut()
             fireRepository.clearUserData()
             // Drop every signed-in screen so Back can't return to them.
-            navigate(NavigateTo(LoginScreenDestination, clearBackStack = true))
+            navigate(NavigateTo(Login, clearBackStack = true))
         }
     }
 

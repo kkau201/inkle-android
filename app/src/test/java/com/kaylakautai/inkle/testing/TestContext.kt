@@ -24,6 +24,6 @@ fun fakeContext(): Context = mockk<Context>().also { context ->
 @OptIn(ExperimentalCoroutinesApi::class)
 fun TestScope.collectNavigation(main: MainViewModel, into: MutableList<NavigationEvent?>) {
     backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-        main.navigationFlow.collect { into += it }
+        main.navigationEvents.collect { into += it }
     }
 }

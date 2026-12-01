@@ -5,6 +5,7 @@ import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.repo.BookRepository
@@ -12,7 +13,6 @@ import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
-import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import com.kaylakautai.inkle.ui.search.SearchViewModel.Companion.SEARCH_DEBOUNCE_MS
 import io.mockk.every
 import io.mockk.mockk
@@ -342,9 +342,6 @@ class SearchViewModelTest : BaseViewModelTest() {
         viewModel.onBookClick(TestData.readingBook.googleBookId!!)
 
         val event = events.filterIsInstance<NavigateTo>().single()
-        assertEquals(
-            DetailsScreenDestination(TestData.readingBook.googleBookId!!).route,
-            event.to.route
-        )
+        assertEquals(Details(TestData.readingBook.googleBookId!!), event.to)
     }
 }
