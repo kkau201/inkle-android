@@ -8,6 +8,7 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
+import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
@@ -37,6 +38,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
     private val authRepository = FakeAuthRepository().apply { current = TestData.authUser }
     private val firestore = FakeFirestore(currentUserId = { authRepository.currentUserId })
     private val fireRepository = firestore.repository
+    private val clock = FakeClock()
     private lateinit var viewModel: UserViewModel
 
     private val state get() = viewModel.uiState.value
@@ -50,6 +52,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
             fireRepository,
             authRepository,
             FakeGoogleIdTokenProvider(),
+            clock,
             DependencyContextWrapper(fakeContext())
         )
         viewModel.setMainViewModel(mainViewModel)
@@ -265,6 +268,25 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         assertEquals(6, state.user?.readingGoal)
         assertEquals("a spa day", state.user?.rewardFor(thisYear))
         assertEquals(str(R.string.stamp_card_saved), mainViewModel.toastFlow.value)
+    }
+
+    @Test
+    fun loadUser_putsTheClocksYearInState() = runTest {
+        clock.set(2031, java.time.Month.JANUARY, 2)
+
+        viewModel.loadUser()
+
+        assertEquals(2031, state.year)
+    }
+
+    @Test
+    fun saveGoalAndReward_savesTheRewardForTheClocksYear() = runTest {
+        clock.set(2031, java.time.Month.JANUARY, 2)
+        viewModel.loadUser()
+
+        viewModel.onSaveGoalAndReward(goal = 6, reward = "a spa day")
+
+        assertEquals(2031, firestore.userUpdates.single()[REWARD_YEAR])
     }
 
     @Test

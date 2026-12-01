@@ -5,6 +5,8 @@ import com.kaylakautai.inkle.model.MUser
 
 data class UserUiState(
     val user: MUser? = null,
+    /** The current year, for this year's stamps and reward. Refreshed each time the screen loads. */
+    val year: Int = 0,
     val books: List<MBook> = emptyList(),
     /** True when the saved books couldn't be loaded, so [books] being empty isn't real. */
     val booksFailed: Boolean = false,

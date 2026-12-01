@@ -15,6 +15,7 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
+import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.fakeContext
@@ -47,6 +48,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
             fireRepository,
             authRepository,
             tokenProvider,
+            FakeClock(),
             DependencyContextWrapper(fakeContext())
         )
         viewModel.setMainViewModel(mainViewModel)

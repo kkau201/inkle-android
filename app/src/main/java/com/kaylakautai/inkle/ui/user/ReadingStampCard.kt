@@ -61,6 +61,7 @@ import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Green
 import com.kaylakautai.inkle.ui.theme.PaperBase
 import kotlinx.coroutines.delay
+import java.time.Year
 import java.util.Calendar
 import kotlin.math.ceil
 import kotlin.math.min
@@ -123,11 +124,11 @@ fun ReadingStampCard(
     books: List<MBook>,
     goal: Int,
     reward: String?,
+    year: Int,
     modifier: Modifier = Modifier,
     ready: Boolean = true,
     editable: Boolean = false
 ) {
-    val year = Calendar.getInstance().get(Calendar.YEAR)
     val stampGoal = goal.asReadingGoal()
     val finished = books.finishedIn(year)
     val stamped = finished.take(stampGoal)
@@ -546,9 +547,9 @@ internal fun List<MBook>.finishedIn(year: Int): List<MBook> {
     }.sortedBy { it.finishedReading?.seconds }
 }
 
-/** The ids of this year's books that have a stamp on the card (up to the [goal]). */
-internal fun List<MBook>.stampedThisYear(goal: Int): List<String> =
-    finishedIn(Calendar.getInstance().get(Calendar.YEAR))
+/** The ids of [year]'s books that have a stamp on the card (up to the [goal]). */
+internal fun List<MBook>.stampedThisYear(goal: Int, year: Int): List<String> =
+    finishedIn(year)
         .take(goal.asReadingGoal())
         .mapNotNull { it.id }
 
@@ -564,7 +565,7 @@ private fun ReadingStampCardSixPreview() {
     val books = (1..2).map { MBook(id = "b$it", finishedReading = now) }
     AppTheme {
         Box(Modifier.padding(16.dp)) {
-            ReadingStampCard(books = books, goal = 6, reward = "a spa day", editable = true)
+            ReadingStampCard(books = books, goal = 6, reward = "a spa day", year = Year.now().value, editable = true)
         }
     }
 }
@@ -576,7 +577,7 @@ private fun ReadingStampCardNoRewardPreview() {
     val books = (1..2).map { MBook(id = "b$it", finishedReading = now) }
     AppTheme {
         Box(Modifier.padding(16.dp)) {
-            ReadingStampCard(books = books, goal = 6, reward = null, editable = true)
+            ReadingStampCard(books = books, goal = 6, reward = null, year = Year.now().value, editable = true)
         }
     }
 }
@@ -589,9 +590,10 @@ private fun ReadingStampCardStackedPreview() {
     val books = (1..2).map { MBook(id = "b$it", finishedReading = now) }
     AppTheme {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ReadingStampCard(books = books, goal = 10, reward = "a spa day", editable = true)
-            ReadingStampCard(books = books, goal = 14, reward = "a spa day", editable = true)
-            ReadingStampCard(books = books, goal = 24, reward = null, editable = true)
+            val year = Year.now().value
+            ReadingStampCard(books = books, goal = 10, reward = "a spa day", year = year, editable = true)
+            ReadingStampCard(books = books, goal = 14, reward = "a spa day", year = year, editable = true)
+            ReadingStampCard(books = books, goal = 24, reward = null, year = year, editable = true)
         }
     }
 }

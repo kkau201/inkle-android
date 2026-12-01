@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -40,11 +41,12 @@ class SessionViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
     private val celebrations: StampCelebrations,
+    private val clock: Clock,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
 
     val uiState: StateFlow<SessionUiState>
-        field = MutableStateFlow(SessionUiState().withToday())
+        field = MutableStateFlow(SessionUiState().withToday(clock))
 
     private var isWatching = false
 
@@ -89,7 +91,7 @@ class SessionViewModel @Inject constructor(
 
     fun onStartLog() {
         uiState.update { state ->
-            state.withToday().copy(
+            state.withToday(clock).copy(
                 logging = true,
                 changingDate = false,
                 pagesInput = "",
@@ -106,7 +108,7 @@ class SessionViewModel @Inject constructor(
 
     fun onCancelLog() {
         uiState.update {
-            it.withToday().copy(
+            it.withToday(clock).copy(
                 logging = false,
                 changingDate = false,
                 pagesInput = "",
@@ -123,7 +125,7 @@ class SessionViewModel @Inject constructor(
     }
 
     fun onUseToday() {
-        uiState.update { it.withToday().copy(changingDate = false, dateError = false) }
+        uiState.update { it.withToday(clock).copy(changingDate = false, dateError = false) }
     }
 
     fun onBookSelected(bookId: String) {
@@ -156,7 +158,7 @@ class SessionViewModel @Inject constructor(
 
     fun onYearChanged(year: Int) {
         uiState.update {
-            it.copy(year = year.coerceIn(MIN_FINISHED_YEAR, maxFinishedYear()), dateError = false)
+            it.copy(year = year.coerceIn(MIN_FINISHED_YEAR, maxFinishedYear(clock)), dateError = false)
         }
     }
 
@@ -217,7 +219,7 @@ class SessionViewModel @Inject constructor(
                 // The new session reaches the journal through the repository's listener, even
                 // offline (Firestore applies the write to its cache straight away).
                 uiState.update {
-                    it.withToday().copy(
+                    it.withToday(clock).copy(
                         logging = false,
                         changingDate = false,
                         pagesInput = "",
@@ -258,7 +260,7 @@ class SessionViewModel @Inject constructor(
     fun onMarkFinishedClick() {
         val state = uiState.value
         val book = state.books.find { it.shelfId() == state.selectedBookId } ?: return
-        val today = todaySessionParts().toFinishedOn() ?: return
+        val today = todaySessionParts(clock).toFinishedOn() ?: return
         confirmFinish(
             book = book,
             finishedOn = today,
@@ -412,7 +414,14 @@ private fun SessionUiState.withShelf(shelf: List<MBook>): SessionUiState {
     return copy(books = books, selectedBookId = selected)
 }
 
-private fun SessionUiState.withToday(): SessionUiState {
-    val today = todaySessionParts()
-    return copy(year = today.year, month = today.month, day = today.day)
+private fun SessionUiState.withToday(clock: Clock): SessionUiState {
+    val today = todaySessionParts(clock)
+    return copy(
+        year = today.year,
+        month = today.month,
+        day = today.day,
+        todayYear = today.year,
+        todayMonth = today.month,
+        todayDay = today.day
+    )
 }

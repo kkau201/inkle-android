@@ -78,6 +78,7 @@ fun UpdateScreen(
                 noteInput = uiState.noteInput,
                 selectedStatus = uiState.selectedStatus,
                 finishedYear = uiState.finishedYear,
+                maxFinishedYear = uiState.maxFinishedYear,
                 finishedMonth = uiState.finishedMonth,
                 finishedDay = uiState.finishedDay,
                 finishedOnError = uiState.finishedOnError,

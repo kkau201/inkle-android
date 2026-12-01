@@ -11,6 +11,8 @@ data class UpdateUiState(
     val selectedStatus: BookStatus = BookStatus.LIBRARY,
     val selectedRating: Int = 0,
     val finishedYear: Int = 0,
+    /** The latest year the finished date can be set to: this year. */
+    val maxFinishedYear: Int = 0,
     val finishedMonth: Int? = null,
     val finishedDay: String = "",
     val finishedOnError: Boolean = false,

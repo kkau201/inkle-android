@@ -14,6 +14,7 @@ import com.kaylakautai.inkle.auth.GoogleIdTokenProvider
 import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.auth.ReauthMethod
 import com.kaylakautai.inkle.common.BaseViewModel
+import com.kaylakautai.inkle.common.currentYear
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
@@ -36,7 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.Calendar
+import java.time.Clock
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -45,10 +46,11 @@ class UserViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
     private val googleIdTokenProvider: GoogleIdTokenProvider,
+    private val clock: Clock,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
     val uiState: StateFlow<UserUiState>
-        field: MutableStateFlow<UserUiState> = MutableStateFlow(UserUiState())
+        field: MutableStateFlow<UserUiState> = MutableStateFlow(UserUiState(year = clock.currentYear()))
 
     private var isWatchingProfile = false
 
@@ -58,6 +60,7 @@ class UserViewModel @Inject constructor(
     fun loadUser() {
         // Runs on every resume, so a link clicked in the email app is picked up on return.
         checkEmailVerification()
+        uiState.update { it.copy(year = clock.currentYear()) }
         if (!isWatchingProfile) {
             isWatchingProfile = true
             viewModelScope.launch {
@@ -121,7 +124,7 @@ class UserViewModel @Inject constructor(
                 fireRepository.updateUser(
                     userId = userId,
                     userUpdates = mapOf(READING_GOAL to goal.asReadingGoal()) +
-                        rewardUpdates(reward.limitTo(TextLimits.REWARD))
+                        rewardUpdates(reward.limitTo(TextLimits.REWARD), year = clock.currentYear())
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -318,9 +321,7 @@ class UserViewModel @Inject constructor(
  * The reward fields to save: the reward for this year, or both removed (null) when it's left
  * blank. Saved with the year, so a reward doesn't carry into the next year's goal.
  */
-internal fun rewardUpdates(input: String, year: Int = currentYear()): Map<String, Any?> {
+internal fun rewardUpdates(input: String, year: Int): Map<String, Any?> {
     val reward = input.trim().takeIf { it.isNotEmpty() }
     return mapOf(REWARD to reward, REWARD_YEAR to reward?.let { year })
 }
-
-private fun currentYear(): Int = Calendar.getInstance().get(Calendar.YEAR)

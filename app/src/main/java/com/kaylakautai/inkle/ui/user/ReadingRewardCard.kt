@@ -110,12 +110,20 @@ fun StampAndRewardCard(
     books: List<MBook>,
     goal: Int,
     reward: String?,
+    year: Int,
     modifier: Modifier = Modifier,
     ready: Boolean = true,
     onSave: ((goal: Int, reward: String) -> Unit)? = null
 ) {
     if (onSave == null) {
-        ReadingStampCard(books = books, goal = goal, reward = reward, ready = ready, modifier = modifier)
+        ReadingStampCard(
+            books = books,
+            goal = goal,
+            reward = reward,
+            year = year,
+            ready = ready,
+            modifier = modifier
+        )
         return
     }
     val flipState = rememberFlipCardState()
@@ -126,7 +134,14 @@ fun StampAndRewardCard(
         showFrontLabel = stringResource(R.string.stamp_card_action_stamps),
         modifier = modifier,
         front = {
-            ReadingStampCard(books = books, goal = goal, reward = reward, ready = ready, editable = true)
+            ReadingStampCard(
+                books = books,
+                goal = goal,
+                reward = reward,
+                year = year,
+                ready = ready,
+                editable = true
+            )
         },
         back = {
             // Only composed while it's showing, so it starts from the saved values each time.

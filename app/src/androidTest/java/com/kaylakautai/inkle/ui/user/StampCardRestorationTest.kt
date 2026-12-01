@@ -41,6 +41,7 @@ class StampCardRestorationTest {
                     books = emptyList(),
                     goal = 6,
                     reward = null,
+                    year = 2026,
                     onSave = { _, _ -> }
                 )
             }

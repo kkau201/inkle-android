@@ -9,6 +9,8 @@ data class DetailsUiState(
     val isSaved: Boolean = false,
     /** Page reached on [savedBook]: the saved page, or logged session pages when none is saved. */
     val readingPlace: Int = 0,
+    /** When [savedBook] was finished, as shown on the shelf card, or null if it isn't finished. */
+    val finishedDateLabel: String? = null,
     /**
      * True when Google Books couldn't be reached (usually offline) and [book] is the copy saved
      * on the user's shelf, which has no description, tags or cover.

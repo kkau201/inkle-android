@@ -1,9 +1,12 @@
 package com.kaylakautai.inkle.ui.details.update
 
+import com.kaylakautai.inkle.common.currentYear
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.model.BookStatus
 import com.google.firebase.Timestamp
 import java.text.DateFormatSymbols
+import java.time.Clock
+import java.time.LocalDate
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -27,22 +30,26 @@ internal data class FinishedParts(
 
 internal const val MIN_FINISHED_YEAR = 1900
 
-internal fun maxFinishedYear(): Int = Calendar.getInstance().get(Calendar.YEAR)
+/** The latest year a book can be finished in: this year, by [clock]. */
+internal fun maxFinishedYear(clock: Clock): Int = clock.currentYear()
 
-internal fun currentFinishedParts(): FinishedParts {
-    return FinishedParts(year = maxFinishedYear(), month = null, day = "")
+internal fun currentFinishedParts(clock: Clock): FinishedParts {
+    return FinishedParts(year = maxFinishedYear(clock), month = null, day = "")
 }
 
-internal fun todaySessionParts(): FinishedParts = Timestamp.now().toFinishedParts()
+internal fun todaySessionParts(clock: Clock): FinishedParts {
+    val today = LocalDate.now(clock)
+    return FinishedParts(year = today.year, month = today.monthValue, day = today.dayOfMonth.toString())
+}
 
-internal fun MBook?.finishedParts(): FinishedParts {
+internal fun MBook?.finishedParts(clock: Clock): FinishedParts {
     val stored = this?.finishedOn?.takeIf { it.isNotBlank() }?.let(::parseFinishedOn)?.toParts()
-    return stored ?: this?.finishedReading?.toFinishedParts() ?: currentFinishedParts()
+    return stored ?: this?.finishedReading?.toFinishedParts() ?: currentFinishedParts(clock)
 }
 
-internal fun MBook.finishedDateLabel(): String? {
+internal fun MBook.finishedDateLabel(clock: Clock): String? {
     if (bookStatus != BookStatus.FINISHED) return null
-    return finishedParts().toFinishedOn()?.readableLabel()
+    return finishedParts(clock).toFinishedOn()?.readableLabel()
 }
 
 internal fun FinishedOn.readableLabel(): String {

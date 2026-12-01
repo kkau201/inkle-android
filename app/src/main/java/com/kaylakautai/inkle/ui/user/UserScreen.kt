@@ -21,7 +21,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.common.ViewModelBinding
 import com.kaylakautai.inkle.common.observeLifecycle
 import com.kaylakautai.inkle.model.DEFAULT_READING_GOAL
-import java.util.Calendar
 
 @Composable
 fun UserScreen(
@@ -48,7 +47,8 @@ fun UserScreen(
             booksLoaded = uiState.booksLoaded,
             onRetryBooks = viewModel::onRetryBooksClick,
             readingGoal = uiState.user?.readingGoal ?: DEFAULT_READING_GOAL,
-            reward = uiState.user?.rewardFor(Calendar.getInstance().get(Calendar.YEAR)),
+            year = uiState.year,
+            reward = uiState.user?.rewardFor(uiState.year),
             onSaveGoalAndReward = viewModel::onSaveGoalAndReward,
             onUpdateClick = viewModel::navigateToUpdateUser,
             onLogoutClick = viewModel::onLogoutClick,

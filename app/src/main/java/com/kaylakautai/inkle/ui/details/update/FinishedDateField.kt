@@ -42,6 +42,7 @@ private val FieldShape = RoundedCornerShape(20.dp)
 @Composable
 internal fun FinishedDateField(
     year: Int,
+    maxYear: Int,
     month: Int?,
     day: String,
     dayError: Boolean,
@@ -50,7 +51,7 @@ internal fun FinishedDateField(
     onDayChanged: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        YearField(year = year, onYearChanged = onYearChanged)
+        YearField(year = year, maxYear = maxYear, onYearChanged = onYearChanged)
         MonthField(month = month, onMonthChanged = onMonthChanged)
         if (month != null) {
             DayField(day = day, dayError = dayError, onDayChanged = onDayChanged)
@@ -61,8 +62,10 @@ internal fun FinishedDateField(
 @Composable
 private fun YearField(
     year: Int,
+    maxYear: Int,
     onYearChanged: (Int) -> Unit
 ) {
+    val canGoLater = year < maxYear
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         InkleFieldLabel(text = stringResource(R.string.update_book_finished_year))
         Row(
@@ -92,12 +95,12 @@ private fun YearField(
             )
             IconButton(
                 onClick = { onYearChanged(year + 1) },
-                enabled = year < maxFinishedYear()
+                enabled = canGoLater
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.update_book_year_later),
-                    tint = if (year < maxFinishedYear()) Ink else Muted
+                    tint = if (canGoLater) Ink else Muted
                 )
             }
         }

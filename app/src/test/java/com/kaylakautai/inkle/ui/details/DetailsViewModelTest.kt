@@ -11,6 +11,7 @@ import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.testing.BaseViewModelTest
+import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeConnectivityObserver
 import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
@@ -46,7 +47,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
     private val fireRepository = firestore.repository
     private val bookRepository = mockk<BookRepository>()
     private val connectivity = FakeConnectivityObserver()
-    private val celebrations = StampCelebrations()
+    private val clock = FakeClock()
+    private val celebrations = StampCelebrations(clock)
     private lateinit var viewModel: DetailsViewModel
 
     private val state get() = viewModel.uiState.value
@@ -76,6 +78,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
             authRepository,
             connectivity,
             celebrations,
+            clock,
             SavedStateHandle(mapOf("bookId" to googleBookId)),
             DependencyContextWrapper(fakeContext())
         )
@@ -233,6 +236,20 @@ class DetailsViewModelTest : BaseViewModelTest() {
     // endregion
 
     // region Adding to the shelf
+
+    @Test
+    fun finishedBook_putsItsFinishedDateInState() = runTest {
+        open(datedFinishedBook.googleBookId!!)
+
+        assertNotNull(state.finishedDateLabel)
+    }
+
+    @Test
+    fun bookStillBeingRead_hasNoFinishedDate() = runTest {
+        open(TestData.readingBook.googleBookId!!)
+
+        assertNull(state.finishedDateLabel)
+    }
 
     @Test
     fun addToShelf_asksForStatusWithNothingSelected() = runTest {

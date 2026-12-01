@@ -45,6 +45,7 @@ fun UpdateScreenContent(
     book: MBook,
     selectedStatus: BookStatus,
     finishedYear: Int,
+    maxFinishedYear: Int,
     finishedMonth: Int?,
     finishedDay: String,
     finishedOnError: Boolean,
@@ -79,6 +80,7 @@ fun UpdateScreenContent(
             StatusField(
                 selected = selectedStatus,
                 finishedYear = finishedYear,
+                maxFinishedYear = maxFinishedYear,
                 finishedMonth = finishedMonth,
                 finishedDay = finishedDay,
                 finishedOnError = finishedOnError,
@@ -131,6 +133,7 @@ fun UpdateScreenContent(
 private fun StatusField(
     selected: BookStatus,
     finishedYear: Int,
+    maxFinishedYear: Int,
     finishedMonth: Int?,
     finishedDay: String,
     finishedOnError: Boolean,
@@ -182,6 +185,7 @@ private fun StatusField(
         if (selected == BookStatus.FINISHED) {
             FinishedDateField(
                 year = finishedYear,
+                maxYear = maxFinishedYear,
                 month = finishedMonth,
                 day = finishedDay,
                 dayError = finishedOnError,

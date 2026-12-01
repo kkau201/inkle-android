@@ -15,6 +15,7 @@ import com.kaylakautai.inkle.ui.destinations.DetailsScreenDestination
 import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.repo.WriteResult
 import com.kaylakautai.inkle.testing.BaseViewModelTest
+import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.fakeContext
@@ -48,7 +49,8 @@ class SessionViewModelTest : BaseViewModelTest() {
         every { repo.savedBooks } returns liveBooks
         every { repo.sessions } returns liveSessions
     }
-    private val celebrations = StampCelebrations()
+    private val clock = FakeClock()
+    private val celebrations = StampCelebrations(clock)
     private lateinit var viewModel: SessionViewModel
 
     private val state get() = viewModel.uiState.value
@@ -72,6 +74,7 @@ class SessionViewModelTest : BaseViewModelTest() {
             fireRepository,
             authRepository,
             celebrations,
+            clock,
             DependencyContextWrapper(fakeContext())
         )
         viewModel.setMainViewModel(mainViewModel)
@@ -127,6 +130,25 @@ class SessionViewModelTest : BaseViewModelTest() {
         assertEquals(todayMonth, state.month)
         assertEquals(todayDay.toString(), state.day)
         assertFalse(state.booksLoaded)
+    }
+
+    @Test
+    fun onStartLog_atTheTurnOfTheYear_knowsTodayAndTheLatestYear() = runTest {
+        clock.set(2026, java.time.Month.DECEMBER, 31, hour = 23, minute = 30)
+        viewModel.onLoad()
+
+        viewModel.onStartLog()
+
+        assertEquals(2026, state.todayYear)
+        assertEquals(12, state.todayMonth)
+        assertEquals("31", state.todayDay)
+        assertTrue(state.isToday)
+        assertEquals(2026, state.maxYear)
+
+        // Picking another year makes it a different day from today.
+        viewModel.onChangeDay()
+        viewModel.onYearChanged(2025)
+        assertFalse(state.isToday)
     }
 
     @Test

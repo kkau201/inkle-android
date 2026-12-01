@@ -27,7 +27,6 @@ import com.kaylakautai.inkle.ui.details.update.FinishedDateField
 import com.kaylakautai.inkle.ui.details.update.FinishedParts
 import com.kaylakautai.inkle.ui.details.update.readableLabel
 import com.kaylakautai.inkle.ui.details.update.toFinishedOn
-import com.kaylakautai.inkle.ui.details.update.todaySessionParts
 import com.kaylakautai.inkle.ui.theme.CardBackground
 import com.kaylakautai.inkle.ui.theme.Cover
 import com.kaylakautai.inkle.ui.theme.Ink
@@ -291,9 +290,7 @@ private fun SessionDay(
     onChangeDay: () -> Unit,
     onUseToday: () -> Unit
 ) {
-    val today = todaySessionParts()
-    val isToday = state.year == today.year && state.month == today.month && state.day == today.day
-    val dateLabel = if (isToday) {
+    val dateLabel = if (state.isToday) {
         stringResource(R.string.session_today)
     } else {
         FinishedParts(state.year, state.month, state.day).toFinishedOn()?.readableLabel()
@@ -310,6 +307,7 @@ private fun SessionDay(
         if (state.changingDate) {
             FinishedDateField(
                 year = state.year,
+                maxYear = state.maxYear,
                 month = state.month,
                 day = state.day,
                 dayError = state.dateError && state.month != null && state.day.isNotBlank(),

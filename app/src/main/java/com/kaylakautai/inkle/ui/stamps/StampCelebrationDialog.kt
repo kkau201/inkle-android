@@ -36,11 +36,13 @@ fun StampCelebrationHost(viewModel: StampCelebrationViewModel) {
     val books by viewModel.books.collectAsStateWithLifecycle()
     val goal by viewModel.readingGoal.collectAsStateWithLifecycle()
     val reward by viewModel.reward.collectAsStateWithLifecycle()
+    val year by viewModel.year.collectAsStateWithLifecycle()
     landing?.let { bookId ->
         StampCelebrationDialog(
             books = books,
             goal = goal,
             reward = reward,
+            year = year,
             landingBookId = bookId,
             onDismiss = viewModel::onDismiss
         )
@@ -52,10 +54,11 @@ private fun StampCelebrationDialog(
     books: List<MBook>,
     goal: Int,
     reward: String?,
+    year: Int,
     landingBookId: String,
     onDismiss: () -> Unit
 ) {
-    val stamped = books.stampedThisYear(goal)
+    val stamped = books.stampedThisYear(goal, year)
     val toLand = rememberStampToLand(stamped, landingBookId)
     if (!toLand) {
         // Past the goal, so there's no slot for it: nothing to show.
@@ -78,6 +81,7 @@ private fun StampCelebrationDialog(
                 books = books,
                 goal = goal,
                 reward = reward,
+                year = year,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(

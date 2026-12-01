@@ -38,6 +38,7 @@ fun UserContent(
     modifier: Modifier = Modifier,
     userDisplayName: String,
     userBio: String,
+    year: Int,
     userAvatar: Avatar? = null,
     books: List<MBook> = emptyList(),
     booksFailed: Boolean = false,
@@ -95,6 +96,7 @@ fun UserContent(
                 books = books,
                 goal = readingGoal,
                 reward = reward,
+                year = year,
                 ready = booksLoaded,
                 onSave = onSaveGoalAndReward,
                 modifier = Modifier.padding(horizontal = pagePadding)

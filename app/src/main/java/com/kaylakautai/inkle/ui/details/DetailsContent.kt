@@ -46,7 +46,6 @@ import com.kaylakautai.inkle.ui.components.OutlineStar
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
 import com.kaylakautai.inkle.ui.components.tags
-import com.kaylakautai.inkle.ui.details.update.finishedDateLabel
 import com.kaylakautai.inkle.ui.model.BookStatus
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.CardBackground
@@ -92,7 +91,8 @@ fun DetailsScreenContent(
     onStatusClick: () -> Unit,
     modifier: Modifier = Modifier,
     showingShelfCopy: Boolean = false,
-    readingPlace: Int = 0
+    readingPlace: Int = 0,
+    finishedDateLabel: String? = null
 ) {
     val cloth = shelfSwatches(listOf(book.shelfKey())).first().cloth
     Column(
@@ -113,6 +113,7 @@ fun DetailsScreenContent(
                 book = shelf,
                 pageCount = shelf.pageCount?.takeIf { it > 0 } ?: book.pageCount?.takeIf { it > 0 },
                 place = readingPlace,
+                finishedDate = finishedDateLabel,
                 onStatusClick = onStatusClick
             )
         }
@@ -222,10 +223,10 @@ private fun YourShelfCard(
     book: MBook,
     pageCount: Int?,
     place: Int,
+    finishedDate: String?,
     onStatusClick: () -> Unit
 ) {
     val status = book.bookStatus
-    val finishedDate = book.finishedDateLabel()
     val rating = book.shelfRating()
     val notes = book.notes?.takeIf { it.isNotBlank() }
     val starColor = MaterialTheme.colorScheme.onBackground

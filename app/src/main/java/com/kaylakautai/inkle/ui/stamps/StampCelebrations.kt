@@ -1,9 +1,10 @@
 package com.kaylakautai.inkle.ui.stamps
 
 import com.google.firebase.Timestamp
+import com.kaylakautai.inkle.common.currentYear
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.util.Calendar
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,7 +14,7 @@ import javax.inject.Singleton
  * [StampCelebrationViewModel] shows the card.
  */
 @Singleton
-class StampCelebrations @Inject constructor() {
+class StampCelebrations @Inject constructor(private val clock: Clock) {
 
     /** The shelf key (Google Books id) of the book to celebrate, while there is one. */
     val pending: StateFlow<String?>
@@ -25,7 +26,7 @@ class StampCelebrations @Inject constructor() {
      */
     fun bookFinished(shelfKey: String?, finishedAt: Timestamp?) {
         if (shelfKey.isNullOrBlank() || finishedAt == null) return
-        if (finishedAt.year() != currentYear()) return
+        if (finishedAt.year() != clock.currentYear()) return
         pending.value = shelfKey
     }
 
@@ -34,7 +35,6 @@ class StampCelebrations @Inject constructor() {
         pending.value = null
     }
 
-    private fun currentYear() = Calendar.getInstance().get(Calendar.YEAR)
-
-    private fun Timestamp.year(): Int = Calendar.getInstance().apply { time = toDate() }.get(Calendar.YEAR)
+    /** The year of this timestamp, in the clock's time zone. */
+    private fun Timestamp.year(): Int = toDate().toInstant().atZone(clock.zone).year
 }

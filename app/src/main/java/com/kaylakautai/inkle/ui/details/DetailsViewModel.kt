@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
+import com.kaylakautai.inkle.common.timestamp
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
@@ -27,6 +28,7 @@ import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.ui.details.update.FinishedParts
 import com.kaylakautai.inkle.ui.details.update.MIN_FINISHED_YEAR
 import com.kaylakautai.inkle.ui.details.update.currentFinishedParts
+import com.kaylakautai.inkle.ui.details.update.finishedDateLabel
 import com.kaylakautai.inkle.ui.details.update.finishedParts
 import com.kaylakautai.inkle.ui.details.update.maxFinishedYear
 import com.kaylakautai.inkle.ui.details.update.toFinishedOn
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
 
 @HiltViewModel
@@ -53,6 +56,7 @@ class DetailsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val connectivity: ConnectivityObserver,
     private val celebrations: StampCelebrations,
+    private val clock: Clock,
     savedStateHandle: SavedStateHandle,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
@@ -89,7 +93,8 @@ class DetailsViewModel @Inject constructor(
                             bookId = savedBook?.id,
                             savedBook = savedBook,
                             isSaved = savedBook != null,
-                            readingPlace = place
+                            readingPlace = place,
+                            finishedDateLabel = savedBook?.finishedDateLabel(clock)
                         )
                     }
                 }
@@ -195,8 +200,8 @@ class DetailsViewModel @Inject constructor(
     private fun showStatusDialog() {
         val saved = uiState.value.savedBook
         val alreadyFinished = saved?.bookStatus == BookStatus.FINISHED
-        val parts = saved?.takeIf { it.bookStatus == BookStatus.FINISHED }?.finishedParts()
-            ?: currentFinishedParts()
+        val parts = saved?.takeIf { it.bookStatus == BookStatus.FINISHED }?.finishedParts(clock)
+            ?: currentFinishedParts(clock)
         shelfYear = parts.year
         shelfMonth = if (alreadyFinished) parts.month else null
         shelfDay = if (alreadyFinished) parts.day else ""
@@ -242,6 +247,7 @@ class DetailsViewModel @Inject constructor(
     private fun shelfFinishedDate(): DialogFinishedDate {
         return DialogFinishedDate(
             year = shelfYear,
+            maxYear = maxFinishedYear(clock),
             month = shelfMonth,
             day = shelfDay,
             dayError = shelfDayError,
@@ -281,7 +287,7 @@ class DetailsViewModel @Inject constructor(
     }
 
     private fun selectFinished() {
-        if (shelfYear == 0) shelfYear = maxFinishedYear()
+        if (shelfYear == 0) shelfYear = maxFinishedYear(clock)
         shelfPickingFinished = true
         shelfPickingReading = false
         shelfDayError = false
@@ -317,7 +323,7 @@ class DetailsViewModel @Inject constructor(
     }
 
     private fun onShelfYearChanged(year: Int) {
-        shelfYear = year.coerceIn(MIN_FINISHED_YEAR, maxFinishedYear())
+        shelfYear = year.coerceIn(MIN_FINISHED_YEAR, maxFinishedYear(clock))
         shelfDayError = false
         publishStatusDialog()
     }
@@ -444,7 +450,7 @@ class DetailsViewModel @Inject constructor(
         status: BookStatus,
         finishedOn: FinishedOn? = null
     ): Pair<Timestamp?, Timestamp?> {
-        val now = Timestamp.now()
+        val now = clock.timestamp()
         val finishedTime = finishedOn?.toTimestamp()
         val started = when {
             status == BookStatus.LIBRARY -> null

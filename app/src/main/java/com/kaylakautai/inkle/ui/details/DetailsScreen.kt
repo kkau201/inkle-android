@@ -78,6 +78,7 @@ fun DetailsScreen(
                 book = it,
                 savedBook = uiState.savedBook,
                 readingPlace = uiState.readingPlace,
+                finishedDateLabel = uiState.finishedDateLabel,
                 onStatusClick = viewModel::onChooseStatus,
                 modifier = Modifier.padding(padding),
                 showingShelfCopy = uiState.showingShelfCopy

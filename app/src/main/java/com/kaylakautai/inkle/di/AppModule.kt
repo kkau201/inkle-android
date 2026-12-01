@@ -31,6 +31,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.create
 import java.io.File
+import java.time.Clock
 import javax.inject.Singleton
 
 @Module
@@ -79,6 +80,9 @@ object AppModule {
     fun providesBookRepo(bookApi: BookApi): BookRepository {
         return BookRepository(bookApi)
     }
+
+    @Provides
+    fun provideClock(): Clock = Clock.systemDefaultZone()
 
     @Singleton
     @Provides

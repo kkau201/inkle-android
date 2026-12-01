@@ -1,14 +1,18 @@
 package com.kaylakautai.inkle.ui.stamps
 
 import com.google.firebase.Timestamp
+import com.kaylakautai.inkle.common.timestamp
+import com.kaylakautai.inkle.testing.FakeClock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Month
 import java.util.Calendar
 
 class StampCelebrationsTest {
 
-    private val celebrations = StampCelebrations()
+    private val clock = FakeClock()
+    private val celebrations = StampCelebrations(clock)
 
     @Test
     fun finishedThisYear_isCelebrated() {
@@ -40,6 +44,24 @@ class StampCelebrationsTest {
         celebrations.done()
 
         assertNull(celebrations.pending.value)
+    }
+
+    @Test
+    fun justAfterNewYear_aBookFinishedOnNewYearsEveIsNotCelebrated() {
+        clock.set(2027, Month.JANUARY, 1, hour = 0, minute = 5)
+
+        celebrations.bookFinished("gb-persuasion", FakeClock.timestampAt(2026, Month.DECEMBER, 31, 23, 50))
+
+        assertNull(celebrations.pending.value)
+    }
+
+    @Test
+    fun justAfterNewYear_aBookFinishedNowIsCelebrated() {
+        clock.set(2027, Month.JANUARY, 1, hour = 0, minute = 5)
+
+        celebrations.bookFinished("gb-persuasion", clock.timestamp())
+
+        assertEquals("gb-persuasion", celebrations.pending.value)
     }
 
     companion object {

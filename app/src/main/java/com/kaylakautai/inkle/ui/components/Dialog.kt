@@ -84,6 +84,8 @@ data class DialogStartPage(
 
 data class DialogFinishedDate(
     val year: Int,
+    /** The latest year that can be picked: this year. */
+    val maxYear: Int,
     val month: Int?,
     val day: String,
     val dayError: Boolean,
@@ -174,6 +176,7 @@ fun InkleDialog(modifier: Modifier = Modifier, state: DialogState?) {
                                 finishedDate?.let { date ->
                                     FinishedDateField(
                                         year = date.year,
+                                        maxYear = date.maxYear,
                                         month = date.month,
                                         day = date.day,
                                         dayError = date.dayError,

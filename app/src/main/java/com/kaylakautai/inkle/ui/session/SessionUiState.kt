@@ -21,9 +21,14 @@ data class SessionUiState(
     val logBy: SessionLogBy = SessionLogBy.PAGES,
     val pagesInput: String = "",
     val noteInput: String = "",
+    /** The date being logged. */
     val year: Int = 0,
     val month: Int? = null,
     val day: String = "",
+    /** Today's date, as of the last time the form was reset to it. */
+    val todayYear: Int = 0,
+    val todayMonth: Int? = null,
+    val todayDay: String = "",
     val bookError: Boolean = false,
     /** What's wrong with [pagesInput], once Save has been tapped. */
     val pagesError: PagesError? = null,
@@ -32,7 +37,13 @@ data class SessionUiState(
     val changingDate: Boolean = false,
     /** The finish form, while it's open. */
     val finishing: FinishForm? = null
-)
+) {
+    /** The date being logged is today. */
+    val isToday: Boolean get() = year == todayYear && month == todayMonth && day == todayDay
+
+    /** The latest year a session can be logged in: this year. */
+    val maxYear: Int get() = todayYear
+}
 
 /** How the Session screen identifies a book: its Google Books id, as sessions store. */
 internal fun MBook.shelfId(): String? = googleBookId ?: id

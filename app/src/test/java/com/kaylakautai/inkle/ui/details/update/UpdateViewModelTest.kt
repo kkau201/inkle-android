@@ -9,6 +9,7 @@ import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.nav.NavigateBack
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
+import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.datedFinishedBook
@@ -32,7 +33,8 @@ import java.util.Calendar
 class UpdateViewModelTest : BaseViewModelTest() {
 
     private val firestore = FakeFirestore()
-    private val celebrations = StampCelebrations()
+    private val clock = FakeClock()
+    private val celebrations = StampCelebrations(clock)
     private lateinit var viewModel: UpdateViewModel
 
     private val state get() = viewModel.uiState.value
@@ -48,6 +50,7 @@ class UpdateViewModelTest : BaseViewModelTest() {
             firestore.repository,
             SavedStateHandle(mapOf("bookId" to googleBookId)),
             celebrations,
+            clock,
             DependencyContextWrapper(fakeContext())
         )
         viewModel.setMainViewModel(mainViewModel)
@@ -249,6 +252,15 @@ class UpdateViewModelTest : BaseViewModelTest() {
         assertEquals(str(R.string.update_book_success), mainViewModel.toastFlow.value)
         assertEquals(LoadingState.Idle, mainViewModel.loadingFlow.value)
         assertEquals(listOf<NavigationEvent?>(NavigateBack), navigationEvents)
+    }
+
+    @Test
+    fun loadBook_knowsTheLatestYearToPick() = runTest {
+        clock.set(2031, java.time.Month.MARCH, 9)
+
+        open(readingBook.googleBookId!!)
+
+        assertEquals(2031, state.maxFinishedYear)
     }
 
     @Test

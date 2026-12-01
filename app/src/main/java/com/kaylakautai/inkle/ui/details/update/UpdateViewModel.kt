@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
+import com.kaylakautai.inkle.common.timestamp
 import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.StoredBook
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -31,6 +33,7 @@ class UpdateViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     savedStateHandle: SavedStateHandle,
     private val celebrations: StampCelebrations,
+    private val clock: Clock,
     dependencyContextWrapper: DependencyContextWrapper
 ) : BaseViewModel(dependencyContextWrapper), DefaultLifecycleObserver {
     override val isNavigationDestination: Boolean = true
@@ -47,7 +50,7 @@ class UpdateViewModel @Inject constructor(
             updateLoadingState(LoadingState.Loading())
             val allSavedBooks = fireRepository.fetchSavedBooksByUser().getOrThrow()
             val savedBook = allSavedBooks.find { it.googleBookId == args.bookId }
-            val parts = savedBook.finishedParts()
+            val parts = savedBook.finishedParts(clock)
             uiState.update { state ->
                 state.copy(
                     bookId = savedBook?.id,
@@ -57,6 +60,7 @@ class UpdateViewModel @Inject constructor(
                     selectedStatus = savedBook?.bookStatus ?: BookStatus.LIBRARY,
                     selectedRating = savedBook?.rating?.toInt() ?: 0,
                     finishedYear = parts.year,
+                    maxFinishedYear = maxFinishedYear(clock),
                     finishedMonth = parts.month,
                     finishedDay = parts.day,
                     finishedOnError = false,
@@ -82,7 +86,7 @@ class UpdateViewModel @Inject constructor(
     fun onStatusChanged(status: BookStatus) {
         uiState.update { state ->
             val year = if (status == BookStatus.FINISHED && state.finishedYear == 0) {
-                maxFinishedYear()
+                maxFinishedYear(clock)
             } else {
                 state.finishedYear
             }
@@ -105,7 +109,7 @@ class UpdateViewModel @Inject constructor(
     }
 
     fun onFinishedYearChanged(year: Int) {
-        if (year !in MIN_FINISHED_YEAR..maxFinishedYear()) return
+        if (year !in MIN_FINISHED_YEAR..maxFinishedYear(clock)) return
         uiState.update { it.copy(finishedYear = year, finishedOnError = false) }
     }
 
@@ -174,7 +178,7 @@ class UpdateViewModel @Inject constructor(
             val startedTimeStamp: Timestamp? = when {
                 selectedStatus == BookStatus.LIBRARY -> null
                 book.startedReading != null -> book.startedReading
-                else -> finishedTimeStamp ?: Timestamp.now()
+                else -> finishedTimeStamp ?: clock.timestamp()
             }
 
             if (startedTimeStamp != book.startedReading) {
