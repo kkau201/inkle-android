@@ -10,15 +10,12 @@ import com.kaylakautai.inkle.common.DependencyContextWrapper
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
-import com.kaylakautai.inkle.model.toStoredDocument
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.network.ConnectivityObserver
 import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
-import com.kaylakautai.inkle.repo.FireRepository.Companion.BOOKS_COLLECTION
 import com.kaylakautai.inkle.repo.WriteResult
-import com.kaylakautai.inkle.repo.onWriteDone
 import com.kaylakautai.inkle.ui.model.BookStatus
 import com.kaylakautai.inkle.ui.components.DialogChoice
 import com.kaylakautai.inkle.ui.components.DialogFinishedDate
@@ -38,7 +35,6 @@ import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.ui.session.readingPlace
 import com.kaylakautai.inkle.ui.destinations.UpdateScreenDestination
 import com.google.firebase.Timestamp
-import com.google.firebase.firestore.FirebaseFirestore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -379,7 +375,6 @@ class DetailsViewModel @Inject constructor(
         val userId = authRepository.currentUserId ?: return
         if (fireRepository.savedBooks.value.any { it.googleBookId == args.bookId }) return
 
-        val db = FirebaseFirestore.getInstance()
         val (started, finished) = readingTimes(saved = null, status = status, finishedOn = finishedOn)
         val storedBook = book.copy(
             userId = userId,
@@ -391,22 +386,22 @@ class DetailsViewModel @Inject constructor(
             rating = null,
             notes = null
         )
-        db.collection(BOOKS_COLLECTION)
-            .add(storedBook.toStoredDocument())
-            .onWriteDone(
-                online = fireRepository.isOnline(),
-                onSaved = { result ->
-                    showWriteToast(result, savedRes = R.string.book_saved_toast)
-                    if (status == BookStatus.FINISHED) {
-                        celebrations.bookFinished(storedBook.shelfKey(), finished)
-                    }
-                    fetchSavedBooks()
-                },
-                onError = {
-                    Log.e("Error", "saveBook: Error saving book", it)
-                    showToast(getString(R.string.book_save_error))
-                }
-            )
+        viewModelScope.launch {
+            val result = try {
+                fireRepository.addBook(storedBook)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Error", "saveBook: Error saving book", e)
+                showToast(getString(R.string.book_save_error))
+                return@launch
+            }
+            showWriteToast(result, savedRes = R.string.book_saved_toast)
+            if (status == BookStatus.FINISHED) {
+                celebrations.bookFinished(storedBook.shelfKey(), finished)
+            }
+            fetchSavedBooks()
+        }
     }
 
     private fun updateStatus(
@@ -469,37 +464,26 @@ class DetailsViewModel @Inject constructor(
     private fun removeBooks(bookIds: List<String>) {
         val ids = bookIds.distinct()
         if (ids.isEmpty()) return
-        val db = FirebaseFirestore.getInstance().collection(BOOKS_COLLECTION)
-        val online = fireRepository.isOnline()
-        var remaining = ids.size
-        var anyFailed = false
-        var anyOffline = false
-        fun onOneDone() {
-            remaining -= 1
-            if (remaining > 0) return
-            when {
-                anyFailed -> showToast(getString(R.string.book_remove_error))
-                anyOffline -> showToast(getString(R.string.removed_offline_toast))
-                else -> showToast(getString(R.string.book_removed_toast))
+        viewModelScope.launch {
+            try {
+                val result = fireRepository.deleteBooks(ids)
+                showToast(
+                    getString(
+                        if (result == WriteResult.SAVED_OFFLINE) {
+                            R.string.removed_offline_toast
+                        } else {
+                            R.string.book_removed_toast
+                        }
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Error", "removeBooks: Error deleting books", e)
+                showToast(getString(R.string.book_remove_error))
             }
             // Refresh either way: some copies may have been removed.
             fetchSavedBooks()
-        }
-        ids.forEach { bookId ->
-            db.document(bookId)
-                .delete()
-                .onWriteDone(
-                    online = online,
-                    onSaved = { result ->
-                        if (result == WriteResult.SAVED_OFFLINE) anyOffline = true
-                        onOneDone()
-                    },
-                    onError = {
-                        anyFailed = true
-                        Log.e("Error", "removeBook: Error deleting doc", it)
-                        onOneDone()
-                    }
-                )
         }
     }
 

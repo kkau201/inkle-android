@@ -29,7 +29,6 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -56,8 +55,6 @@ class DetailsViewModelTest : BaseViewModelTest() {
     @Before
     fun setUp() {
         firestore.books = TestData.books + datedFinishedBook
-        // DetailsViewModel adds and deletes books via FirebaseFirestore.getInstance().
-        firestore.interceptDirectBookWrites()
         givenGoogleBooksReachable()
     }
 
@@ -69,9 +66,6 @@ class DetailsViewModelTest : BaseViewModelTest() {
             flowOf(RemoteResult.Loading, RemoteResult.Success(book))
         }
     }
-
-    @After
-    fun tearDown() = FakeFirestore.releaseDirectWrites()
 
     private fun createViewModel(googleBookId: String) {
         viewModel = DetailsViewModel(

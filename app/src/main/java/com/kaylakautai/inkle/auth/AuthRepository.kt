@@ -104,10 +104,10 @@ interface AuthRepository {
 }
 
 class FirebaseAuthRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val db: FirebaseFirestore
 ) : AuthRepository {
 
-    private val db: FirebaseFirestore get() = FirebaseFirestore.getInstance()
     private fun users(): CollectionReference = db.collection(USERS_COLLECTION)
 
     override val currentUser: AuthUser?

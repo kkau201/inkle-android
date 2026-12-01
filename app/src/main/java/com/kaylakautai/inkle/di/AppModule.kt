@@ -81,11 +81,15 @@ object AppModule {
 
     @Singleton
     @Provides
+    fun provideFirestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
+
+    @Singleton
+    @Provides
     fun providesFireBookRepo(
+        firestore: FirebaseFirestore,
         authRepository: AuthRepository,
         @ApplicationContext context: Context
     ): FireRepository {
-        val firestore = FirebaseFirestore.getInstance()
         return FireRepository(
             queryBook = firestore.collection(BOOKS_COLLECTION),
             queryUser = firestore.collection(USERS_COLLECTION),

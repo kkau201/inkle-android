@@ -13,7 +13,6 @@ import com.kaylakautai.inkle.model.REWARD_YEAR
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.USER_ID
 import com.kaylakautai.inkle.repo.FireRepository
-import com.kaylakautai.inkle.repo.FireRepository.Companion.BOOKS_COLLECTION
 import com.kaylakautai.inkle.repo.WriteResult
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.TaskCompletionSource
@@ -23,7 +22,6 @@ import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.EventListener
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
@@ -32,9 +30,7 @@ import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import io.mockk.spyk
-import io.mockk.unmockkStatic
 
 /**
  * Mocked Firestore collections behind a real [FireRepository], so tests also cover how
@@ -74,10 +70,10 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
     /** When set, user updates stay in progress until it's completed, to test "while saving". */
     var pendingUserWrite: TaskCompletionSource<Void>? = null
 
-    /** Book documents added through [interceptDirectBookWrites], in order. */
+    /** Book documents added through [FireRepository.addBook], in order. */
     val addedBooks = mutableListOf<Map<String, Any>>()
 
-    /** Ids of book documents deleted through [interceptDirectBookWrites], in order. */
+    /** Ids of book documents deleted through [FireRepository.deleteBooks], in order. */
     val deletedBookIds = mutableListOf<String>()
 
     /** Every (bookId, fields) sent to [FireRepository.updateBook], in order. */
@@ -100,7 +96,7 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
     var bookAddError: Exception? = null
 
     val users = mockk<CollectionReference>()
-    private val bookQuery = mockk<Query>()
+    private val bookQuery = mockk<CollectionReference>()
     private val sessionQuery = mockk<CollectionReference>()
 
     private val userListeners = mutableListOf<Pair<String, EventListener<DocumentSnapshot>>>()
@@ -160,8 +156,8 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
         }
 
     /**
-     * The repository under test. A spy only so [FireRepository.updateBook], which writes via
-     * FirebaseFirestore.getInstance(), lands in [books] instead; everything else is real.
+     * The repository under test. A spy only so [FireRepository.updateBook] lands in [books]
+     * instead; everything else is real, including adding and deleting books.
      */
     val repository: FireRepository = spyk(
         FireRepository(
@@ -216,6 +212,20 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
             }
             if (holdBookUpdates) heldBookUpdates += finish else finish()
         }
+        every { bookQuery.add(any()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            val doc = firstArg<Any>() as Map<String, Any>
+            addedBooks += doc
+            bookAddError?.let { return@answers immediateTask<DocumentReference>(error = it) }
+            books = books + doc.toBook(id = "added-${addedBooks.size}")
+            immediateTask(result = mockk<DocumentReference>())
+        }
+        every { bookQuery.document(any()) } answers {
+            val docId = firstArg<String>()
+            val ref = mockk<DocumentReference>()
+            every { ref.delete() } answers { deleteBook(docId) }
+            ref
+        }
         every { sessionQuery.whereEqualTo(StoredSession.USER_ID, any()) } answers {
             val uid = secondArg<String>()
             mockk<Query>().also { query ->
@@ -238,32 +248,6 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
         }
     }
 
-    /**
-     * For code that writes books via FirebaseFirestore.getInstance() rather than the repository:
-     * routes those adds and deletes here. Undo with [releaseDirectWrites].
-     */
-    fun interceptDirectBookWrites() {
-        val collection = mockk<CollectionReference>()
-        every { collection.add(any()) } answers {
-            @Suppress("UNCHECKED_CAST")
-            val doc = firstArg<Any>() as Map<String, Any>
-            addedBooks += doc
-            bookAddError?.let { return@answers immediateTask<DocumentReference>(error = it) }
-            books = books + doc.toBook(id = "added-${addedBooks.size}")
-            immediateTask(result = mockk<DocumentReference>())
-        }
-        every { collection.document(any()) } answers {
-            val docId = firstArg<String>()
-            val ref = mockk<DocumentReference>()
-            every { ref.delete() } answers { deleteBook(docId) }
-            ref
-        }
-        val db = mockk<FirebaseFirestore>()
-        every { db.collection(BOOKS_COLLECTION) } returns collection
-        mockkStatic(FirebaseFirestore::class)
-        every { FirebaseFirestore.getInstance() } returns db
-    }
-
     /** Lets book updates held by [holdBookUpdates] finish. */
     fun finishHeldBookUpdates() {
         val held = heldBookUpdates.toList()
@@ -279,8 +263,6 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
     }
 
     companion object {
-        fun releaseDirectWrites() = unmockkStatic(FirebaseFirestore::class)
-
         @Suppress("UNCHECKED_CAST")
         private fun Map<String, Any>.toBook(id: String) = MBook(
             id = id,

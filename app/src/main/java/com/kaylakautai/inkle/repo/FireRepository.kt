@@ -14,24 +14,26 @@ import com.kaylakautai.inkle.model.toStoredDocument
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.SnapshotMetadata
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Where a book's reader has got to, saved alongside a session change. A null [page] removes it. */
 data class PageUpdate(val bookId: String, val page: Int?)
 
 class FireRepository @Inject constructor(
-    private val queryBook: Query,
+    private val queryBook: CollectionReference,
     private val queryUser: CollectionReference,
     private val querySession: CollectionReference,
     /** The signed-in user's uid (from AuthRepository), or null. */
@@ -279,11 +281,40 @@ class FireRepository @Inject constructor(
                 else -> value
             }
         }
-        FirebaseFirestore.getInstance()
-            .collection(BOOKS_COLLECTION)
-            .document(bookId)
+        queryBook.document(bookId)
             .update(updates)
             .onWriteDone(isOnline(), onSaved, onError)
+    }
+
+    /** Saves [book] as a new document. Throws if the server rejects it. */
+    suspend fun addBook(book: MBook): WriteResult =
+        queryBook.add(book.toStoredDocument()).awaitWrite(isOnline())
+
+    /**
+     * Deletes every book in [bookIds]. All are attempted even if one fails, then this throws the
+     * first failure. Returns [WriteResult.SAVED_OFFLINE] if any delete was only saved locally.
+     */
+    suspend fun deleteBooks(bookIds: List<String>): WriteResult {
+        val online = isOnline()
+        val outcomes = coroutineScope {
+            bookIds.distinct().map { id ->
+                async {
+                    try {
+                        Result.success(queryBook.document(id).delete().awaitWrite(online))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Result.failure(e)
+                    }
+                }
+            }.awaitAll()
+        }
+        outcomes.firstNotNullOfOrNull { it.exceptionOrNull() }?.let { throw it }
+        return if (outcomes.any { it.getOrNull() == WriteResult.SAVED_OFFLINE }) {
+            WriteResult.SAVED_OFFLINE
+        } else {
+            WriteResult.SAVED
+        }
     }
 
     /**
