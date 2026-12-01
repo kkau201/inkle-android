@@ -62,6 +62,23 @@ fun booksApiKey(): String {
         .replace("\"", "\\\"")
 }
 
+// A release build without the Books key would ship and then get 403s on every search, so refuse
+// to build one. Debug builds and unit tests don't need the key.
+val hasBooksApiKey = booksApiKey().isNotEmpty()
+val checkBooksApiKey = tasks.register("checkBooksApiKey") {
+    doLast {
+        if (!hasBooksApiKey) {
+            throw GradleException(
+                "BOOKS_API_KEY is empty, so a release build would have no Google Books key. " +
+                    "Set it in the project's secrets file (see CLAUDE.md), then build again."
+            )
+        }
+    }
+}
+tasks.configureEach {
+    if (name == "preReleaseBuild") dependsOn(checkBooksApiKey)
+}
+
 ksp {
     arg("compose-destinations.codeGenPackageName", "com.kaylakautai.inkle.ui")
 }
