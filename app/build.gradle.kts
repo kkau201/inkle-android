@@ -28,7 +28,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A throwaway test account for the login screen's long-press-the-logo shortcut.
+            // Debug builds only: release gets empty values, so it never contains them.
+            buildConfigField("String", "DEV_LOGIN_EMAIL", "\"${secret("DEV_LOGIN_EMAIL")}\"")
+            buildConfigField("String", "DEV_LOGIN_PASSWORD", "\"${secret("DEV_LOGIN_PASSWORD")}\"")
+        }
         release {
+            buildConfigField("String", "DEV_LOGIN_EMAIL", "\"\"")
+            buildConfigField("String", "DEV_LOGIN_PASSWORD", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -53,15 +61,18 @@ android {
     }
 }
 
-fun booksApiKey(): String {
+/** One value from the untracked local secrets file, or "" if it or the file is missing. */
+fun secret(name: String): String {
     val secretsFile = rootProject.file("secrets.properties")
     if (!secretsFile.exists()) return ""
     return Properties().apply {
         secretsFile.inputStream().use { load(it) }
-    }.getProperty("BOOKS_API_KEY").orEmpty()
+    }.getProperty(name).orEmpty()
         .replace("\\", "\\\\")
         .replace("\"", "\\\"")
 }
+
+fun booksApiKey(): String = secret("BOOKS_API_KEY")
 
 // A release build without the Books key would ship and then get 403s on every search, so refuse
 // to build one. Debug builds and unit tests don't need the key.

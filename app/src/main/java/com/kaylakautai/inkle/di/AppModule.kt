@@ -15,6 +15,7 @@ import com.kaylakautai.inkle.network.ConnectivityObserver
 import com.kaylakautai.inkle.network.NetworkInterceptor
 import com.kaylakautai.inkle.network.httpLoggingInterceptor
 import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.ui.login.DevLogin
 import com.kaylakautai.inkle.repo.FireRepository.Companion.BOOKS_COLLECTION
 import com.kaylakautai.inkle.repo.FireRepository.Companion.SESSIONS_COLLECTION
 import com.kaylakautai.inkle.repo.FireRepository.Companion.USERS_COLLECTION
@@ -83,6 +84,15 @@ object AppModule {
 
     @Provides
     fun provideClock(): Clock = Clock.systemDefaultZone()
+
+    /** Empty outside debug builds (their build config values are empty too). */
+    @Provides
+    fun provideDevLogin(): DevLogin =
+        if (BuildConfig.DEBUG) {
+            DevLogin(BuildConfig.DEV_LOGIN_EMAIL, BuildConfig.DEV_LOGIN_PASSWORD)
+        } else {
+            DevLogin()
+        }
 
     @Singleton
     @Provides

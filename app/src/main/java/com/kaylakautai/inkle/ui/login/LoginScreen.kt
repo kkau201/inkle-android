@@ -69,6 +69,16 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .width(200.dp)
+                .then(
+                    // Debug builds with a dev account only: long-press the logo to fill the form.
+                    if (uiState.value.devLoginAvailable) {
+                        Modifier.pointerInput(Unit) {
+                            detectTapGestures(onLongPress = { viewModel.onDevLoginFill() })
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
         )
         Spacer(modifier = Modifier.height(24.dp))
         LibraryPageTitle(

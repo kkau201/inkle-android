@@ -7,7 +7,9 @@ data class LoginUiState(
     val isPasswordValid: Boolean = false,
     val passwordVisibility: Boolean = false,
     val loginScreenState: LoginScreenState = LoginScreenState.LOGIN,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    /** Debug builds with a dev account set: long-pressing the logo fills in the form. */
+    val devLoginAvailable: Boolean = false
 )
 
 enum class LoginScreenState {

@@ -39,9 +39,73 @@ class LoginViewModelTest : BaseViewModelTest() {
 
     @Before
     fun setUp() {
-        viewModel = LoginViewModel(DependencyContextWrapper(fakeContext()), tokenProvider, authRepository)
+        createViewModel()
+    }
+
+    private fun createViewModel(devLogin: DevLogin = DevLogin()) {
+        viewModel = LoginViewModel(
+            DependencyContextWrapper(fakeContext()),
+            tokenProvider,
+            authRepository,
+            devLogin
+        )
         viewModel.setMainViewModel(mainViewModel)
     }
+
+    // region Dev login (fills the form from a throwaway test account; debug builds only)
+
+    private val devAccount = DevLogin(email = "dev@example.test", password = "dev-password")
+
+    @Test
+    fun devLogin_noAccount_isNotAvailableAndFillsNothing() = runTest {
+        assertFalse(viewModel.uiState.value.devLoginAvailable)
+
+        viewModel.onDevLoginFill()
+
+        assertEquals("", viewModel.uiState.value.email)
+        assertEquals("", viewModel.uiState.value.password)
+    }
+
+    @Test
+    fun devLogin_halfFilledAccount_isNotAvailable() = runTest {
+        createViewModel(DevLogin(email = "dev@example.test", password = ""))
+
+        viewModel.onDevLoginFill()
+
+        assertFalse(viewModel.uiState.value.devLoginAvailable)
+        assertEquals("", viewModel.uiState.value.email)
+    }
+
+    @Test
+    fun devLogin_fillsTheFormAndMarksItValid_butDoesNotSignIn() = runTest {
+        collectNavigation()
+        createViewModel(devAccount)
+        assertTrue(viewModel.uiState.value.devLoginAvailable)
+
+        viewModel.onDevLoginFill()
+
+        val state = viewModel.uiState.value
+        assertEquals("dev@example.test", state.email)
+        assertEquals("dev-password", state.password)
+        assertTrue(state.isEmailValid)
+        assertTrue(state.isPasswordValid)
+        // Filling is all it does: signing in is still the Login button's job.
+        assertTrue(authRepository.emailSignIns.isEmpty())
+        assertTrue(navigationEvents.isEmpty())
+    }
+
+    @Test
+    fun devLogin_whileSigningUp_switchesToLoginFirst() = runTest {
+        createViewModel(devAccount)
+        viewModel.onSwitchScreens(LoginScreenState.SIGN_UP)
+
+        viewModel.onDevLoginFill()
+
+        assertEquals(LoginScreenState.LOGIN, viewModel.uiState.value.loginScreenState)
+        assertEquals("dev@example.test", viewModel.uiState.value.email)
+    }
+
+    // endregion
 
     private val dashboard = NavigateTo(to = Dashboard, popCurrent = true)
 
