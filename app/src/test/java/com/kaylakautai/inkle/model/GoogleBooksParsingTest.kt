@@ -1,22 +1,22 @@
 package com.kaylakautai.inkle.model
 
-import com.google.gson.Gson
+import com.kaylakautai.inkle.network.booksJson
+import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The Google Books models declare only the fields the app uses, relying on Gson (the Retrofit
- * converter) to skip the rest, and on nullable fields for books that leave some out.
+ * The Google Books models declare only the fields the app uses, relying on the shared Json
+ * (`network/BooksJson.kt`, the same one the Retrofit converter uses) to skip the rest, and on
+ * nullable fields for books that leave some out.
  */
 class GoogleBooksParsingTest {
 
-    private val gson = Gson()
-
     @Test
     fun fullResult_mapsTheFieldsTheAppUses_andSkipsTheRest() {
-        val book = gson.fromJson(SEARCH_RESPONSE, Book::class.java).items!!.toModels().first()
+        val book = booksJson.decodeFromString<Book>(SEARCH_RESPONSE).items!!.toModels().first()
 
         assertEquals("gb-sapiens", book.googleBookId)
         assertEquals("Sapiens", book.title)
@@ -33,7 +33,7 @@ class GoogleBooksParsingTest {
 
     @Test
     fun sparseResult_leavesMissingFieldsEmpty() {
-        val book = gson.fromJson(SEARCH_RESPONSE, Book::class.java).items!!.toModels()[1]
+        val book = booksJson.decodeFromString<Book>(SEARCH_RESPONSE).items!!.toModels()[1]
 
         assertEquals("gb-sparse", book.googleBookId)
         assertEquals("Untitled pamphlet", book.title)
@@ -47,14 +47,14 @@ class GoogleBooksParsingTest {
 
     @Test
     fun noMatches_hasNoItems() {
-        val response = gson.fromJson("""{"kind": "books#volumes", "totalItems": 0}""", Book::class.java)
+        val response = booksJson.decodeFromString<Book>("""{"kind": "books#volumes", "totalItems": 0}""")
 
         assertNull(response.items)
     }
 
     @Test
     fun singleVolume_parsesAsAnItem() {
-        val item = gson.fromJson(SINGLE_VOLUME, Item::class.java)
+        val item = booksJson.decodeFromString<Item>(SINGLE_VOLUME)
 
         val book = item.toModel()
         assertEquals("gb-sapiens", book.googleBookId)
@@ -63,7 +63,7 @@ class GoogleBooksParsingTest {
 
     @Test
     fun volumeWithoutVolumeInfo_stillHasItsId() {
-        val book = gson.fromJson("""{"id": "gb-bare"}""", Item::class.java).toModel()
+        val book = booksJson.decodeFromString<Item>("""{"id": "gb-bare"}""").toModel()
 
         assertEquals("gb-bare", book.googleBookId)
         assertNull(book.title)

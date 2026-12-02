@@ -8,6 +8,7 @@ import com.kaylakautai.inkle.common.ActivityProvider
 import com.kaylakautai.inkle.network.BookApi
 import com.kaylakautai.inkle.network.BooksApiKeyInterceptor
 import com.kaylakautai.inkle.network.CacheForOfflineInterceptor
+import com.kaylakautai.inkle.network.booksJson
 import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.config.Constants
 import com.kaylakautai.inkle.network.AndroidConnectivityObserver
@@ -27,9 +28,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.Cache
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
 import java.io.File
 import java.time.Clock
@@ -64,7 +66,7 @@ object AppModule {
 
         return Retrofit.Builder()
             .baseUrl(Constants.BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(booksJson.asConverterFactory("application/json".toMediaType()))
             .client(client)
             .build()
             .create()

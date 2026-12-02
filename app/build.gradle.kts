@@ -146,8 +146,8 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging.interceptor)
 
-    // JSON Converter
-    implementation(libs.retrofit.converter.gson)
+    // JSON Converter (kotlinx.serialization, same as the Navigation 3 routes)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
 
     // Material
     implementation(libs.androidx.compose.material.icons.extended)
