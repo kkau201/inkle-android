@@ -35,7 +35,6 @@ import com.kaylakautai.inkle.ui.details.update.maxFinishedYear
 import com.kaylakautai.inkle.ui.details.update.toFinishedOn
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.ui.session.readingPlace
-import com.google.firebase.Timestamp
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -380,7 +379,13 @@ class DetailsViewModel @AssistedInject constructor(
         val userId = authRepository.currentUserId ?: return
         if (fireRepository.savedBooks.value.any { it.googleBookId == args.bookId }) return
 
-        val (started, finished) = readingTimes(saved = null, status = status, finishedOn = finishedOn)
+        val (started, finished) = readingTimes(
+            status = status,
+            savedStarted = null,
+            savedFinished = null,
+            finishedOn = finishedOn,
+            now = clock.timestamp()
+        )
         val storedBook = book.copy(
             userId = userId,
             googleBookId = book.googleBookId ?: args.bookId,
@@ -415,19 +420,14 @@ class DetailsViewModel @AssistedInject constructor(
         startPage: Int? = null
     ) {
         val bookId = saved.id ?: return
-        val (started, finished) = readingTimes(saved, status, finishedOn)
-        val updates = mutableMapOf<String, Any?>(
-            StoredBook.STARTED_READING to started,
-            StoredBook.FINISHED_READING to finished,
-            StoredBook.FINISHED_ON to finishedOn?.display
+        val (started, finished) = readingTimes(
+            status = status,
+            savedStarted = saved.startedReading,
+            savedFinished = saved.finishedReading,
+            finishedOn = finishedOn,
+            now = clock.timestamp()
         )
-        if (status == BookStatus.LIBRARY) {
-            // Back to Want to read: no progress, and no rating.
-            updates[StoredBook.CURRENT_PAGE] = null
-            updates[StoredBook.RATING] = null
-        } else if (startPage != null) {
-            updates[StoredBook.CURRENT_PAGE] = startPage
-        }
+        val updates = statusUpdates(status, started, finished, finishedOn, startPage)
         viewModelScope.launch {
             val result = try {
                 fireRepository.updateBook(bookId, updates)
@@ -443,26 +443,6 @@ class DetailsViewModel @AssistedInject constructor(
                 celebrations.bookFinished(saved.shelfKey(), finished)
             }
         }
-    }
-
-    private fun readingTimes(
-        saved: MBook?,
-        status: BookStatus,
-        finishedOn: FinishedOn? = null
-    ): Pair<Timestamp?, Timestamp?> {
-        val now = clock.timestamp()
-        val finishedTime = finishedOn?.toTimestamp()
-        val started = when {
-            status == BookStatus.LIBRARY -> null
-            saved?.startedReading != null && status != BookStatus.LIBRARY -> saved.startedReading
-            else -> finishedTime ?: now
-        }
-        val finished = if (status == BookStatus.FINISHED) {
-            finishedTime ?: saved?.finishedReading ?: now
-        } else {
-            null
-        }
-        return started to finished
     }
 
     private fun removeBooks(bookIds: List<String>) {
