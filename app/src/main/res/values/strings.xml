@@ -68,6 +68,11 @@
     <string name="search_add_manually_title">Can’t find your book?</string>
     <string name="search_add_manually_body">Add it yourself with its title, authors and pages.</string>
     <string name="search_add_manually">Add it yourself</string>
+    <string name="search_scan_barcode">Scan barcode</string>
+    <string name="search_barcode_invalid">That doesn’t look like a book barcode. Look for the one with the ISBN on the back cover.</string>
+    <string name="search_barcode_not_found_title">Book not found</string>
+    <string name="search_barcode_not_found_message">We couldn’t find this book. Do you want to add it yourself?</string>
+    <string name="search_barcode_unavailable">Barcode scanning isn’t available right now. You can still search for the book or add it yourself.</string>
 
     <!-- Book tags (genres): the "+N" chip that expands and collapses the full list -->
     <string name="tags_more_count">+%1$d</string>

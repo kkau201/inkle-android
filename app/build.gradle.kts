@@ -170,4 +170,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
 
+    // Barcode scanning (Google's scanner UI runs in Play services: no camera permission needed)
+    implementation(libs.play.services.code.scanner)
+
 }

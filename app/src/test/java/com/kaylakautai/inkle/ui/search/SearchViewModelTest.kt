@@ -1,7 +1,9 @@
 package com.kaylakautai.inkle.ui.search
 
 import androidx.lifecycle.SavedStateHandle
+import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ErrorType
+import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.nav.AddBook
@@ -13,6 +15,7 @@ import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
+import com.kaylakautai.inkle.testing.str
 import com.kaylakautai.inkle.ui.search.SearchViewModel.Companion.SEARCH_DEBOUNCE_MS
 import io.mockk.every
 import io.mockk.mockk
@@ -366,5 +369,103 @@ class SearchViewModelTest : BaseViewModelTest() {
             NavigateTo(AddBook(title = "The Left Hand of Darkness")),
             events.filterIsInstance<NavigateTo>().single()
         )
+    }
+
+    // --- barcode ---
+
+    private val isbn = "9780306406157"
+
+    @Test
+    fun onBarcodeScanned_aBookWithThatIsbn_opensItsDetails() = runTest {
+        collectNavigation()
+        givenResults(
+            "isbn:$isbn",
+            flowOf(RemoteResult.Loading, RemoteResult.Success(listOf(TestData.readingBook)))
+        )
+
+        viewModel.onBarcodeScanned("978-0-306-40615-7")
+        runCurrent()
+
+        assertEquals(
+            NavigateTo(Details(TestData.readingBook.googleBookId!!)),
+            navigationEvents.filterIsInstance<NavigateTo>().single()
+        )
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
+    }
+
+    @Test
+    fun onBarcodeScanned_noBookWithThatIsbn_offersToAddItYourself() = runTest {
+        collectNavigation()
+        givenResults("isbn:$isbn", flowOf(RemoteResult.Success(emptyList())))
+
+        viewModel.onBarcodeScanned(isbn)
+        runCurrent()
+
+        assertEquals(str(R.string.search_barcode_not_found_message), dialog().message)
+        assertTrue(navigationEvents.filterIsInstance<NavigateTo>().isEmpty())
+
+        dialog().onPrimaryClick!!.invoke()
+
+        assertEquals(NavigateTo(AddBook()), navigationEvents.filterIsInstance<NavigateTo>().single())
+    }
+
+    @Test
+    fun onBarcodeScanned_notABookBarcode_showsAMessageAndDoesNotSearch() = runTest {
+        viewModel.onBarcodeScanned("036000291452")
+        runCurrent()
+
+        assertEquals(str(R.string.search_barcode_invalid), dialog().message)
+        verify(exactly = 0) { bookRepository.getBooksByQuery(match { it.startsWith("isbn:") }) }
+    }
+
+    @Test
+    fun onBarcodeScanned_withNoValue_showsAMessage() = runTest {
+        viewModel.onBarcodeScanned(null)
+
+        assertEquals(str(R.string.search_barcode_invalid), dialog().message)
+    }
+
+    @Test
+    fun onBarcodeScanned_networkError_showsAnErrorThatCanRetry() = runTest {
+        collectNavigation()
+        givenResults("isbn:$isbn", flowOf(RemoteResult.Error(ErrorType.NoInternetException)))
+
+        viewModel.onBarcodeScanned(isbn)
+        runCurrent()
+
+        assertEquals(str(ErrorType.NoInternetException.body), dialog().message)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
+
+        // Retry looks the same code up again, this time successfully.
+        givenResults(
+            "isbn:$isbn",
+            flowOf(RemoteResult.Success(listOf(TestData.readingBook)))
+        )
+        dialog().onPrimaryClick!!.invoke()
+        runCurrent()
+
+        assertEquals(
+            NavigateTo(Details(TestData.readingBook.googleBookId!!)),
+            navigationEvents.filterIsInstance<NavigateTo>().single()
+        )
+    }
+
+    @Test
+    fun onBarcodeScanned_errorDialog_staysOnSearchWhenCancelled() = runTest {
+        collectNavigation()
+        givenResults("isbn:$isbn", flowOf(RemoteResult.Error(null)))
+
+        viewModel.onBarcodeScanned(isbn)
+        runCurrent()
+        dialog().onSecondaryClick!!.invoke()
+
+        assertTrue(navigationEvents.isEmpty())
+    }
+
+    @Test
+    fun onBarcodeScanFailed_explainsScanningIsUnavailable() = runTest {
+        viewModel.onBarcodeScanFailed()
+
+        assertEquals(str(R.string.search_barcode_unavailable), dialog().message)
     }
 }

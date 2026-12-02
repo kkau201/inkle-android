@@ -2,14 +2,19 @@ package com.kaylakautai.inkle.ui.search
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
+import com.kaylakautai.inkle.common.ErrorType
+import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.data.RemoteResult
+import com.kaylakautai.inkle.model.Isbn
 import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.BookRepository
+import com.kaylakautai.inkle.ui.components.DialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -22,12 +27,14 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -92,9 +99,88 @@ class SearchViewModel @Inject constructor(
 
     fun onBookClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
 
-    /** A book the search didn't find: add it by hand. */
     /** Opens the add-by-hand form with what was searched for as the title, to save retyping it. */
     fun onAddManuallyClick() = navigate(NavigateTo(AddBook(title = query.value.trim())))
+
+    /**
+     * A barcode was scanned ([raw] is its value). A book barcode is looked up by ISBN: a match
+     * opens its Details page, no match offers the add-by-hand form.
+     */
+    fun onBarcodeScanned(raw: String?) {
+        val isbn = Isbn.parse(raw)
+        if (isbn == null) {
+            showMessage(getString(R.string.search_barcode_invalid))
+            return
+        }
+        lookUpIsbn(isbn)
+    }
+
+    /** The scanner couldn't run, e.g. Play services is missing or out of date. (Cancelling isn't a failure.) */
+    fun onBarcodeScanFailed() = showMessage(getString(R.string.search_barcode_unavailable))
+
+    private fun lookUpIsbn(isbn: String) {
+        viewModelScope.launch {
+            updateLoadingState(LoadingState.Loading())
+            val result = bookRepository.getBooksByQuery("isbn:$isbn")
+                .catch { emit(RemoteResult.Error(it)) }
+                .first { it !is RemoteResult.Loading }
+            when (result) {
+                is RemoteResult.Success -> {
+                    updateLoadingState(LoadingState.Success)
+                    val bookId = result.data.firstOrNull()?.googleBookId
+                    if (bookId == null) showIsbnNotFound() else onBookClick(bookId)
+                }
+                is RemoteResult.Error -> {
+                    updateLoadingState(LoadingState.Failed(null))
+                    showIsbnLookupFailed(isbn, result.exception)
+                }
+                RemoteResult.Loading -> Unit
+            }
+        }
+    }
+
+    private fun showMessage(message: String) = showDialog(
+        DialogState(
+            message = message,
+            primaryButtonText = getString(R.string.error_ok),
+            onPrimaryClick = { dismissDialog() },
+            onDismissRequest = { dismissDialog() }
+        )
+    )
+
+    private fun showIsbnNotFound() = showDialog(
+        DialogState(
+            title = getString(R.string.search_barcode_not_found_title),
+            message = getString(R.string.search_barcode_not_found_message),
+            primaryButtonText = getString(R.string.search_add_manually),
+            onPrimaryClick = {
+                dismissDialog()
+                navigate(NavigateTo(AddBook()))
+            },
+            secondaryButtonText = getString(R.string.update_cancel),
+            onSecondaryClick = { dismissDialog() },
+            onDismissRequest = { dismissDialog() }
+        )
+    )
+
+    /** Unlike [showErrorDialog], this stays on Search (Back there would leave the app) and can retry. */
+    private fun showIsbnLookupFailed(isbn: String, exception: Throwable?) {
+        val error = exception as? ErrorType ?: ErrorType.UnknownNetworkException(exception)
+        showDialog(
+            DialogState(
+                title = getString(error.title),
+                message = getString(error.body),
+                primaryButtonText = getString(R.string.error_try_again),
+                onPrimaryClick = {
+                    dismissDialog()
+                    lookUpIsbn(isbn)
+                },
+                secondaryButtonText = getString(R.string.update_cancel),
+                onSecondaryClick = { dismissDialog() },
+                onDismissRequest = { dismissDialog() }
+            )
+        )
+    }
 
     companion object {
         const val SEARCH_DEBOUNCE_MS = 400L

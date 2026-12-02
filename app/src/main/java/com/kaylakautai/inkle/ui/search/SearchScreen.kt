@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,7 @@ fun SearchScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val isKeyboardOpen by keyboardAsState()
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
     if (!isKeyboardOpen) focusManager.clearFocus()
 
     Column(
@@ -55,6 +57,14 @@ fun SearchScreen(
             keyboardController = keyboardController,
             onInputChange = viewModel::onQueryChange,
             onDoneClick = viewModel::onSearchClick,
+            onScanClick = {
+                keyboardController?.hide()
+                startBarcodeScan(
+                    context = context,
+                    onScanned = viewModel::onBarcodeScanned,
+                    onFailed = viewModel::onBarcodeScanFailed
+                )
+            },
             modifier = Modifier.padding(
                 start = AppTheme.spacing.mdSpacing,
                 end = AppTheme.spacing.mdSpacing,

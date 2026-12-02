@@ -23,9 +23,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,11 +44,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
-import com.kaylakautai.inkle.ui.components.InkleButton
-import com.kaylakautai.inkle.ui.components.InkleTextField
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.InkleButton
+import com.kaylakautai.inkle.ui.components.InkleTextField
 import com.kaylakautai.inkle.ui.components.ShelfSpineShape
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
@@ -61,6 +62,7 @@ fun SearchInput(
     keyboardController: SoftwareKeyboardController?,
     onInputChange: (String) -> Unit,
     onDoneClick: () -> Unit,
+    onScanClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     InkleTextField(
@@ -73,6 +75,14 @@ fun SearchInput(
             )
         },
         placeholder = stringResource(R.string.start_searching_here),
+        trailingIcon = {
+            IconButton(onClick = onScanClick) {
+                Icon(
+                    imageVector = Icons.Rounded.QrCodeScanner,
+                    contentDescription = stringResource(R.string.search_scan_barcode)
+                )
+            }
+        },
         // The search bar is the one pill-shaped field.
         shape = CircleShape,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
