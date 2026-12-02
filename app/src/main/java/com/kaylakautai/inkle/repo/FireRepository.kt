@@ -24,6 +24,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -61,6 +63,9 @@ class FireRepository @Inject constructor(
         const val BOOKS_COLLECTION = "books"
         const val SESSIONS_COLLECTION = "sessions"
         private const val TAG = "FireRepository"
+
+        /** User fields an older version wrote and nothing reads any more. */
+        private val UNUSED_USER_FIELDS = listOf("profession", "profile_color")
     }
 
     val user: StateFlow<MUser?>
@@ -128,9 +133,78 @@ class FireRepository @Inject constructor(
      */
     fun clearUserData() {
         stopListening()
+        migratedUserId = null
         user.value = null
         savedBooks.value = emptyList()
         sessions.value = emptyList()
+    }
+
+    private val migrationLock = Mutex()
+
+    /** The user whose [migrateUserData] has completed, so it doesn't run again for them. */
+    private var migratedUserId: String? = null
+
+    /**
+     * One-time repair of data saved by older versions of the app: removes the book fields
+     * firestore.rules would reject (see [invalidStoredBookFields]) and the user fields the app no
+     * longer uses. Waits for each write. Failures are logged and the rest still runs; nothing is
+     * shown to the user, and this never throws except for cancellation.
+     *
+     * Skipped while offline, and not marked done, so it runs after the connection returns. If any
+     * part fails it isn't marked done either, so the next call tries again.
+     */
+    suspend fun migrateUserData(userId: String) {
+        migrationLock.withLock {
+            if (migratedUserId == userId || !isOnline()) return
+            val booksDone = migrateBooks(userId)
+            val userDone = migrateUser(userId)
+            if (booksDone && userDone) migratedUserId = userId
+        }
+    }
+
+    /** Returns false if anything failed. */
+    private suspend fun migrateBooks(userId: String): Boolean {
+        val books = try {
+            queryBook.whereEqualTo(StoredBook.USER_ID, userId).get(readSource()).await().documents
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read books to migrate", e)
+            return false
+        }
+        var allDone = true
+        for (book in books) {
+            val invalid = invalidStoredBookFields(book.data.orEmpty())
+            if (invalid.isEmpty()) continue
+            try {
+                queryBook.document(book.id)
+                    .update(invalid.associateWith { FieldValue.delete() })
+                    .awaitWrite(isOnline())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't migrate book ${book.id}", e)
+                allDone = false
+            }
+        }
+        return allDone
+    }
+
+    /** Returns false if anything failed. */
+    private suspend fun migrateUser(userId: String): Boolean = try {
+        val document = queryUser.document(userId).get(readSource()).await()
+        val unused = UNUSED_USER_FIELDS.filter { document.contains(it) }
+        if (unused.isNotEmpty()) {
+            queryUser.document(userId)
+                .update(unused.associateWith { FieldValue.delete() })
+                .awaitWrite(isOnline())
+        }
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "Couldn't migrate user $userId", e)
+        false
     }
 
     /*
@@ -177,25 +251,11 @@ class FireRepository @Inject constructor(
                     .get(readSource())
                     .await()
                     .documents
-                    .map { documentSnapshot ->
-                        documentSnapshot.repairStoredFields()
-                        documentSnapshot.toStoredBook()
-                    }
+                    .map { it.toStoredBook() }
             )
         } catch (e: FirebaseFirestoreException) {
             Result.failure(e)
         }
-    }
-
-    /**
-     * Removes fields that would make firestore.rules reject every update to this book (see
-     * [invalidStoredBookFields]), e.g. placeholders saved by an older version of the app.
-     */
-    private fun DocumentSnapshot.repairStoredFields() {
-        val invalid = invalidStoredBookFields(data.orEmpty())
-        if (invalid.isEmpty()) return
-        reference.update(invalid.associateWith { FieldValue.delete() })
-            .addOnFailureListener { Log.w(TAG, "Couldn't repair book $id", it) }
     }
 
     private fun DocumentSnapshot.toStoredBook(): MBook {
@@ -222,12 +282,6 @@ class FireRepository @Inject constructor(
             val userDocument = currentUserId
                 ?.let { queryUser.document(it).get(readSource()).await() }
                 ?.takeIf { it.exists() }
-            userDocument?.let { document ->
-                val unused = listOf("profession", "profile_color").filter { document.contains(it) }
-                if (unused.isNotEmpty()) {
-                    document.reference.update(unused.associateWith { FieldValue.delete() })
-                }
-            }
             Result.success(userDocument?.toModel())
         } catch (e: FirebaseFirestoreException) {
             Result.failure(e)

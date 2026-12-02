@@ -1,11 +1,13 @@
 package com.kaylakautai.inkle.repo
 
+import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -163,4 +165,124 @@ class FireRepositoryTest {
         assertNull(repository.user.value)
         assertTrue(repository.savedBooks.value.isEmpty())
     }
+
+    // region Reads don't write
+
+    @Test
+    fun fetches_doNotWriteRepairs() = runTest {
+        firestore.bookFields[readingId] = invalidBookFields
+        firestore.legacyUserFields += unusedUserFields
+
+        assertEquals(TestData.books, repository.fetchSavedBooksByUser().getOrThrow())
+        repository.fetchUser(UID)
+
+        assertTrue(firestore.bookFieldUpdates.isEmpty())
+        assertTrue(firestore.userUpdates.isEmpty())
+        assertEquals(invalidBookFields.keys, firestore.bookFields[readingId]?.keys)
+    }
+
+    // endregion
+
+    // region Migration
+
+    @Test
+    fun migrateUserData_removesInvalidBookFields() = runTest {
+        firestore.bookFields[readingId] = invalidBookFields
+
+        repository.migrateUserData(UID)
+
+        assertEquals(listOf(readingId), firestore.bookFieldUpdates.map { it.first })
+        assertEquals(
+            setOf(StoredBook.NOTES, "legacy_field", StoredBook.RATING),
+            firestore.bookFieldUpdates.single().second.keys
+        )
+        assertEquals(setOf(StoredBook.TITLE, StoredBook.USER_ID), firestore.bookFields[readingId]?.keys)
+    }
+
+    @Test
+    fun migrateUserData_removesUnusedUserFields() = runTest {
+        firestore.legacyUserFields += unusedUserFields
+
+        repository.migrateUserData(UID)
+
+        assertEquals(unusedUserFields, firestore.userUpdates.single().keys)
+        assertTrue(firestore.legacyUserFields.isEmpty())
+    }
+
+    @Test
+    fun migrateUserData_nothingToRepair_writesNothing() = runTest {
+        repository.migrateUserData(UID)
+
+        assertTrue(firestore.bookFieldUpdates.isEmpty())
+        assertTrue(firestore.userUpdates.isEmpty())
+    }
+
+    @Test
+    fun migrateUserData_runsOncePerUser() = runTest {
+        repository.migrateUserData(UID)
+
+        // Data an older client writes again must not be touched by a second run.
+        firestore.bookFields[readingId] = invalidBookFields
+        firestore.legacyUserFields += unusedUserFields
+        repository.migrateUserData(UID)
+
+        assertTrue(firestore.bookFieldUpdates.isEmpty())
+        assertTrue(firestore.userUpdates.isEmpty())
+    }
+
+    @Test
+    fun migrateUserData_runsAgainAfterClearUserData() = runTest {
+        repository.migrateUserData(UID)
+        repository.clearUserData()
+
+        firestore.bookFields[readingId] = invalidBookFields
+        repository.migrateUserData(UID)
+
+        assertEquals(listOf(readingId), firestore.bookFieldUpdates.map { it.first })
+    }
+
+    @Test
+    fun migrateUserData_offline_skipsAndRunsAfterConnectionReturns() = runTest {
+        firestore.bookFields[readingId] = invalidBookFields
+        firestore.legacyUserFields += unusedUserFields
+        firestore.online = false
+
+        repository.migrateUserData(UID)
+
+        assertTrue(firestore.bookFieldUpdates.isEmpty())
+        assertTrue(firestore.userUpdates.isEmpty())
+
+        firestore.online = true
+        repository.migrateUserData(UID)
+
+        assertEquals(listOf(readingId), firestore.bookFieldUpdates.map { it.first })
+        assertEquals(unusedUserFields, firestore.userUpdates.single().keys)
+    }
+
+    @Test
+    fun migrateUserData_failedWrite_isLoggedAndRetriedNextTime() = runTest {
+        firestore.bookFields[readingId] = invalidBookFields
+        firestore.bookFieldUpdateError = FakeFirestore.unavailable()
+
+        // Doesn't throw.
+        repository.migrateUserData(UID)
+        assertTrue(firestore.bookFields[readingId]?.containsKey(StoredBook.NOTES) == true)
+
+        firestore.bookFieldUpdateError = null
+        repository.migrateUserData(UID)
+
+        assertFalse(firestore.bookFields[readingId]?.containsKey(StoredBook.NOTES) == true)
+    }
+
+    // endregion
+
+    private val readingId = TestData.readingBook.id!!
+    private val unusedUserFields = setOf("profession", "profile_color")
+    private val invalidBookFields: Map<String, Any?> = mapOf(
+        StoredBook.NOTES to "",
+        "legacy_field" to "old",
+        StoredBook.RATING to 0.0,
+        StoredBook.TITLE to "Persuasion",
+        StoredBook.USER_ID to UID,
+    )
 }
