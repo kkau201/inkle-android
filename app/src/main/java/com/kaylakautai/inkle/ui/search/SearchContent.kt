@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.components.InkleTextField
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.model.MBook
@@ -50,6 +51,8 @@ import com.kaylakautai.inkle.ui.components.ShelfSpineShape
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
 import com.kaylakautai.inkle.ui.theme.AppTheme
+import com.kaylakautai.inkle.ui.theme.CardBackground
+import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 import com.kaylakautai.inkle.ui.theme.isAppInDarkTheme
 
@@ -89,6 +92,7 @@ fun SearchResultsContent(
     results: SearchResults,
     onBookClick: (String) -> Unit,
     onRetryClick: () -> Unit,
+    onAddManuallyClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (results) {
@@ -101,7 +105,7 @@ fun SearchResultsContent(
         ) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
         }
-        is SearchResults.Success -> SearchResults(results.books, onBookClick, modifier)
+        is SearchResults.Success -> SearchResults(results.books, onBookClick, onAddManuallyClick, modifier)
         is SearchResults.Error -> {
             val error = results.exception as? ErrorType
                 ?: ErrorType.UnknownNetworkException(results.exception)
@@ -189,10 +193,16 @@ private fun SearchMessage(
 fun SearchResults(
     books: List<MBook>,
     onBookClick: (String) -> Unit,
+    onAddManuallyClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (books.isEmpty()) {
-        SearchMessage(stringResource(R.string.no_results), modifier)
+        SearchMessage(stringResource(R.string.no_results), modifier) {
+            AddManuallyButton(
+                onClick = onAddManuallyClick,
+                modifier = Modifier.padding(top = 20.dp)
+            )
+        }
         return
     }
 
@@ -208,7 +218,30 @@ fun SearchResults(
                 onClick = { book.googleBookId?.let(onBookClick) }
             )
         }
+        item {
+            AddManuallyButton(
+                onClick = onAddManuallyClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AppTheme.spacing.mdSpacing, vertical = 16.dp)
+            )
+        }
     }
+}
+
+/** For a book the search didn't find: opens the form to add it by hand. */
+@Composable
+private fun AddManuallyButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    InkleButton(
+        text = stringResource(R.string.search_add_manually),
+        backgroundColor = CardBackground,
+        contentColor = Ink,
+        onClick = onClick,
+        modifier = modifier
+    )
 }
 
 @Composable

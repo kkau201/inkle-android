@@ -6,6 +6,7 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.data.RemoteResult
+import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.BookRepository
@@ -90,6 +91,9 @@ class SearchViewModel @Inject constructor(
     }
 
     fun onBookClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
+
+    /** A book the search didn't find: add it by hand. */
+    fun onAddManuallyClick() = navigate(NavigateTo(AddBook()))
 
     companion object {
         const val SEARCH_DEBOUNCE_MS = 400L

@@ -65,6 +65,7 @@ fun SearchScreen(
             results = results,
             onBookClick = viewModel::onBookClick,
             onRetryClick = viewModel::onRetryClick,
+            onAddManuallyClick = viewModel::onAddManuallyClick,
             modifier = Modifier
                 .weight(1f)
                 .padding(top = 12.dp)

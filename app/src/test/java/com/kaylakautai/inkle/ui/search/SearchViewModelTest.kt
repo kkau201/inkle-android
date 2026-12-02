@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
@@ -341,5 +342,15 @@ class SearchViewModelTest : BaseViewModelTest() {
 
         val event = events.filterIsInstance<NavigateTo>().single()
         assertEquals(Details(TestData.readingBook.googleBookId!!), event.to)
+    }
+
+    @Test
+    fun onAddManuallyClick_opensAnEmptyAddBookForm() = runTest {
+        val events = mutableListOf<NavigationEvent?>()
+        collectNavigation(appUi, into = events)
+
+        viewModel.onAddManuallyClick()
+
+        assertEquals(NavigateTo(AddBook()), events.filterIsInstance<NavigateTo>().single())
     }
 }
