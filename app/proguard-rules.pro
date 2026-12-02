@@ -7,14 +7,6 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# Gson reads these Google Books response models by field name (they have no @SerializedName),
-# so R8 must not rename or remove their fields. Gson needs the generic signatures too.
--keepattributes Signature
--keepclassmembers class com.kaylakautai.inkle.model.Book { <fields>; }
--keepclassmembers class com.kaylakautai.inkle.model.Item { <fields>; }
--keepclassmembers class com.kaylakautai.inkle.model.VolumeInfo { <fields>; }
--keepclassmembers class com.kaylakautai.inkle.model.ImageLinks { <fields>; }
-
 # Navigation 3 saves the back stack as route classes so it can be restored after the process is
 # killed. Keep the route class names, in case that restore looks them up by name. (A precaution:
 # it hasn't been confirmed against a release build; see the note on item 20 in IMPROVEMENTS.md.)
