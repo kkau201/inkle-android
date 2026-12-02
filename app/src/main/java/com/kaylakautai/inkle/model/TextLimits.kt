@@ -10,6 +10,12 @@ object TextLimits {
     const val REWARD = 25
     const val BOOK_NOTES = 1000
     const val SESSION_NOTE = 500
+
+    /** Book and session titles. They come from the Google Books API, so they are cut on save. */
+    const val TITLE = 500
+
+    /** One author's name. Also from the Google Books API. */
+    const val AUTHOR_NAME = 200
 }
 
 /**

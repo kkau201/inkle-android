@@ -39,7 +39,7 @@ internal object StoredSession {
 internal fun MSession.toStoredDocument(): Map<String, Any> = buildMap {
     userId?.takeIf { it.isNotBlank() }?.let { put(StoredSession.USER_ID, it) }
     googleBookId?.takeIf { it.isNotBlank() }?.let { put(StoredSession.GOOGLE_BOOK_ID, it) }
-    title?.takeIf { it.isNotBlank() }?.let { put(StoredSession.TITLE, it) }
+    title?.takeIf { it.isNotBlank() }?.let { put(StoredSession.TITLE, it.limitTo(TextLimits.TITLE)) }
     pages?.takeIf { it > 0 }?.let { put(StoredSession.PAGES, it) }
     endPage?.takeIf { it > 0 }?.let { put(StoredSession.END_PAGE, it) }
     note?.takeIf { it.isNotBlank() }?.let { put(StoredSession.NOTE, it) }

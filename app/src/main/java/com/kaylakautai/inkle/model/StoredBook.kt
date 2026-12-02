@@ -35,9 +35,9 @@ internal object StoredBook {
 }
 
 internal fun MBook.toStoredDocument(): Map<String, Any> = buildMap {
-        putText(StoredBook.TITLE, title)
-        authors
-        ?.map { it.trim() }
+    putText(StoredBook.TITLE, title, TextLimits.TITLE)
+    authors
+        ?.map { it.trim().limitTo(TextLimits.AUTHOR_NAME) }
         ?.filter { it.isNotEmpty() }
         ?.take(StoredBook.MAX_AUTHORS)
         ?.takeIf { it.isNotEmpty() }
@@ -53,8 +53,8 @@ internal fun MBook.toStoredDocument(): Map<String, Any> = buildMap {
     rating?.takeIf { it in 1.0..5.0 }?.let { put(StoredBook.RATING, it) }
 }
 
-private fun MutableMap<String, Any>.putText(key: String, value: String?) {
-    value?.takeIf { it.isNotBlank() }?.let { put(key, it) }
+private fun MutableMap<String, Any>.putText(key: String, value: String?, max: Int = Int.MAX_VALUE) {
+    value?.takeIf { it.isNotBlank() }?.let { put(key, it.limitTo(max)) }
 }
 
 /**

@@ -76,6 +76,49 @@ class StoredDocumentsTest {
     }
 
     @Test
+    fun book_title_isCutToTheRulesLimit() {
+        val stored = MBook(userId = TestData.UID, title = "t".repeat(TextLimits.TITLE + 50))
+            .toStoredDocument()[StoredBook.TITLE] as String
+
+        assertEquals(TextLimits.TITLE, stored.length)
+    }
+
+    @Test
+    fun book_title_atTheLimit_isKeptWhole() {
+        val title = "t".repeat(TextLimits.TITLE)
+
+        assertEquals(title, MBook(userId = TestData.UID, title = title).toStoredDocument()[StoredBook.TITLE])
+    }
+
+    @Test
+    fun book_title_cutNeverEndsOnHalfAnEmoji() {
+        val title = "t".repeat(TextLimits.TITLE - 1) + "😀"
+
+        val stored = MBook(userId = TestData.UID, title = title).toStoredDocument()[StoredBook.TITLE] as String
+
+        assertEquals(TextLimits.TITLE - 1, stored.length)
+    }
+
+    @Test
+    fun book_authorNames_areCutToTheRulesLimit() {
+        val long = "a".repeat(TextLimits.AUTHOR_NAME + 30)
+        val atLimit = "b".repeat(TextLimits.AUTHOR_NAME)
+
+        val stored = MBook(userId = TestData.UID, authors = listOf(long, atLimit, "Ann"))
+            .toStoredDocument()[StoredBook.AUTHORS]
+
+        assertEquals(listOf("a".repeat(TextLimits.AUTHOR_NAME), atLimit, "Ann"), stored)
+    }
+
+    @Test
+    fun session_title_isCutToTheRulesLimit() {
+        val stored = MSession(userId = TestData.UID, title = "t".repeat(TextLimits.TITLE + 50))
+            .toStoredDocument()[StoredSession.TITLE] as String
+
+        assertEquals(TextLimits.TITLE, stored.length)
+    }
+
+    @Test
     fun book_ratingOutsideOneToFive_isNotStored() {
         assertFalse(MBook(userId = TestData.UID, rating = 0.5).toStoredDocument().containsKey(StoredBook.RATING))
         assertFalse(MBook(userId = TestData.UID, rating = 5.5).toStoredDocument().containsKey(StoredBook.RATING))
