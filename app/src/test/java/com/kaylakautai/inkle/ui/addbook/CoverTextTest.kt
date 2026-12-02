@@ -104,6 +104,53 @@ class CoverTextTest {
     }
 
     @Test
+    fun readableCoverLines_areTopToBottomWithoutNoiseRepeatsOrByPrefix() {
+        val lines = readableCoverLines(
+            listOf(
+                line("by FRANK HERBERT", 50, 800),
+                line("A NOVEL", 60, 50),
+                line("DUNE", 150, 100),
+                line("Dune", 90, 400),
+                line("12", 20, 900)
+            )
+        )
+
+        assertEquals(listOf("Dune", "Frank Herbert"), lines)
+    }
+
+    @Test
+    fun readableCoverLines_areCapped() {
+        val many = (1..30).map { line("Line number $it", 40, it * 50) }
+
+        assertEquals(MAX_COVER_LINES, readableCoverLines(many).size)
+    }
+
+    @Test
+    fun searchQueries_preciseFirstThenLooser() {
+        assertEquals(
+            listOf(
+                "intitle:\"Dune\" inauthor:\"Frank Herbert\"",
+                "Dune Frank Herbert",
+                "Dune Frank Herbert Messiah"
+            ),
+            coverSearchQueries("Dune", "Frank Herbert, Brian Herbert", listOf("Dune", "Frank Herbert", "Messiah"))
+        )
+    }
+
+    @Test
+    fun searchQueries_withoutAnAuthor_skipsTheAuthorQuery() {
+        assertEquals(listOf("Emma"), coverSearchQueries("Emma", "", listOf("Emma")))
+    }
+
+    @Test
+    fun searchQueries_quotesAreRemovedSoTheyCantBreakTheQuery() {
+        assertEquals(
+            "intitle:\"The Book\" inauthor:\"A B\"",
+            coverSearchQueries("The \"Book\"", "A B", emptyList()).first().replace("  ", " ")
+        )
+    }
+
+    @Test
     fun emptyInput_returnsNothing() {
         assertNull(guessTitleAndAuthor(emptyList()))
     }

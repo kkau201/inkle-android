@@ -490,7 +490,14 @@ class SearchViewModelTest : BaseViewModelTest() {
         runCurrent()
 
         assertEquals(
-            NavigateTo(AddBook(title = "Dune", authors = "Frank Herbert", fromCover = true)),
+            NavigateTo(
+                AddBook(
+                    title = "Dune",
+                    authors = "Frank Herbert",
+                    fromCover = true,
+                    coverLines = listOf("Dune", "Frank Herbert")
+                )
+            ),
             navigationEvents.filterIsInstance<NavigateTo>().single()
         )
         assertEquals(LoadingState.Success, appUi.loadingFlow.value)

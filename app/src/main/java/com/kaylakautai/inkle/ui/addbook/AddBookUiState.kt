@@ -2,6 +2,9 @@ package com.kaylakautai.inkle.ui.addbook
 
 import com.kaylakautai.inkle.model.BookStatus
 
+/** A Google Books result for a scanned cover. */
+data class CoverMatch(val bookId: String, val title: String, val authors: String)
+
 /**
  * The form for adding a book by hand. Text fields hold what was typed; the errors are already
  * resolved to text, shown under their field, and cleared when that field changes.
@@ -9,6 +12,12 @@ import com.kaylakautai.inkle.model.BookStatus
 data class AddBookUiState(
     /** The fields were guessed from a cover photo: show a reminder to check them. */
     val checkBeforeSaving: Boolean = false,
+    /** Lines read from the cover; each can be used as the title or added as an author. */
+    val coverLines: List<String> = emptyList(),
+    /** Books Google Books found for the cover, to open instead of adding by hand. */
+    val matches: List<CoverMatch> = emptyList(),
+    /** Still looking for [matches]. */
+    val findingMatches: Boolean = false,
     val title: String = "",
     val titleError: String? = null,
     /** The authors added so far, shown as removable pills. */

@@ -43,6 +43,39 @@ fun guessTitleAndAuthor(lines: List<OcrLine>): CoverGuess? {
     return CoverGuess(title = title, authors = author?.toAuthors().orEmpty())
 }
 
+/**
+ * The readable lines on a cover, top to bottom, for the reader to pick from when the guess is
+ * wrong. Noise, repeats and fragments are left out, and there are at most [MAX_COVER_LINES].
+ */
+fun readableCoverLines(lines: List<OcrLine>): List<String> =
+    lines
+        .map { it.copy(text = it.text.trim().replace(WHITESPACE, " ")) }
+        .filterNot { it.isNoise() }
+        .sortedBy { it.top }
+        .map { it.text.replace(BY_PREFIX, "").tidy() }
+        .distinctBy { it.lowercase() }
+        .take(MAX_COVER_LINES)
+
+/**
+ * What to ask Google Books about a cover, most precise first. The first query that finds
+ * something wins, so a wrong title/author split still has the looser ones to fall back on.
+ */
+fun coverSearchQueries(title: String, authors: String, lines: List<String>): List<String> {
+    val cleanTitle = title.replace('"', ' ').trim()
+    val firstAuthor = authors.substringBefore(',').replace('"', ' ').trim()
+    return buildList {
+        if (cleanTitle.isNotEmpty() && firstAuthor.isNotEmpty()) {
+            add("intitle:\"$cleanTitle\" inauthor:\"$firstAuthor\"")
+        }
+        if (cleanTitle.isNotEmpty()) add("$cleanTitle $firstAuthor".trim())
+        // Whatever was read, in case the title and author were split wrongly.
+        val everything = lines.joinToString(" ").replace('"', ' ').take(MAX_QUERY_LENGTH).trim()
+        if (everything.isNotEmpty()) add(everything)
+    }.distinct()
+}
+
+const val MAX_COVER_LINES = 12
+private const val MAX_QUERY_LENGTH = 120
 private val WHITESPACE = Regex("\\s+")
 private val AND = Regex("\\s+(and|&)\\s+", RegexOption.IGNORE_CASE)
 private val BY_PREFIX = Regex("^by\\s+", RegexOption.IGNORE_CASE)

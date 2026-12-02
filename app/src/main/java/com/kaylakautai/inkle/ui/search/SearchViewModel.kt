@@ -17,6 +17,7 @@ import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.ui.addbook.guessTitleAndAuthor
+import com.kaylakautai.inkle.ui.addbook.readableCoverLines
 import com.kaylakautai.inkle.ui.components.DialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -146,7 +147,16 @@ class SearchViewModel @Inject constructor(
                 showToast(getString(R.string.search_cover_unreadable))
                 navigate(NavigateTo(AddBook()))
             } else {
-                navigate(NavigateTo(AddBook(title = guess.title, authors = guess.authors, fromCover = true)))
+                navigate(
+                    NavigateTo(
+                        AddBook(
+                            title = guess.title,
+                            authors = guess.authors,
+                            fromCover = true,
+                            coverLines = readableCoverLines(lines)
+                        )
+                    )
+                )
             }
         }
     }

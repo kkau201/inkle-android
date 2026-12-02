@@ -1,6 +1,16 @@
 package com.kaylakautai.inkle.ui.addbook
 
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.common.ErrorType
+import com.kaylakautai.inkle.data.RemoteResult
+import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.repo.BookRepository
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.StoredBook
@@ -25,11 +35,13 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Month
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AddBookViewModelTest : BaseViewModelTest() {
 
     private val authRepository = FakeAuthRepository().apply { current = TestData.authUser }
     private val firestore = FakeFirestore(currentUserId = { authRepository.currentUserId })
     private val fireRepository = firestore.repository
+    private val bookRepository = mockk<BookRepository>()
     /** Today is 15 June 2026, so the year and the future-date rules are predictable. */
     private val clock = FakeClock().apply { set(2026, Month.JUNE, 15) }
     private val celebrations = StampCelebrations(clock)
@@ -46,6 +58,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
     private fun createViewModel(route: AddBook = AddBook()) {
         viewModel = AddBookViewModel(
             fireRepository,
+            bookRepository,
             authRepository,
             celebrations,
             clock,
@@ -111,6 +124,120 @@ class AddBookViewModelTest : BaseViewModelTest() {
         assertEquals(listOf("Jane Austen"), state.authors)
         assertEquals("474", state.pages)
     }
+
+    // region Scanned cover: matches and lines
+
+    private val dune = TestData.readingBook.copy(googleBookId = "dune-id", title = "Dune", authors = listOf("Frank Herbert"))
+    private val coverRoute = AddBook(
+        title = "Dune",
+        authors = "Frank Herbert",
+        fromCover = true,
+        coverLines = listOf("Dune", "Frank Herbert")
+    )
+
+    private fun givenSearch(query: String, result: RemoteResult<List<MBook>>) {
+        every { bookRepository.getBooksByQuery(query) } returns flowOf(RemoteResult.Loading, result)
+    }
+
+    private val preciseQuery = "intitle:\"Dune\" inauthor:\"Frank Herbert\""
+
+    @Test
+    fun cover_matchesFoundForThePreciseQuery_areOffered() = runTest {
+        givenSearch(preciseQuery, RemoteResult.Success(listOf(dune)))
+
+        createViewModel(coverRoute)
+        runCurrent()
+
+        assertEquals(listOf(CoverMatch("dune-id", "Dune", "Frank Herbert")), state.matches)
+        assertFalse(state.findingMatches)
+    }
+
+    @Test
+    fun cover_nothingForThePreciseQuery_triesALooserOne() = runTest {
+        givenSearch(preciseQuery, RemoteResult.Success(emptyList()))
+        givenSearch("Dune Frank Herbert", RemoteResult.Success(listOf(dune)))
+
+        createViewModel(coverRoute)
+        runCurrent()
+
+        assertEquals("dune-id", state.matches.single().bookId)
+    }
+
+    @Test
+    fun cover_noMatchAnywhere_leavesTheFormToFillIn() = runTest {
+        every { bookRepository.getBooksByQuery(any()) } returns
+            flowOf(RemoteResult.Success(emptyList()))
+
+        createViewModel(coverRoute)
+        runCurrent()
+
+        assertTrue(state.matches.isEmpty())
+        assertFalse(state.findingMatches)
+        assertEquals("Dune", state.title)
+    }
+
+    @Test
+    fun cover_offline_showsNoMatchesAndStopsAfterTheFirstError() = runTest {
+        every { bookRepository.getBooksByQuery(any()) } returns
+            flowOf(RemoteResult.Error(ErrorType.NoInternetException))
+
+        createViewModel(coverRoute)
+        runCurrent()
+
+        assertTrue(state.matches.isEmpty())
+        assertFalse(state.findingMatches)
+        verify(exactly = 1) { bookRepository.getBooksByQuery(any()) }
+    }
+
+    @Test
+    fun cover_atMostThreeMatches() = runTest {
+        val many = (1..6).map { dune.copy(googleBookId = "id$it", title = "Dune $it") }
+        givenSearch(preciseQuery, RemoteResult.Success(many))
+
+        createViewModel(coverRoute)
+        runCurrent()
+
+        assertEquals(3, state.matches.size)
+    }
+
+    @Test
+    fun notFromACover_neverSearches() = runTest {
+        createViewModel(AddBook(title = "Dune"))
+        runCurrent()
+
+        verify(exactly = 0) { bookRepository.getBooksByQuery(any()) }
+        assertFalse(state.findingMatches)
+    }
+
+    @Test
+    fun onMatchClick_opensItsDetailsAndLeavesTheForm() = runTest {
+        collectNavigation()
+
+        viewModel.onMatchClick("dune-id")
+
+        assertEquals(
+            NavigateTo(Details("dune-id"), popCurrent = true),
+            navigationEvents.filterIsInstance<NavigateTo>().single()
+        )
+    }
+
+    @Test
+    fun coverLines_canBecomeTheTitleOrAnAuthor() = runTest {
+        every { bookRepository.getBooksByQuery(any()) } returns
+            flowOf(RemoteResult.Success(emptyList()))
+        createViewModel(AddBook(fromCover = true, coverLines = listOf("Wrong Title", "Frank Herbert")))
+        runCurrent()
+        assertEquals(listOf("Wrong Title", "Frank Herbert"), state.coverLines)
+
+        viewModel.onUseLineAsTitle("Dune")
+        viewModel.onUseLineAsAuthor("Frank Herbert")
+
+        assertEquals("Dune", state.title)
+        assertEquals(listOf("Frank Herbert"), state.authors)
+        assertEquals("", state.authorInput)
+    }
+
+    // endregion
 
     @Test
     fun checkBeforeSaving_isOnlyForAFormFilledFromACover() {

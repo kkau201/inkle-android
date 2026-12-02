@@ -55,6 +55,9 @@ fun AddBookScreen(
     ) { padding ->
         AddBookContent(
             state = uiState,
+            onMatchClick = viewModel::onMatchClick,
+            onUseLineAsTitle = viewModel::onUseLineAsTitle,
+            onUseLineAsAuthor = viewModel::onUseLineAsAuthor,
             onTitleChanged = viewModel::onTitleChanged,
             onAuthorInputChanged = viewModel::onAuthorInputChanged,
             onAddAuthor = viewModel::onAddAuthor,

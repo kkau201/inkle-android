@@ -7,6 +7,7 @@ import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.timestamp
+import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.StoredBook
@@ -16,6 +17,7 @@ import com.kaylakautai.inkle.model.newManualBookId
 import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.ui.components.DialogState
 import com.kaylakautai.inkle.ui.components.shelfKey
@@ -33,14 +35,19 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
 
+/** How many Google Books matches to offer for a scanned cover. */
+private const val MAX_MATCHES = 3
+
 @HiltViewModel(assistedFactory = AddBookViewModel.Factory::class)
 class AddBookViewModel @AssistedInject constructor(
     private val fireRepository: FireRepository,
+    private val bookRepository: BookRepository,
     private val authRepository: AuthRepository,
     private val celebrations: StampCelebrations,
     private val clock: Clock,
@@ -53,6 +60,8 @@ class AddBookViewModel @AssistedInject constructor(
         field: MutableStateFlow<AddBookUiState> = MutableStateFlow(
             AddBookUiState(
                 checkBeforeSaving = args.fromCover,
+                coverLines = args.coverLines,
+                findingMatches = args.fromCover,
                 title = args.title.limitTo(TextLimits.TITLE),
                 authors = args.authors.toAuthorNames(),
                 pages = args.pageCount?.takeIf { it in 1..StoredBook.MAX_PAGE }?.toString().orEmpty(),
@@ -63,6 +72,55 @@ class AddBookViewModel @AssistedInject constructor(
 
     /** Set synchronously on a save, so a second tap before the first is processed is ignored. */
     private var saving = false
+
+    init {
+        if (args.fromCover) findMatches()
+    }
+
+    /**
+     * Looks the cover up in Google Books, trying the most precise query first. No match (or
+     * being offline) just leaves the prefilled form to carry on with.
+     */
+    private fun findMatches() {
+        viewModelScope.launch {
+            val matches = lookUpMatches()
+            uiState.update { it.copy(matches = matches, findingMatches = false) }
+        }
+    }
+
+    private suspend fun lookUpMatches(): List<CoverMatch> {
+        for (query in coverSearchQueries(args.title, args.authors, args.coverLines)) {
+            val result = try {
+                bookRepository.getBooksByQuery(query).first { it !is RemoteResult.Loading }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AddBookViewModel", "Couldn't look up the cover", e)
+                return emptyList()
+            }
+            // An error (e.g. offline) won't be fixed by a looser query.
+            val books = (result as? RemoteResult.Success)?.data ?: return emptyList()
+            val matches = books.mapNotNull { book ->
+                val id = book.googleBookId ?: return@mapNotNull null
+                val title = book.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                CoverMatch(id, title, book.authors.orEmpty().joinToString(", "))
+            }.take(MAX_MATCHES)
+            if (matches.isNotEmpty()) return matches
+        }
+        return emptyList()
+    }
+
+    /** One of the matches is the book: open it like any searched book (this form is done with). */
+    fun onMatchClick(bookId: String) = navigate(NavigateTo(Details(bookId), popCurrent = true))
+
+    /** A line read off the cover is the title. */
+    fun onUseLineAsTitle(line: String) = onTitleChanged(line)
+
+    /** A line read off the cover is an author. */
+    fun onUseLineAsAuthor(line: String) {
+        onAuthorInputChanged(line)
+        onAddAuthor()
+    }
 
     fun onTitleChanged(input: String) {
         uiState.update { it.copy(title = input.limitTo(TextLimits.TITLE), titleError = null) }

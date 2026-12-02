@@ -22,11 +22,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,6 +61,9 @@ import com.kaylakautai.inkle.ui.theme.OnInk
 @Composable
 fun AddBookContent(
     state: AddBookUiState,
+    onMatchClick: (String) -> Unit,
+    onUseLineAsTitle: (String) -> Unit,
+    onUseLineAsAuthor: (String) -> Unit,
     onTitleChanged: (String) -> Unit,
     onAuthorInputChanged: (String) -> Unit,
     onAddAuthor: () -> Unit,
@@ -88,6 +97,16 @@ fun AddBookContent(
                     text = stringResource(R.string.add_book_check_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
+                )
+            }
+            if (state.findingMatches || state.matches.isNotEmpty()) {
+                CoverMatches(state = state, onMatchClick = onMatchClick)
+            }
+            if (state.coverLines.isNotEmpty()) {
+                CoverLines(
+                    lines = state.coverLines,
+                    onUseAsTitle = onUseLineAsTitle,
+                    onUseAsAuthor = onUseLineAsAuthor
                 )
             }
             InkleTextField(
@@ -159,6 +178,108 @@ fun AddBookContent(
 }
 
 /** Type a name and press Enter: it becomes a pill that can be removed, and the next one can be typed. */
+/** Books Google Books found for the cover: tapping one is quicker, and has the real details. */
+@Composable
+private fun CoverMatches(state: AddBookUiState, onMatchClick: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        InkleFieldLabel(stringResource(R.string.add_book_matches_title))
+        if (state.findingMatches) {
+            Text(
+                text = stringResource(R.string.add_book_matches_loading),
+                color = Muted,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        state.matches.forEach { match ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(CardBackground)
+                    .border(1.dp, Cover, MaterialTheme.shapes.medium)
+                    .clickable(role = Role.Button) { onMatchClick(match.bookId) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = match.title,
+                    color = Ink,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (match.authors.isNotEmpty()) {
+                    Text(
+                        text = match.authors,
+                        color = Muted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (state.matches.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.add_book_matches_none),
+                color = Muted,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+/** What was read off the cover: tap a line to use it as the title or add it as an author. */
+@Composable
+private fun CoverLines(
+    lines: List<String>,
+    onUseAsTitle: (String) -> Unit,
+    onUseAsAuthor: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        InkleFieldLabel(stringResource(R.string.add_book_cover_lines_title))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            lines.forEach { line ->
+                var menuOpen by remember { mutableStateOf(false) }
+                Box {
+                    Text(
+                        text = line,
+                        color = Ink,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .widthIn(max = 280.dp)
+                            .clip(CircleShape)
+                            .background(CardBackground)
+                            .border(1.dp, Cover, CircleShape)
+                            .clickable(role = Role.Button) { menuOpen = true }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.add_book_use_as_title)) },
+                            onClick = {
+                                menuOpen = false
+                                onUseAsTitle(line)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.add_book_use_as_author)) },
+                            onClick = {
+                                menuOpen = false
+                                onUseAsAuthor(line)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AuthorsField(
     state: AddBookUiState,

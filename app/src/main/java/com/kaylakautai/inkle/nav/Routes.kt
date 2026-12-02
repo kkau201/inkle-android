@@ -37,7 +37,9 @@ data class AddBook(
     val authors: String = "",
     val pageCount: Int? = null,
     /** The fields were read off a cover photo, so the form asks the reader to check them. */
-    val fromCover: Boolean = false
+    val fromCover: Boolean = false,
+    /** The readable lines on the cover, offered as chips and used to look for matches. */
+    val coverLines: List<String> = emptyList()
 ) : NavKey
 
 @Serializable
