@@ -43,3 +43,17 @@ jobs:
           name: unit-test-reports
           path: app/build/reports/tests/testDebugUnitTest/
           retention-days: 7
+
+      # Runs after the unit tests so a lint failure shows up as its own step. Existing findings
+      # are in app/lint-baseline.xml; only new issues fail this step.
+      - name: Run lint
+        id: lint
+        run: ./gradlew :app:lintDebug
+
+      - name: Upload lint report
+        if: steps.lint.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          retention-days: 7
