@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,6 +31,9 @@ fun AddBookScreen(
     )
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Only the top screen is composed, so this runs each time we come back from a match's Details.
+    LaunchedEffect(Unit) { viewModel.onScreenShown() }
 
     // Clear focus if the keyboard was hidden by the user
     val keyboardController = LocalSoftwareKeyboardController.current

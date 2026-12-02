@@ -3,7 +3,13 @@ package com.kaylakautai.inkle.ui.addbook
 import com.kaylakautai.inkle.model.BookStatus
 
 /** A Google Books result for a scanned cover. */
-data class CoverMatch(val bookId: String, val title: String, val authors: String)
+data class CoverMatch(
+    val bookId: String,
+    val title: String,
+    val authors: String,
+    /** Already saved to the shelf, so adding it again would be a duplicate. */
+    val onShelf: Boolean = false
+)
 
 /**
  * The form for adding a book by hand. Text fields hold what was typed; the errors are already

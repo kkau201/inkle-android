@@ -10,6 +10,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.model.BookStatus
@@ -18,6 +19,7 @@ import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.isManualBookId
 import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
+import com.kaylakautai.inkle.nav.NavigateBack
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
@@ -219,6 +221,79 @@ class AddBookViewModelTest : BaseViewModelTest() {
             NavigateTo(Details("dune-id")),
             navigationEvents.filterIsInstance<NavigateTo>().single()
         )
+    }
+
+    private suspend fun TestScope.showMatches(vararg books: MBook) {
+        givenSearch(preciseQuery, RemoteResult.Success(books.toList()))
+        // As on the Dashboard, the shelf is loaded and kept up to date before this screen opens.
+        fireRepository.startListening(TestData.UID)
+        fireRepository.fetchSavedBooksByUser()
+        createViewModel(coverRoute)
+        runCurrent()
+    }
+
+    private suspend fun saveToShelf(book: MBook) {
+        firestore.books += book.copy(id = "saved-${book.googleBookId}", userId = TestData.UID)
+        fireRepository.fetchSavedBooksByUser()
+    }
+
+    @Test
+    fun cover_matchOnTheShelf_isMarked() = runTest {
+        val owned = TestData.readingBook
+        showMatches(owned.copy(title = "Owned"), dune)
+
+        assertEquals(listOf(true, false), state.matches.map { it.onShelf })
+    }
+
+    @Test
+    fun cover_matchSavedWhileAway_isMarkedAndTheFormClosesOnReturn() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        viewModel.onMatchClick("dune-id")
+
+        saveToShelf(dune)
+        assertTrue(state.matches.single().onShelf)
+        viewModel.onScreenShown()
+
+        assertEquals(NavigateBack, navigationEvents.last())
+    }
+
+    @Test
+    fun cover_returningWithoutSaving_keepsTheForm() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        viewModel.onMatchClick("dune-id")
+        navigationEvents.clear()
+
+        viewModel.onScreenShown()
+
+        assertTrue(navigationEvents.isEmpty())
+    }
+
+    @Test
+    fun cover_openingAMatchAlreadyOnTheShelf_doesNotCloseTheFormOnReturn() = runTest {
+        collectNavigation()
+        showMatches(TestData.readingBook)
+        viewModel.onMatchClick(TestData.readingBook.googleBookId!!)
+        navigationEvents.clear()
+
+        viewModel.onScreenShown()
+
+        assertTrue(navigationEvents.isEmpty())
+    }
+
+    @Test
+    fun cover_theFormClosesOnlyOnce() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        viewModel.onMatchClick("dune-id")
+        saveToShelf(dune)
+        viewModel.onScreenShown()
+        navigationEvents.clear()
+
+        viewModel.onScreenShown()
+
+        assertTrue(navigationEvents.isEmpty())
     }
 
     @Test

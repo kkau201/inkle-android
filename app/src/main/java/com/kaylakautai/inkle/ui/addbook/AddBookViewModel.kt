@@ -73,8 +73,28 @@ class AddBookViewModel @AssistedInject constructor(
     /** Set synchronously on a save, so a second tap before the first is processed is ignored. */
     private var saving = false
 
+    /** The Google ids of the books on the shelf, kept up to date while matches are shown. */
+    private var shelfIds: Set<String> = emptySet()
+
+    /** The match opened from here that wasn't on the shelf yet: if it is when we're back, we're done. */
+    private var openedUnsavedMatch: String? = null
+
     init {
-        if (args.fromCover) findMatches()
+        if (args.fromCover) {
+            watchShelf()
+            findMatches()
+        }
+    }
+
+    private fun watchShelf() {
+        viewModelScope.launch {
+            fireRepository.savedBooks.collect { books ->
+                shelfIds = books.mapNotNull { it.googleBookId }.toSet()
+                uiState.update { state ->
+                    state.copy(matches = state.matches.map { it.copy(onShelf = it.bookId in shelfIds) })
+                }
+            }
+        }
     }
 
     /**
@@ -84,7 +104,12 @@ class AddBookViewModel @AssistedInject constructor(
     private fun findMatches() {
         viewModelScope.launch {
             val matches = lookUpMatches()
-            uiState.update { it.copy(matches = matches, findingMatches = false) }
+            uiState.update {
+                it.copy(
+                    matches = matches.map { match -> match.copy(onShelf = match.bookId in shelfIds) },
+                    findingMatches = false
+                )
+            }
         }
     }
 
@@ -111,7 +136,20 @@ class AddBookViewModel @AssistedInject constructor(
     }
 
     /** One of the matches is the book: open it like any searched book. Back returns to this form. */
-    fun onMatchClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
+    fun onMatchClick(bookId: String) {
+        openedUnsavedMatch = bookId.takeIf { id -> uiState.value.matches.none { it.bookId == id && it.onShelf } }
+        navigate(NavigateTo(Details(bookId)))
+    }
+
+    /**
+     * The form is on screen (again). If the match opened from here was saved meanwhile there's
+     * nothing left to do on it, so it closes rather than leave Back landing on a stale form.
+     */
+    fun onScreenShown() {
+        val opened = openedUnsavedMatch ?: return
+        openedUnsavedMatch = null
+        if (opened in shelfIds) navigateBack()
+    }
 
     /** A line read off the cover is the title. */
     fun onUseLineAsTitle(line: String) = onTitleChanged(line)

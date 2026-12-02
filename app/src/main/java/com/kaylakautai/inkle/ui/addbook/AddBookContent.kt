@@ -207,6 +207,14 @@ private fun CoverMatches(state: AddBookUiState, onMatchClick: (String) -> Unit) 
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (match.onShelf) {
+                    Text(
+                        text = stringResource(R.string.add_book_match_on_shelf),
+                        color = Ink,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 if (match.authors.isNotEmpty()) {
                     Text(
                         text = match.authors,
