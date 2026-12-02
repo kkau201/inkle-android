@@ -9,6 +9,7 @@ inkle (`com.kaylakautai.inkle`) is a single-module Jetpack Compose reading app: 
 ```bash
 ./gradlew -q :app:assembleDebug                   # build
 ./gradlew :app:testDebugUnitTest                  # all unit tests (what CI runs)
+./gradlew :app:lintDebug                          # Android Lint (CI runs it too; baseline in app/lint-baseline.xml)
 ./gradlew :app:testDebugUnitTest --tests "com.kaylakautai.inkle.ui.session.SessionViewModelTest"
 ./gradlew :app:testDebugUnitTest --tests "*SessionViewModelTest.someTestName"
 ./gradlew :app:connectedDebugAndroidTest          # instrumented tests (needs device/emulator)
@@ -16,7 +17,7 @@ firebase deploy --only firestore:rules            # deploy firestore.rules
 firebase deploy --only hosting                    # deploy hosting/public
 ```
 
-CI (`.github/workflows/unit-tests.yml`) runs only `:app:testDebugUnitTest` on JDK 21. No lint task is configured.
+CI (`.github/workflows/unit-tests.yml`) runs `:app:testDebugUnitTest` and then `:app:lintDebug` on JDK 21. Lint uses `app/lint-baseline.xml` so existing findings don't fail it; regenerate with `./gradlew :app:updateLintBaseline` after fixing or accepting issues. Lint isn't configured for warnings-as-errors, so only Error-severity issues fail.
 
 ## Secrets / config
 
