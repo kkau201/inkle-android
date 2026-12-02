@@ -13,6 +13,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.kaylakautai.inkle.ui.addbook.AddBookScreen
 import com.kaylakautai.inkle.ui.dashboard.DashboardScreen
 import com.kaylakautai.inkle.ui.details.DetailsScreen
 import com.kaylakautai.inkle.ui.details.update.UpdateScreen
@@ -54,6 +55,7 @@ fun InkleNavHost(events: Flow<NavigationEvent>) {
             entry<Dashboard> { DashboardScreen() }
             entry<Details> { key -> DetailsScreen(key) }
             entry<UpdateBook> { key -> UpdateScreen(key) }
+            entry<AddBook> { key -> AddBookScreen(key) }
             entry<UpdateUser> { UpdateUserScreen() }
         },
         transitionSpec = {

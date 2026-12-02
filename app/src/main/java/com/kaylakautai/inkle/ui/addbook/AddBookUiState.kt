@@ -1,0 +1,32 @@
+package com.kaylakautai.inkle.ui.addbook
+
+import com.kaylakautai.inkle.model.BookStatus
+
+/**
+ * The form for adding a book by hand. Text fields hold what was typed; the errors are already
+ * resolved to text, shown under their field, and cleared when that field changes.
+ */
+data class AddBookUiState(
+    val title: String = "",
+    val titleError: String? = null,
+    /** One line or several, separated by commas or new lines. */
+    val authors: String = "",
+    val authorsError: String? = null,
+    val pages: String = "",
+    val pagesError: String? = null,
+    val status: BookStatus = BookStatus.LIBRARY,
+    /** Reading only: the page the reader is on. Blank means not set. */
+    val currentPage: String = "",
+    val currentPageError: String? = null,
+    /** Finished only: the year, which can't be later than this year. */
+    val finishedYear: Int = 0,
+    val maxFinishedYear: Int = 0,
+    val finishedMonth: Int? = null,
+    val finishedDay: String = "",
+    /** The day doesn't exist in the chosen month. */
+    val finishedDayError: Boolean = false,
+    /** The date is after today. */
+    val finishedDateError: String? = null,
+    /** True from a save until it fails or the screen leaves, so a second tap is ignored. */
+    val saving: Boolean = false
+)

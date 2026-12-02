@@ -1,0 +1,336 @@
+package com.kaylakautai.inkle.ui.addbook
+
+import android.util.Log
+import androidx.lifecycle.viewModelScope
+import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.auth.AuthRepository
+import com.kaylakautai.inkle.common.BaseViewModel
+import com.kaylakautai.inkle.common.ViewModelServices
+import com.kaylakautai.inkle.common.timestamp
+import com.kaylakautai.inkle.model.BookStatus
+import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.model.StoredBook
+import com.kaylakautai.inkle.model.TextLimits
+import com.kaylakautai.inkle.model.limitTo
+import com.kaylakautai.inkle.model.newManualBookId
+import com.kaylakautai.inkle.nav.AddBook
+import com.kaylakautai.inkle.nav.Details
+import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.ui.components.DialogState
+import com.kaylakautai.inkle.ui.components.shelfKey
+import com.kaylakautai.inkle.ui.details.readingTimes
+import com.kaylakautai.inkle.ui.details.update.FinishedOn
+import com.kaylakautai.inkle.ui.details.update.FinishedParts
+import com.kaylakautai.inkle.ui.details.update.MIN_FINISHED_YEAR
+import com.kaylakautai.inkle.ui.details.update.maxFinishedYear
+import com.kaylakautai.inkle.ui.details.update.toFinishedOn
+import com.kaylakautai.inkle.ui.stamps.StampCelebrations
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
+
+@HiltViewModel(assistedFactory = AddBookViewModel.Factory::class)
+class AddBookViewModel @AssistedInject constructor(
+    private val fireRepository: FireRepository,
+    private val authRepository: AuthRepository,
+    private val celebrations: StampCelebrations,
+    private val clock: Clock,
+    /** The fields to start with: the route this screen was opened with. */
+    @Assisted private val args: AddBook,
+    services: ViewModelServices
+) : BaseViewModel(services) {
+
+    val uiState: StateFlow<AddBookUiState>
+        field: MutableStateFlow<AddBookUiState> = MutableStateFlow(
+            AddBookUiState(
+                title = args.title.limitTo(TextLimits.TITLE),
+                authors = args.authors,
+                pages = args.pageCount?.takeIf { it in 1..StoredBook.MAX_PAGE }?.toString().orEmpty(),
+                finishedYear = maxFinishedYear(clock),
+                maxFinishedYear = maxFinishedYear(clock)
+            )
+        )
+
+    /** Set synchronously on a save, so a second tap before the first is processed is ignored. */
+    private var saving = false
+
+    fun onTitleChanged(input: String) {
+        uiState.update { it.copy(title = input.limitTo(TextLimits.TITLE), titleError = null) }
+    }
+
+    fun onAuthorsChanged(input: String) {
+        uiState.update { it.copy(authors = input, authorsError = null) }
+    }
+
+    fun onPagesChanged(input: String) {
+        uiState.update { it.copy(pages = input.digitsOnly(), pagesError = null) }
+    }
+
+    fun onStatusChanged(status: BookStatus) {
+        uiState.update {
+            it.copy(
+                status = status,
+                currentPageError = null,
+                finishedDayError = false,
+                finishedDateError = null
+            )
+        }
+    }
+
+    fun onCurrentPageChanged(input: String) {
+        uiState.update { it.copy(currentPage = input.digitsOnly(), currentPageError = null) }
+    }
+
+    fun onFinishedYearChanged(year: Int) {
+        if (year !in MIN_FINISHED_YEAR..maxFinishedYear(clock)) return
+        uiState.update { it.copy(finishedYear = year, finishedDayError = false, finishedDateError = null) }
+    }
+
+    fun onFinishedMonthChanged(month: Int?) {
+        uiState.update {
+            it.copy(
+                finishedMonth = month,
+                finishedDay = if (month == null) "" else it.finishedDay,
+                finishedDayError = false,
+                finishedDateError = null
+            )
+        }
+    }
+
+    fun onFinishedDayChanged(input: String) {
+        uiState.update {
+            it.copy(finishedDay = input.digitsOnly(maxDigits = 2), finishedDayError = false, finishedDateError = null)
+        }
+    }
+
+    fun onSaveClick() {
+        if (saving) return
+        val draft = validate() ?: return
+        startSaving()
+        save(draft, checkDuplicate = true)
+    }
+
+    /** Checks the form and shows what's wrong under each field. Null if something is. */
+    private fun validate(): Draft? {
+        val state = uiState.value
+
+        val title = state.title.trim()
+        val titleError = if (title.isEmpty()) getString(R.string.add_book_title_required) else null
+
+        val authors = state.authors.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val authorsError = when {
+            authors.size > StoredBook.MAX_AUTHORS ->
+                getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString())
+            authors.any { it.length > TextLimits.AUTHOR_NAME } ->
+                getString(R.string.add_book_author_too_long, TextLimits.AUTHOR_NAME.toString())
+            else -> null
+        }
+
+        val pageCount = state.pages.toPageOrNull(StoredBook.MAX_PAGE)
+        val pagesError = if (state.pages.isNotEmpty() && pageCount == null) {
+            getString(R.string.add_book_pages_error, StoredBook.MAX_PAGE.grouped())
+        } else {
+            null
+        }
+
+        val reading = state.status == BookStatus.READING
+        // A page you're on can't be past the end of the book, when its length is known.
+        val pageLimit = pageCount ?: StoredBook.MAX_PAGE
+        val currentPage = if (reading) state.currentPage.toPageOrNull(pageLimit) else null
+        val currentPageError = if (reading && state.currentPage.isNotEmpty() && currentPage == null) {
+            getString(R.string.add_book_page_range_error, pageLimit.grouped())
+        } else {
+            null
+        }
+
+        val finished = state.status == BookStatus.FINISHED
+        val finishedOn = if (finished) {
+            FinishedParts(
+                year = state.finishedYear,
+                month = state.finishedMonth,
+                day = state.finishedDay
+            ).toFinishedOn()
+        } else {
+            null
+        }
+        val finishedDayError = finished && finishedOn == null
+        val finishedDateError = if (finishedOn != null && finishedOn.isAfter(LocalDate.now(clock))) {
+            getString(R.string.add_book_finished_future)
+        } else {
+            null
+        }
+
+        uiState.update {
+            it.copy(
+                titleError = titleError,
+                authorsError = authorsError,
+                pagesError = pagesError,
+                currentPageError = currentPageError,
+                finishedDayError = finishedDayError,
+                finishedDateError = finishedDateError
+            )
+        }
+        if (titleError != null || authorsError != null || pagesError != null ||
+            currentPageError != null || finishedDayError || finishedDateError != null
+        ) {
+            return null
+        }
+        return Draft(
+            title = title,
+            authors = authors,
+            pageCount = pageCount,
+            status = state.status,
+            currentPage = currentPage,
+            finishedOn = finishedOn
+        )
+    }
+
+    private fun save(draft: Draft, checkDuplicate: Boolean) {
+        viewModelScope.launch {
+            val userId = authRepository.currentUserId
+            if (userId == null) {
+                stopSaving()
+                showToast(getString(R.string.book_save_error))
+                return@launch
+            }
+            if (checkDuplicate && isOnShelf(draft)) {
+                stopSaving()
+                showDuplicateDialog(draft)
+                return@launch
+            }
+
+            // The same rules as saving from Details: the dates follow the status.
+            val (started, finished) = readingTimes(
+                status = draft.status,
+                savedStarted = null,
+                savedFinished = null,
+                finishedOn = draft.finishedOn,
+                now = clock.timestamp()
+            )
+            val id = newManualBookId()
+            val book = MBook(
+                googleBookId = id,
+                userId = userId,
+                title = draft.title,
+                authors = draft.authors,
+                pageCount = draft.pageCount,
+                currentPage = draft.currentPage,
+                startedReading = started,
+                finishedReading = finished,
+                finishedOn = draft.finishedOn?.display
+            )
+            val result = try {
+                fireRepository.addBook(book)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Error", "save: Error adding book", e)
+                stopSaving()
+                showToast(getString(R.string.book_save_error))
+                return@launch
+            }
+            showWriteToast(result, savedRes = R.string.book_saved_toast)
+            if (draft.status == BookStatus.FINISHED) {
+                celebrations.bookFinished(book.shelfKey(), finished)
+            }
+            // Leaving this screen: `saving` stays set so nothing saves twice.
+            navigate(NavigateTo(Details(id), popCurrent = true))
+        }
+    }
+
+    /** Whether the shelf already has a book with this title and these authors. */
+    private suspend fun isOnShelf(draft: Draft): Boolean {
+        val shelf = try {
+            fireRepository.fetchSavedBooksByUser().getOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d("AddBookViewModel", "Couldn't read the shelf to check for a duplicate: $e")
+            null
+        } ?: fireRepository.savedBooks.value
+        val key = bookKey(draft.title, draft.authors)
+        return shelf.any { bookKey(it.title.orEmpty(), it.authors.orEmpty()) == key }
+    }
+
+    private fun showDuplicateDialog(draft: Draft) {
+        showDialog(
+            DialogState(
+                message = getString(R.string.add_book_duplicate_message),
+                primaryButtonText = getString(R.string.add_book_duplicate_add),
+                onPrimaryClick = {
+                    dismissDialog()
+                    startSaving()
+                    save(draft, checkDuplicate = false)
+                },
+                secondaryButtonText = getString(R.string.update_cancel),
+                onSecondaryClick = { dismissDialog() },
+                onDismissRequest = { dismissDialog() }
+            )
+        )
+    }
+
+    private fun startSaving() {
+        saving = true
+        uiState.update { it.copy(saving = true) }
+    }
+
+    private fun stopSaving() {
+        saving = false
+        uiState.update { it.copy(saving = false) }
+    }
+
+    @AssistedFactory
+    interface Factory {
+        fun create(args: AddBook): AddBookViewModel
+    }
+
+    /** The values of a valid form, ready to save. */
+    private data class Draft(
+        val title: String,
+        val authors: List<String>,
+        val pageCount: Int?,
+        val status: BookStatus,
+        val currentPage: Int?,
+        val finishedOn: FinishedOn?
+    )
+}
+
+/** Keeps the digits typed, up to [maxDigits] (a page can't have more than the page limit does). */
+private fun String.digitsOnly(maxDigits: Int = StoredBook.MAX_PAGE.toString().length): String =
+    filter(Char::isDigit).take(maxDigits)
+
+/** A typed page from 1 to [max], or null if blank or out of range. */
+private fun String.toPageOrNull(max: Int): Int? =
+    takeIf { it.isNotEmpty() }?.toIntOrNull()?.takeIf { it in 1..max }
+
+private fun Int.grouped(): String = "%,d".format(this)
+
+/** Whether this date is after [today]: a month later in this year, or a day later. */
+private fun FinishedOn.isAfter(today: LocalDate): Boolean {
+    val pickedYear = year
+    val pickedMonth = month
+    val pickedDay = day
+    return when {
+        pickedMonth == null -> pickedYear > today.year
+        pickedDay == null -> pickedYear > today.year ||
+            (pickedYear == today.year && pickedMonth > today.monthValue)
+        else -> LocalDate.of(pickedYear, pickedMonth, pickedDay).isAfter(today)
+    }
+}
+
+/** Same title and authors, ignoring case, spacing and author order. */
+private fun bookKey(title: String, authors: List<String>): String {
+    fun String.normalised(): String =
+        trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+    val authorKey = authors.map { it.normalised() }.filter { it.isNotEmpty() }.sorted().joinToString(";")
+    return title.normalised() + "|" + authorKey
+}

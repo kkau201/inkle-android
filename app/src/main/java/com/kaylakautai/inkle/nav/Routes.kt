@@ -27,5 +27,16 @@ data class Details(val bookId: String) : NavKey
 @Serializable
 data class UpdateBook(val bookId: String) : NavKey
 
+/**
+ * Add a book by hand. The arguments prefill the form (for a scanned or searched book later on);
+ * [authors] is one line, comma separated.
+ */
+@Serializable
+data class AddBook(
+    val title: String = "",
+    val authors: String = "",
+    val pageCount: Int? = null
+) : NavKey
+
 @Serializable
 data object UpdateUser : NavKey
