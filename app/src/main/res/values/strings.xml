@@ -18,6 +18,7 @@
     <string name="continue_with_google">Continue with Google</string>
     <string name="or_divider">or</string>
     <string name="google_sign_in_failed">Google sign-in failed. Please try again.</string>
+    <string name="google_sign_in_no_account">No Google account found on this device. Add one in Settings, then try again.</string>
     <string name="sign_in_failed">Something went wrong. Please try again.</string>
     <string name="auth_error_invalid_credentials">Email or password is incorrect. If you signed up with Google, use Continue with Google.</string>
     <string name="auth_error_invalid_email">Enter a valid email address.</string>

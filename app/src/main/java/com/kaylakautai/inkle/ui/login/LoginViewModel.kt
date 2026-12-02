@@ -10,6 +10,7 @@ import com.kaylakautai.inkle.auth.AuthException
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.auth.AuthUser
 import com.kaylakautai.inkle.auth.GoogleIdTokenProvider
+import com.kaylakautai.inkle.auth.NoGoogleAccountException
 import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.ViewModelServices
@@ -172,6 +173,7 @@ class LoginViewModel @Inject constructor(
 
     private fun errorMessageFor(e: Exception): String = when (e) {
         is AuthException -> getString(e.failure.messageRes())
+        is NoGoogleAccountException -> getString(R.string.google_sign_in_no_account)
         is NoActivityException, is GetCredentialException -> getString(R.string.google_sign_in_failed)
         // Anything else (e.g. a Firestore error writing the profile) gets a generic message
         // rather than a raw, untranslated exception message.

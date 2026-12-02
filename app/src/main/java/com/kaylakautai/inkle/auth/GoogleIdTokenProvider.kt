@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ActivityProvider
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -15,6 +16,7 @@ import javax.inject.Inject
 interface GoogleIdTokenProvider {
     /**
      * @throws NoActivityException if there is no Activity to show the account picker in.
+     * @throws NoGoogleAccountException if the device has no Google account to sign in with.
      * @throws androidx.credentials.exceptions.GetCredentialCancellationException if the user
      *   dismissed the picker (Play services also reports some config errors this way).
      * @throws androidx.credentials.exceptions.GetCredentialException for other picker failures.
@@ -23,6 +25,10 @@ interface GoogleIdTokenProvider {
 }
 
 class NoActivityException : IllegalStateException("No current Activity to show the account picker")
+
+/** The device has no Google account the user could pick, so they need to add one first. */
+class NoGoogleAccountException(cause: Throwable? = null) :
+    IllegalStateException("No Google account on this device", cause)
 
 class CredentialManagerGoogleIdTokenProvider @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -38,9 +44,11 @@ class CredentialManagerGoogleIdTokenProvider @Inject constructor(
         val request = GetCredentialRequest.Builder()
             .addCredentialOption(GetSignInWithGoogleOption.Builder(webClientId).build())
             .build()
-        val credential = CredentialManager.create(context)
-            .getCredential(activity, request)
-            .credential
+        val credential = try {
+            CredentialManager.create(context).getCredential(activity, request).credential
+        } catch (e: NoCredentialException) {
+            throw NoGoogleAccountException(e)
+        }
 
         if (credential !is CustomCredential ||
             credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL

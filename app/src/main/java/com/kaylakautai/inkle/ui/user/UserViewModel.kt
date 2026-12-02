@@ -11,6 +11,7 @@ import com.kaylakautai.inkle.auth.AuthFailure
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.auth.EmailVerificationStatus
 import com.kaylakautai.inkle.auth.GoogleIdTokenProvider
+import com.kaylakautai.inkle.auth.NoGoogleAccountException
 import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.auth.ReauthMethod
 import com.kaylakautai.inkle.common.BaseViewModel
@@ -293,6 +294,7 @@ class UserViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.d(TAG, "Delete account failed: $e")
                 val message = when (e) {
+                    is NoGoogleAccountException -> R.string.google_sign_in_no_account
                     is NoActivityException, is GetCredentialException -> R.string.google_sign_in_failed
                     else -> R.string.delete_account_error
                 }

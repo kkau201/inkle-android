@@ -2,17 +2,6 @@
 <issues format="6" by="lint 9.5.1" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.1)" variant="all" version="9.5.1">
 
     <issue
-        id="CredentialManagerMisuse"
-        message="Call to `CredentialManager.getCredential` without use of `NoCredentialException`"
-        errorLine1="        val credential = CredentialManager.create(context)"
-        errorLine2="                         ^">
-        <location
-            file="src/main/java/com/kaylakautai/inkle/auth/GoogleIdTokenProvider.kt"
-            line="41"
-            column="26"/>
-    </issue>
-
-    <issue
         id="VectorRaster"
         message="Limit vector icons sizes to 200×200 to keep icon drawing fast; see https://developer.android.com/studio/write/vector-asset-studio#when for more"
         errorLine1="    android:width=&quot;1140dp&quot;"

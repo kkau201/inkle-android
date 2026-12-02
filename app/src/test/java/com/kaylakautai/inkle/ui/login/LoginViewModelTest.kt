@@ -1,7 +1,7 @@
 package com.kaylakautai.inkle.ui.login
 
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.AuthException
@@ -10,6 +10,7 @@ import com.kaylakautai.inkle.auth.AuthUser
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.auth.NoActivityException
+import com.kaylakautai.inkle.auth.NoGoogleAccountException
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Dashboard
@@ -212,8 +213,18 @@ class LoginViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun googleSignIn_credentialError_showsGoogleError() = runTest {
-        tokenProvider.onRequest = { throw NoCredentialException("no accounts") }
+    fun googleSignIn_noGoogleAccountOnDevice_tellsUserToAddOne() = runTest {
+        tokenProvider.onRequest = { throw NoGoogleAccountException() }
+
+        viewModel.onGoogleSignInClick()
+
+        assertEquals(str(R.string.google_sign_in_no_account), viewModel.uiState.value.errorMessage)
+        assertTrue(authRepository.receivedIdTokens.isEmpty())
+    }
+
+    @Test
+    fun googleSignIn_otherCredentialError_showsGenericGoogleError() = runTest {
+        tokenProvider.onRequest = { throw GetCredentialUnknownException("boom") }
 
         viewModel.onGoogleSignInClick()
 
@@ -236,9 +247,9 @@ class LoginViewModelTest : BaseViewModelTest() {
 
     @Test
     fun googleSignIn_clearsPreviousError() = runTest {
-        tokenProvider.onRequest = { throw NoCredentialException() }
+        tokenProvider.onRequest = { throw NoGoogleAccountException() }
         viewModel.onGoogleSignInClick()
-        assertEquals(str(R.string.google_sign_in_failed), viewModel.uiState.value.errorMessage)
+        assertEquals(str(R.string.google_sign_in_no_account), viewModel.uiState.value.errorMessage)
 
         tokenProvider.onRequest = { "fake-id-token" }
         viewModel.onGoogleSignInClick()
@@ -506,7 +517,7 @@ class LoginViewModelTest : BaseViewModelTest() {
 
     @Test
     fun switchScreens_resetsFormAndError() = runTest {
-        tokenProvider.onRequest = { throw NoCredentialException() }
+        tokenProvider.onRequest = { throw NoGoogleAccountException() }
         viewModel.onGoogleSignInClick()
         viewModel.onEmailChange("reader@example.com")
         viewModel.onPasswordChange("secret")

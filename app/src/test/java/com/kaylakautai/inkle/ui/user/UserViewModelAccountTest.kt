@@ -1,7 +1,6 @@
 package com.kaylakautai.inkle.ui.user
 
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.NoCredentialException
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.AuthException
 import com.kaylakautai.inkle.auth.AuthFailure
@@ -9,6 +8,7 @@ import com.kaylakautai.inkle.auth.EmailVerificationStatus
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.auth.NoActivityException
+import com.kaylakautai.inkle.auth.NoGoogleAccountException
 import com.kaylakautai.inkle.auth.ReauthMethod
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.Login
@@ -240,14 +240,14 @@ class UserViewModelAccountTest : BaseViewModelTest() {
     }
 
     @Test
-    fun deleteGoogleAccount_noGoogleAccountOnDevice_showsGoogleError() = runTest {
-        tokenProvider.onRequest = { throw NoCredentialException("no accounts") }
+    fun deleteGoogleAccount_noGoogleAccountOnDevice_tellsUserToAddOne() = runTest {
+        tokenProvider.onRequest = { throw NoGoogleAccountException() }
 
         viewModel.onDeleteAccountClick()
         dialog().onPrimaryClick!!()
 
         assertNothingDeleted()
-        assertEquals(str(R.string.google_sign_in_failed), appUi.toastFlow.value)
+        assertEquals(str(R.string.google_sign_in_no_account), appUi.toastFlow.value)
     }
 
     @Test
