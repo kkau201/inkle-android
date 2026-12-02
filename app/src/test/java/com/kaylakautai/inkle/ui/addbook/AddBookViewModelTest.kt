@@ -113,6 +113,15 @@ class AddBookViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun checkBeforeSaving_isOnlyForAFormFilledFromACover() {
+        assertFalse(state.checkBeforeSaving)
+
+        createViewModel(AddBook(title = "Emma", fromCover = true))
+
+        assertTrue(state.checkBeforeSaving)
+    }
+
+    @Test
     fun authors_fromTheRoute_becomePills() {
         createViewModel(AddBook(title = "Emma", authors = "Jane Austen, Ann Radcliffe\n jane austen ,, "))
 

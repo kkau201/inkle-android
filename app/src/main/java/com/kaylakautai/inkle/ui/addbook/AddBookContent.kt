@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.BookStatus
@@ -82,6 +83,13 @@ fun AddBookContent(
                 color = Muted,
                 style = MaterialTheme.typography.bodyMedium
             )
+            if (state.checkBeforeSaving) {
+                Text(
+                    text = stringResource(R.string.add_book_check_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
             InkleTextField(
                 value = state.title,
                 onValueChange = onTitleChanged,

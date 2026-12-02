@@ -23,14 +23,21 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +70,8 @@ fun SearchInput(
     onInputChange: (String) -> Unit,
     onDoneClick: () -> Unit,
     onScanClick: () -> Unit,
+    onTakeCoverPhotoClick: () -> Unit,
+    onPickCoverPhotoClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     InkleTextField(
@@ -76,11 +85,17 @@ fun SearchInput(
         },
         placeholder = stringResource(R.string.start_searching_here),
         trailingIcon = {
-            IconButton(onClick = onScanClick) {
-                Icon(
-                    imageVector = Icons.Rounded.QrCodeScanner,
-                    contentDescription = stringResource(R.string.search_scan_barcode)
+            Row {
+                CoverScanButton(
+                    onTakePhotoClick = onTakeCoverPhotoClick,
+                    onPickPhotoClick = onPickCoverPhotoClick
                 )
+                IconButton(onClick = onScanClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.QrCodeScanner,
+                        contentDescription = stringResource(R.string.search_scan_barcode)
+                    )
+                }
             }
         },
         // The search bar is the one pill-shaped field.
@@ -94,6 +109,36 @@ fun SearchInput(
         ),
         modifier = modifier.fillMaxWidth()
     )
+}
+
+/** The camera button: a menu to take a photo of a cover, or pick one already on the phone. */
+@Composable
+private fun CoverScanButton(onTakePhotoClick: () -> Unit, onPickPhotoClick: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menuOpen = true }) {
+            Icon(
+                imageVector = Icons.Rounded.CameraAlt,
+                contentDescription = stringResource(R.string.search_scan_cover)
+            )
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.search_cover_take)) },
+                onClick = {
+                    menuOpen = false
+                    onTakePhotoClick()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.search_cover_pick)) },
+                onClick = {
+                    menuOpen = false
+                    onPickPhotoClick()
+                }
+            )
+        }
+    }
 }
 
 @Composable

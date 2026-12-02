@@ -172,5 +172,7 @@ dependencies {
 
     // Barcode scanning (Google's scanner UI runs in Play services: no camera permission needed)
     implementation(libs.play.services.code.scanner)
+    // Cover text recognition (unbundled: the model comes from Play services, keeping the APK small)
+    implementation(libs.play.services.text.recognition)
 
 }

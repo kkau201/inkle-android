@@ -52,6 +52,7 @@ class AddBookViewModel @AssistedInject constructor(
     val uiState: StateFlow<AddBookUiState>
         field: MutableStateFlow<AddBookUiState> = MutableStateFlow(
             AddBookUiState(
+                checkBeforeSaving = args.fromCover,
                 title = args.title.limitTo(TextLimits.TITLE),
                 authors = args.authors.toAuthorNames(),
                 pages = args.pageCount?.takeIf { it in 1..StoredBook.MAX_PAGE }?.toString().orEmpty(),

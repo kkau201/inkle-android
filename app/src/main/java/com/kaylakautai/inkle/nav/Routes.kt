@@ -35,7 +35,9 @@ data class UpdateBook(val bookId: String) : NavKey
 data class AddBook(
     val title: String = "",
     val authors: String = "",
-    val pageCount: Int? = null
+    val pageCount: Int? = null,
+    /** The fields were read off a cover photo, so the form asks the reader to check them. */
+    val fromCover: Boolean = false
 ) : NavKey
 
 @Serializable

@@ -1,5 +1,6 @@
 package com.kaylakautai.inkle.ui.search
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ErrorType
@@ -17,6 +18,8 @@ import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
 import com.kaylakautai.inkle.ui.search.SearchViewModel.Companion.SEARCH_DEBOUNCE_MS
+import com.kaylakautai.inkle.ui.addbook.OcrLine
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -42,6 +45,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class SearchViewModelTest : BaseViewModelTest() {
 
     private val bookRepository = mockk<BookRepository>()
+    private val coverTextReader = mockk<CoverTextReader>()
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: SearchViewModel
 
@@ -62,6 +66,7 @@ class SearchViewModelTest : BaseViewModelTest() {
         viewModel = SearchViewModel(
             services(),
             bookRepository,
+            coverTextReader,
             dispatcherProvider,
             handle
         )
@@ -467,5 +472,58 @@ class SearchViewModelTest : BaseViewModelTest() {
         viewModel.onBarcodeScanFailed()
 
         assertEquals(str(R.string.search_barcode_unavailable), dialog().message)
+    }
+
+    // --- cover ---
+
+    private val photo = mockk<Uri>()
+
+    @Test
+    fun onCoverPhoto_readableCover_opensTheFormPrefilledForChecking() = runTest {
+        collectNavigation()
+        coEvery { coverTextReader.read(photo) } returns listOf(
+            OcrLine("Dune", height = 150, top = 100),
+            OcrLine("by Frank Herbert", height = 50, top = 800)
+        )
+
+        viewModel.onCoverPhoto(photo)
+        runCurrent()
+
+        assertEquals(
+            NavigateTo(AddBook(title = "Dune", authors = "Frank Herbert", fromCover = true)),
+            navigationEvents.filterIsInstance<NavigateTo>().single()
+        )
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
+    }
+
+    @Test
+    fun onCoverPhoto_nothingReadable_opensAnEmptyFormWithAMessage() = runTest {
+        collectNavigation()
+        coEvery { coverTextReader.read(photo) } returns emptyList()
+
+        viewModel.onCoverPhoto(photo)
+        runCurrent()
+
+        assertEquals(NavigateTo(AddBook()), navigationEvents.filterIsInstance<NavigateTo>().single())
+    }
+
+    @Test
+    fun onCoverPhoto_readerFails_showsAMessageAndStaysOnSearch() = runTest {
+        collectNavigation()
+        coEvery { coverTextReader.read(photo) } throws IllegalStateException("model not downloaded")
+
+        viewModel.onCoverPhoto(photo)
+        runCurrent()
+
+        assertEquals(str(R.string.search_cover_unavailable), dialog().message)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
+        assertTrue(navigationEvents.isEmpty())
+    }
+
+    @Test
+    fun onNoCameraApp_explainsAndSuggestsAGalleryPhoto() = runTest {
+        viewModel.onNoCameraApp()
+
+        assertEquals(str(R.string.search_cover_no_camera), dialog().message)
     }
 }

@@ -1,5 +1,7 @@
 package com.kaylakautai.inkle.ui.search
 
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaylakautai.inkle.R
@@ -14,8 +16,10 @@ import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.BookRepository
+import com.kaylakautai.inkle.ui.addbook.guessTitleAndAuthor
 import com.kaylakautai.inkle.ui.components.DialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -41,6 +45,7 @@ import javax.inject.Inject
 class SearchViewModel @Inject constructor(
     services: ViewModelServices,
     private val bookRepository: BookRepository,
+    private val coverTextReader: CoverTextReader,
     dispatchers: CoroutineDispatcherProvider,
     private val savedStateHandle: SavedStateHandle
 ) : BaseViewModel(services) {
@@ -118,6 +123,37 @@ class SearchViewModel @Inject constructor(
     /** The scanner couldn't run, e.g. Play services is missing or out of date. (Cancelling isn't a failure.) */
     fun onBarcodeScanFailed() = showMessage(getString(R.string.search_barcode_unavailable))
 
+    /**
+     * A photo of a cover is ready ([photo] is deleted once read, if the app took it). The text on
+     * it fills the add-book form, which the reader then checks; nothing is saved automatically.
+     */
+    fun onCoverPhoto(photo: Uri) {
+        viewModelScope.launch {
+            updateLoadingState(LoadingState.Loading())
+            val lines = try {
+                coverTextReader.read(photo)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't read the cover photo", e)
+                updateLoadingState(LoadingState.Failed(null))
+                showMessage(getString(R.string.search_cover_unavailable))
+                return@launch
+            }
+            updateLoadingState(LoadingState.Success)
+            val guess = guessTitleAndAuthor(lines)
+            if (guess == null) {
+                showToast(getString(R.string.search_cover_unreadable))
+                navigate(NavigateTo(AddBook()))
+            } else {
+                navigate(NavigateTo(AddBook(title = guess.title, authors = guess.authors, fromCover = true)))
+            }
+        }
+    }
+
+    /** There is no camera app to take the cover photo. */
+    fun onNoCameraApp() = showMessage(getString(R.string.search_cover_no_camera))
+
     private fun lookUpIsbn(isbn: String) {
         viewModelScope.launch {
             updateLoadingState(LoadingState.Loading())
@@ -186,5 +222,6 @@ class SearchViewModel @Inject constructor(
         const val SEARCH_DEBOUNCE_MS = 400L
         const val MIN_QUERY_LENGTH = 2
         private const val KEY_QUERY = "query"
+        private const val TAG = "SearchViewModel"
     }
 }

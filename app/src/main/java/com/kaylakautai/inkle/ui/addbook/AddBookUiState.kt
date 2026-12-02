@@ -7,6 +7,8 @@ import com.kaylakautai.inkle.model.BookStatus
  * resolved to text, shown under their field, and cleared when that field changes.
  */
 data class AddBookUiState(
+    /** The fields were guessed from a cover photo: show a reminder to check them. */
+    val checkBeforeSaving: Boolean = false,
     val title: String = "",
     val titleError: String? = null,
     /** The authors added so far, shown as removable pills. */

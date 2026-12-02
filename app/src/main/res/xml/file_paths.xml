@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the cover photo the camera app writes while scanning a cover. It is deleted after reading. -->
+<paths>
+    <cache-path
+        name="cover"
+        path="cover/" />
+</paths>

@@ -16,10 +16,22 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Inkle"
         tools:targetApi="37">
-        <!-- Downloads the barcode scanner module at install, so the first scan doesn't wait. -->
+        <!-- Downloads the barcode scanner and text recognition modules at install, so the first
+             scan doesn't wait. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui" />
+            android:value="barcode_ui,ocr" />
+
+        <!-- Lets the camera app write a cover photo into the cache (see res/xml/file_paths.xml). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- singleTask: opening the app from a link brings back the existing screen
              (e.g. Profile) instead of starting a second copy of the app. -->
