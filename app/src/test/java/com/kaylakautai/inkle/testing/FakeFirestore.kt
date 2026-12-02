@@ -54,6 +54,22 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
     /** Every book document for the user. */
     var books: List<MBook> = TestData.books
 
+    /**
+     * Stored fields of a book document that aren't part of [MBook] (e.g. legacy placeholders),
+     * by book id. Read back as the snapshot's data. Fields removed by [bookFieldUpdates] are
+     * removed here too.
+     */
+    val bookFields = mutableMapOf<String, Map<String, Any?>>()
+
+    /** Every (bookId, fields) sent by updating a book document directly, in order. */
+    val bookFieldUpdates = mutableListOf<Pair<String, Map<String, Any?>>>()
+
+    /** When set, updating a book document directly fails with it. */
+    var bookFieldUpdateError: FirebaseFirestoreException? = null
+
+    /** Fields an older version left on users/{uid}; nothing reads them. Removed by updates. */
+    val legacyUserFields = mutableSetOf<String>()
+
     /** Every reading session for the user. */
     var sessions: List<MSession> = emptyList()
 
@@ -114,7 +130,10 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
      */
     fun pushChanges(fromCache: Boolean = false) {
         userListeners.toList().forEach { (uid, listener) ->
-            listener.onEvent(userSnapshot(uid, profile?.takeIf { it.userId == uid }, fromCache), null)
+            listener.onEvent(
+                userSnapshot(uid, profile?.takeIf { it.userId == uid }, legacyUserFields, fromCache),
+                null
+            )
         }
         bookListeners.toList().forEach { (uid, listener) ->
             listener.onEvent(booksSnapshot(uid, fromCache), null)
@@ -154,7 +173,8 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
 
     private fun booksSnapshot(uid: String, fromCache: Boolean = false): QuerySnapshot =
         mockk<QuerySnapshot>().also { snapshot ->
-            every { snapshot.documents } returns books.filter { it.userId == uid }.map(::bookSnapshot)
+            every { snapshot.documents } returns books.filter { it.userId == uid }
+                .map { bookSnapshot(it, bookFields[it.id]) }
             every { snapshot.metadata } returns metadata(fromCache)
         }
 
@@ -178,7 +198,9 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
             mockk<DocumentReference>().also { ref ->
                 every { ref.get(any<Source>()) } answers {
                     userError?.let { Tasks.forException(it) }
-                        ?: Tasks.forResult(userSnapshot(uid, profile?.takeIf { it.userId == uid }))
+                        ?: Tasks.forResult(
+                            userSnapshot(uid, profile?.takeIf { it.userId == uid }, legacyUserFields)
+                        )
                 }
                 every { ref.addSnapshotListener(any<EventListener<DocumentSnapshot>>()) } answers {
                     userListeners.register(uid to firstArg())
@@ -188,6 +210,7 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
                     userUpdates += updates
                     userWriteError?.let { return@answers Tasks.forException<Void>(it) }
                     profile = profile?.withUpdates(updates)
+                    legacyUserFields -= updates.keys
                     pushChanges()
                     pendingUserWrite?.task ?: Tasks.forResult<Void>(null)
                 }
@@ -222,6 +245,14 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
             val docId = firstArg<String>()
             val ref = mockk<DocumentReference>()
             every { ref.delete() } answers { deleteBook(docId) }
+            every { ref.update(any<Map<String, Any>>()) } answers {
+                val updates = firstArg<Map<String, Any?>>()
+                bookFieldUpdates += docId to updates
+                bookFieldUpdateError?.let { return@answers Tasks.forException<Void>(it) }
+                bookFields[docId] = bookFields[docId].orEmpty() - updates.keys
+                pushChanges()
+                Tasks.forResult<Void>(null)
+            }
             ref
         }
         every { sessionQuery.whereEqualTo(StoredSession.USER_ID, any()) } answers {
@@ -312,13 +343,18 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
         private fun metadata(fromCache: Boolean): SnapshotMetadata =
             mockk<SnapshotMetadata>().also { every { it.isFromCache } returns fromCache }
 
-        private fun userSnapshot(uid: String, user: MUser?, fromCache: Boolean = false): DocumentSnapshot =
+        private fun userSnapshot(
+            uid: String,
+            user: MUser?,
+            legacyFields: Set<String>,
+            fromCache: Boolean = false
+        ): DocumentSnapshot =
             mockk<DocumentSnapshot>().also { doc ->
                 every { doc.exists() } returns (user != null)
                 every { doc.metadata } returns metadata(fromCache)
                 if (user == null) return@also
                 every { doc.id } returns uid
-                every { doc.contains(any<String>()) } returns false
+                every { doc.contains(any<String>()) } answers { firstArg<String>() in legacyFields }
                 every { doc.get(USER_ID) } returns user.userId
                 every { doc.get(DISPLAY_NAME) } returns user.displayName
                 every { doc.get(AVATAR_URL) } returns user.avatarUrl
@@ -328,10 +364,10 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
                 every { doc.get(REWARD_YEAR) } returns user.rewardYear?.toLong()
             }
 
-        private fun bookSnapshot(book: MBook): DocumentSnapshot =
+        private fun bookSnapshot(book: MBook, fields: Map<String, Any?>?): DocumentSnapshot =
             mockk<DocumentSnapshot>().also { doc ->
                 every { doc.id } returns book.id!!
-                every { doc.data } returns null
+                every { doc.data } returns fields
                 every { doc.get(StoredBook.AUTHORS) } returns book.authors
                 every { doc.getString(StoredBook.TITLE) } returns book.title
                 every { doc.getString(StoredBook.NOTES) } returns book.notes
