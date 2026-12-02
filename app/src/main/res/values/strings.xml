@@ -79,6 +79,12 @@
     <string name="add_book_matches_title">Is it one of these?</string>
     <string name="add_book_matches_loading">Looking for your book…</string>
     <string name="add_book_match_on_shelf">On your shelf</string>
+    <plurals name="add_book_preview_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="add_book_preview_open">Open book</string>
+    <string name="add_book_preview_dismiss">Not this one</string>
     <string name="add_book_matches_none">None of these? Fill in the details below.</string>
     <string name="add_book_cover_lines_title">Text on the cover. Tap one to use it.</string>
     <string name="add_book_use_as_title">Use as title</string>

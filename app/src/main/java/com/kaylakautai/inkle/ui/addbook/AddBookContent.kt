@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -23,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +52,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.TextLimits
@@ -62,6 +72,8 @@ import com.kaylakautai.inkle.ui.theme.OnInk
 fun AddBookContent(
     state: AddBookUiState,
     onMatchClick: (String) -> Unit,
+    onDismissPreview: () -> Unit,
+    onOpenMatch: (String) -> Unit,
     onUseLineAsTitle: (String) -> Unit,
     onUseLineAsAuthor: (String) -> Unit,
     onTitleChanged: (String) -> Unit,
@@ -78,6 +90,9 @@ fun AddBookContent(
     onCancelClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    state.matches.firstOrNull { it.bookId == state.previewMatchId }?.let { match ->
+        MatchPreview(match = match, onOpen = { onOpenMatch(match.bookId) }, onDismiss = onDismissPreview)
+    }
     Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -231,6 +246,100 @@ private fun CoverMatches(state: AddBookUiState, onMatchClick: (String) -> Unit) 
                 text = stringResource(R.string.add_book_matches_none),
                 color = Muted,
                 style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+/**
+ * A look at a match without leaving the form: its cover, details and description. "Open book"
+ * goes to its Details page (where it can be saved); "Not this one" just closes the sheet.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MatchPreview(match: CoverMatch, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(
+                    modifier = Modifier
+                        .width(84.dp)
+                        .height(126.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(Cover)
+                ) {
+                    match.imageUrl?.let { url ->
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current).data(url).build(),
+                            contentDescription = stringResource(R.string.cont_desc_book_image),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = match.title,
+                        color = Ink,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    if (match.authors.isNotEmpty()) {
+                        Text(
+                            text = match.authors,
+                            color = Muted,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                    match.pageCount?.let {
+                        Text(
+                            text = pluralStringResource(R.plurals.add_book_preview_pages, it, it),
+                            color = Muted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    if (match.onShelf) {
+                        Text(
+                            text = stringResource(R.string.add_book_match_on_shelf),
+                            color = Ink,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            match.description?.let {
+                Text(
+                    text = it,
+                    color = Ink,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 8,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            InkleButton(
+                text = stringResource(R.string.add_book_preview_open),
+                onClick = onOpen,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = stringResource(R.string.add_book_preview_dismiss),
+                color = Ink,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .padding(vertical = 12.dp)
             )
         }
     }

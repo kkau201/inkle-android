@@ -8,7 +8,11 @@ data class CoverMatch(
     val title: String,
     val authors: String,
     /** Already saved to the shelf, so adding it again would be a duplicate. */
-    val onShelf: Boolean = false
+    val onShelf: Boolean = false,
+    // What the preview shows, from the search result.
+    val imageUrl: String? = null,
+    val pageCount: Int? = null,
+    val description: String? = null
 )
 
 /**
@@ -24,6 +28,8 @@ data class AddBookUiState(
     val matches: List<CoverMatch> = emptyList(),
     /** Still looking for [matches]. */
     val findingMatches: Boolean = false,
+    /** The match whose preview is open, if any. */
+    val previewMatchId: String? = null,
     val title: String = "",
     val titleError: String? = null,
     /** The authors added so far, shown as removable pills. */

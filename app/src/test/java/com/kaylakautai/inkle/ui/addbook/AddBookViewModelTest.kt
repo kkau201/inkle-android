@@ -212,15 +212,52 @@ class AddBookViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun onMatchClick_opensItsDetailsOnTopOfTheForm_soBackReturnsToIt() = runTest {
+    fun onOpenMatch_opensItsDetailsOnTopOfTheForm_soBackReturnsToIt() = runTest {
         collectNavigation()
 
-        viewModel.onMatchClick("dune-id")
+        viewModel.onOpenMatch("dune-id")
 
         assertEquals(
             NavigateTo(Details("dune-id")),
             navigationEvents.filterIsInstance<NavigateTo>().single()
         )
+    }
+
+    @Test
+    fun onMatchClick_previewsTheMatchWithoutLeavingTheForm() = runTest {
+        collectNavigation()
+        showMatches(dune.copy(description = "Spice.", pageCount = 412, imgUrl = "https://img"))
+
+        viewModel.onMatchClick("dune-id")
+
+        assertEquals("dune-id", state.previewMatchId)
+        val match = state.matches.single()
+        assertEquals("Spice.", match.description)
+        assertEquals(412, match.pageCount)
+        assertEquals("https://img", match.imageUrl)
+        assertTrue(navigationEvents.filterIsInstance<NavigateTo>().isEmpty())
+    }
+
+    @Test
+    fun onDismissPreview_closesIt() = runTest {
+        showMatches(dune)
+        viewModel.onMatchClick("dune-id")
+
+        viewModel.onDismissPreview()
+
+        assertNull(state.previewMatchId)
+    }
+
+    @Test
+    fun onOpenMatch_closesThePreviewAndOpensDetails() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        viewModel.onMatchClick("dune-id")
+
+        viewModel.onOpenMatch("dune-id")
+
+        assertNull(state.previewMatchId)
+        assertEquals(NavigateTo(Details("dune-id")), navigationEvents.filterIsInstance<NavigateTo>().single())
     }
 
     private suspend fun TestScope.showMatches(vararg books: MBook) {
@@ -249,7 +286,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
     fun cover_matchSavedWhileAway_isMarkedAndTheFormClosesOnReturn() = runTest {
         collectNavigation()
         showMatches(dune)
-        viewModel.onMatchClick("dune-id")
+        viewModel.onOpenMatch("dune-id")
 
         saveToShelf(dune)
         assertTrue(state.matches.single().onShelf)
@@ -262,7 +299,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
     fun cover_returningWithoutSaving_keepsTheForm() = runTest {
         collectNavigation()
         showMatches(dune)
-        viewModel.onMatchClick("dune-id")
+        viewModel.onOpenMatch("dune-id")
         navigationEvents.clear()
 
         viewModel.onScreenShown()
@@ -274,7 +311,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
     fun cover_openingAMatchAlreadyOnTheShelf_doesNotCloseTheFormOnReturn() = runTest {
         collectNavigation()
         showMatches(TestData.readingBook)
-        viewModel.onMatchClick(TestData.readingBook.googleBookId!!)
+        viewModel.onOpenMatch(TestData.readingBook.googleBookId!!)
         navigationEvents.clear()
 
         viewModel.onScreenShown()
@@ -286,7 +323,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
     fun cover_theFormClosesOnlyOnce() = runTest {
         collectNavigation()
         showMatches(dune)
-        viewModel.onMatchClick("dune-id")
+        viewModel.onOpenMatch("dune-id")
         saveToShelf(dune)
         viewModel.onScreenShown()
         navigationEvents.clear()

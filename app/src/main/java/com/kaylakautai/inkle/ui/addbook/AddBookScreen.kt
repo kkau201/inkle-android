@@ -60,6 +60,8 @@ fun AddBookScreen(
         AddBookContent(
             state = uiState,
             onMatchClick = viewModel::onMatchClick,
+            onDismissPreview = viewModel::onDismissPreview,
+            onOpenMatch = viewModel::onOpenMatch,
             onUseLineAsTitle = viewModel::onUseLineAsTitle,
             onUseLineAsAuthor = viewModel::onUseLineAsAuthor,
             onTitleChanged = viewModel::onTitleChanged,

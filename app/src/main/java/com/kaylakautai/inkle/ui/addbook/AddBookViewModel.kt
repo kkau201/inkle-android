@@ -128,15 +128,28 @@ class AddBookViewModel @AssistedInject constructor(
             val matches = books.mapNotNull { book ->
                 val id = book.googleBookId ?: return@mapNotNull null
                 val title = book.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                CoverMatch(id, title, book.authors.orEmpty().joinToString(", "))
+                CoverMatch(
+                    bookId = id,
+                    title = title,
+                    authors = book.authors.orEmpty().joinToString(", "),
+                    imageUrl = book.imgUrl?.takeIf { it.isNotBlank() },
+                    pageCount = book.pageCount,
+                    description = book.description?.takeIf { it.isNotBlank() }
+                )
             }.take(MAX_MATCHES)
             if (matches.isNotEmpty()) return matches
         }
         return emptyList()
     }
 
-    /** One of the matches is the book: open it like any searched book. Back returns to this form. */
-    fun onMatchClick(bookId: String) {
+    /** A match was tapped: preview it without leaving this form. */
+    fun onMatchClick(bookId: String) = uiState.update { it.copy(previewMatchId = bookId) }
+
+    fun onDismissPreview() = uiState.update { it.copy(previewMatchId = null) }
+
+    /** The previewed match is the book: open it like any searched book. Back returns to this form. */
+    fun onOpenMatch(bookId: String) {
+        uiState.update { it.copy(previewMatchId = null) }
         openedUnsavedMatch = bookId.takeIf { id -> uiState.value.matches.none { it.bookId == id && it.onShelf } }
         navigate(NavigateTo(Details(bookId)))
     }
