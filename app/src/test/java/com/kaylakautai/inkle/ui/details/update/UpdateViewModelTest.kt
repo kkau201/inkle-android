@@ -16,7 +16,7 @@ import com.kaylakautai.inkle.testing.TestData.readingBook
 import com.kaylakautai.inkle.testing.TestData.unsavedBook
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

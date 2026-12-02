@@ -46,7 +46,7 @@ import com.kaylakautai.inkle.ui.components.OutlineStar
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
 import com.kaylakautai.inkle.ui.components.tags
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.CardBackground
 import com.kaylakautai.inkle.ui.theme.Cover

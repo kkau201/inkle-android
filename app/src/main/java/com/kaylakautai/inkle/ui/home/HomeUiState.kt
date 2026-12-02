@@ -1,7 +1,7 @@
 package com.kaylakautai.inkle.ui.home
 
 import com.kaylakautai.inkle.model.MBook
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.ui.model.Avatar
 
 data class HomeUiState(

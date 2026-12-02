@@ -6,7 +6,7 @@ import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.StoredSession
 import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.ui.details.update.FinishedOn
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import kotlin.math.roundToInt
 
 /**

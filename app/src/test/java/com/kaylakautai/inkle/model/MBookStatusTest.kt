@@ -1,7 +1,6 @@
 package com.kaylakautai.inkle.model
 
 import com.google.firebase.Timestamp
-import com.kaylakautai.inkle.ui.model.BookStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

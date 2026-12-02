@@ -1,7 +1,6 @@
 package com.kaylakautai.inkle.model
 
 import com.kaylakautai.inkle.network.dto.Item
-import com.kaylakautai.inkle.ui.model.BookStatus
 import com.kaylakautai.inkle.utils.toHttps
 import com.google.firebase.Timestamp
 

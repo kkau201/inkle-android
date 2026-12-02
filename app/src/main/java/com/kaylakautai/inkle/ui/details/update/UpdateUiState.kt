@@ -1,7 +1,7 @@
 package com.kaylakautai.inkle.ui.details.update
 
 import com.kaylakautai.inkle.model.MBook
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 
 data class UpdateUiState(
     val bookId: String? = null,

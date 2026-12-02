@@ -18,7 +18,7 @@ import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.WriteResult
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.ui.components.DialogChoice
 import com.kaylakautai.inkle.ui.components.DialogFinishedDate
 import com.kaylakautai.inkle.ui.components.DialogStartPage

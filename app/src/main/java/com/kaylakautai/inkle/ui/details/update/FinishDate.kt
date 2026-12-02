@@ -2,7 +2,7 @@ package com.kaylakautai.inkle.ui.details.update
 
 import com.kaylakautai.inkle.common.currentYear
 import com.kaylakautai.inkle.model.MBook
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import com.google.firebase.Timestamp
 import java.text.DateFormatSymbols
 import java.time.Clock

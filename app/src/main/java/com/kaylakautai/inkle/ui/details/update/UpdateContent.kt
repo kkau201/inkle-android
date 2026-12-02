@@ -31,7 +31,7 @@ import com.kaylakautai.inkle.ui.components.InkleFieldLabel
 import com.kaylakautai.inkle.ui.components.InkleTextField
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.TextLimits
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.ui.components.OutlineStar
 import com.kaylakautai.inkle.ui.theme.CardBackground
 import com.kaylakautai.inkle.ui.theme.Cover

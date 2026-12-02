@@ -16,7 +16,7 @@ import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.WriteResult
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import com.google.firebase.Timestamp
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory

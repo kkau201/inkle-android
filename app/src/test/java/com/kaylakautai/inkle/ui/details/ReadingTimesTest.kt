@@ -2,7 +2,7 @@ package com.kaylakautai.inkle.ui.details
 
 import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.ui.details.update.finishedOn
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame

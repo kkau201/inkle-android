@@ -22,7 +22,7 @@ import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
 import com.kaylakautai.inkle.ui.session.readingPlace
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

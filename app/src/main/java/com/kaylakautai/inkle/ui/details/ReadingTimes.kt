@@ -2,7 +2,7 @@ package com.kaylakautai.inkle.ui.details
 
 import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.ui.details.update.FinishedOn
-import com.kaylakautai.inkle.ui.model.BookStatus
+import com.kaylakautai.inkle.model.BookStatus
 
 /**
  * When a book was started and finished, for saving it as [status].
