@@ -736,4 +736,83 @@ class DetailsViewModelTest : BaseViewModelTest() {
     }
 
     // endregion
+
+    // region Books added by hand
+
+    /** Added by hand: its id is a manual one, and Google Books has never heard of it. */
+    private val manualBook = TestData.unsavedBook.copy(
+        id = "manual-1",
+        googleBookId = "manual:3f2c9a1e-0000-4000-8000-000000000001",
+        userId = UID,
+        title = "Dune",
+        authors = listOf("Frank Herbert"),
+        pageCount = 412
+    )
+
+    @Test
+    fun manualBook_neverAsksGoogleBooks() = runTest {
+        firestore.books += manualBook
+
+        open(manualBook.googleBookId!!)
+
+        verify(exactly = 0) { bookRepository.getBookInfo(any()) }
+    }
+
+    @Test
+    fun manualBook_showsTheSavedCopyAsTheBook() = runTest {
+        firestore.books += manualBook
+
+        open(manualBook.googleBookId!!)
+
+        assertEquals(manualBook, state.book)
+        assertTrue(state.isSaved)
+        assertEquals(manualBook, state.savedBook)
+        assertEquals(LoadingState.Success, appUi.loadingFlow.value)
+    }
+
+    @Test
+    fun manualBook_neverShowsTheOfflineCallout() = runTest {
+        firestore.books += manualBook
+        connectivity.online.value = false
+
+        open(manualBook.googleBookId!!)
+        connectivity.online.value = true
+
+        assertFalse(state.showingShelfCopy)
+        assertNull(appUi.dialogFlow.value)
+        verify(exactly = 0) { bookRepository.getBookInfo(any()) }
+    }
+
+    @Test
+    fun manualBook_notOnTheShelf_showsTheUnknownBookError() = runTest {
+        createViewModel("manual:not-saved")
+
+        viewModel.loadBook()
+        appUi.dialogFlow.first { it != null }
+
+        assertErrorDialog(R.string.error_unknown_book)
+        assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
+        assertNull(state.book)
+    }
+
+    @Test
+    fun manualBook_progressAndStatusStillWorkFromTheSavedCopy() = runTest {
+        firestore.books += manualBook
+        open(manualBook.googleBookId!!)
+
+        viewModel.onChooseStatus()
+        choose(R.string.home_filter_reading)
+        dialog().startPage!!.onValueChange("40")
+        dialog().onPrimaryClick!!()
+
+        val (id, updates) = firestore.bookUpdates.single()
+        assertEquals(manualBook.id, id)
+        assertEquals(40, updates[StoredBook.CURRENT_PAGE])
+        assertEquals(BookStatus.READING, state.savedBook?.bookStatus)
+        // The book is still the manual one, now with its progress.
+        assertEquals(manualBook.googleBookId, state.book?.googleBookId)
+        assertEquals("Dune", state.book?.title)
+    }
+
+    // endregion
 }

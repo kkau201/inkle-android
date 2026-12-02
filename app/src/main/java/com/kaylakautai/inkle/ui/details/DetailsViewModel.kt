@@ -7,9 +7,11 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.timestamp
 import com.kaylakautai.inkle.common.ViewModelServices
+import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.model.isManualBookId
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.UpdateBook
@@ -65,6 +67,9 @@ class DetailsViewModel @AssistedInject constructor(
     val uiState: StateFlow<DetailsUiState>
         field: MutableStateFlow<DetailsUiState> = MutableStateFlow(DetailsUiState())
 
+    /** Added by hand (see [isManualBookId]): the saved copy is the only copy there is. */
+    private val isManual = args.bookId.isManualBookId()
+
     private var isWatchingSavedBooks = false
     private var shelfYear: Int = 0
     private var shelfMonth: Int? = null
@@ -76,6 +81,9 @@ class DetailsViewModel @AssistedInject constructor(
     private var shelfPickingReading: Boolean = false
 
     fun loadBook() {
+        // A manual book is resolved by the shelf watcher below, which may finish before this
+        // returns, so the loader is shown first.
+        if (isManual && uiState.value.book == null) updateLoadingState(LoadingState.Loading())
         if (!isWatchingSavedBooks) {
             isWatchingSavedBooks = true
             viewModelScope.launch {
@@ -93,9 +101,12 @@ class DetailsViewModel @AssistedInject constructor(
                             savedBook = savedBook,
                             isSaved = savedBook != null,
                             readingPlace = place,
-                            finishedDateLabel = savedBook?.finishedDateLabel(clock)
+                            finishedDateLabel = savedBook?.finishedDateLabel(clock),
+                            // A book added by hand has no Google Books copy: its saved copy is the book.
+                            book = if (isManual) savedBook ?: state.book else state.book
                         )
                     }
+                    if (isManual) showManualBookOrError()
                 }
             }
             // Showing the saved copy (offline)? Load the full book as soon as we're back online,
@@ -106,6 +117,12 @@ class DetailsViewModel @AssistedInject constructor(
                     .filter { online -> online }
                     .collect { if (uiState.value.showingShelfCopy) loadBook() }
             }
+        }
+
+        if (isManual) {
+            // Nothing to fetch from Google Books: the shelf copy (above) is the whole book, so
+            // the offline callout (showingShelfCopy) never applies to it.
+            return
         }
 
         viewModelScope.launch {
@@ -127,6 +144,16 @@ class DetailsViewModel @AssistedInject constructor(
             } catch (e: Exception) {
                 showWhatWeHaveOrError(e)
             }
+        }
+    }
+
+    /** A manual book's shelf copy is the book. If it isn't there, there's nothing to show. */
+    private fun showManualBookOrError() {
+        if (uiState.value.book != null) {
+            updateLoadingState(LoadingState.Success)
+        } else {
+            updateLoadingState(LoadingState.Failed(null))
+            showErrorDialog(ErrorType.UnknownBookException)
         }
     }
 
