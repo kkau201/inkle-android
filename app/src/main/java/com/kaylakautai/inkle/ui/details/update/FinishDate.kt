@@ -20,6 +20,16 @@ internal data class FinishedOn(
     fun toTimestamp(): Timestamp {
         return Timestamp(Date(localNoon(year, (month ?: 1) - 1, day ?: 1)))
     }
+
+    /**
+     * When a session on this day was read: the real time if it is today (so sessions logged
+     * the same day keep their order), otherwise noon of that day like [toTimestamp].
+     */
+    fun toSessionTimestamp(clock: Clock): Timestamp {
+        val today = LocalDate.now(clock)
+        val isToday = month == today.monthValue && day == today.dayOfMonth && year == today.year
+        return if (isToday) Timestamp(Date.from(clock.instant())) else toTimestamp()
+    }
 }
 
 internal data class FinishedParts(

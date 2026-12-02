@@ -9,6 +9,27 @@ import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.model.BookStatus
 import kotlin.math.roundToInt
 
+/** The sessions logged for one day: [readOn] is the day as stored, null for none recorded. */
+internal data class SessionDay(val readOn: String?, val sessions: List<MSession>)
+
+/**
+ * Splits [sessions], already ordered by day, into one group per day so the journal can show
+ * each date once. Only neighbours are joined, so the order is never changed.
+ */
+internal fun sessionsByDay(sessions: List<MSession>): List<SessionDay> {
+    val days = mutableListOf<SessionDay>()
+    for (session in sessions) {
+        val readOn = session.readOn?.takeIf { it.isNotBlank() }
+        val last = days.lastOrNull()
+        if (last != null && last.readOn == readOn) {
+            days[days.lastIndex] = last.copy(sessions = last.sessions + session)
+        } else {
+            days += SessionDay(readOn, listOf(session))
+        }
+    }
+    return days
+}
+
 /**
  * How the reader records progress, as in most reading apps: pages read this sitting, the page
  * they're on now, or how far through they are (for books with a known length).

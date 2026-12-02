@@ -167,7 +167,7 @@ private fun SessionJournal(sessions: List<MSession>, onRemove: (MSession) -> Uni
     } else {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
                 text = stringResource(R.string.session_journal),
@@ -175,8 +175,21 @@ private fun SessionJournal(sessions: List<MSession>, onRemove: (MSession) -> Uni
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.fillMaxWidth()
             )
-            sessions.forEach { session ->
-                SessionCard(session = session, onRemove = { onRemove(session) })
+            sessionsByDay(sessions).forEach { day ->
+                // The date is shown once; the day's sessions sit under it.
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val date = day.readOn?.let { parseFinishedOn(it)?.readableLabel() } ?: day.readOn
+                    if (!date.isNullOrBlank()) {
+                        Text(
+                            text = date,
+                            color = Muted,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    day.sessions.forEach { session ->
+                        SessionCard(session = session, onRemove = { onRemove(session) })
+                    }
+                }
             }
         }
     }
@@ -187,15 +200,7 @@ private fun SessionCard(
     session: MSession,
     onRemove: () -> Unit
 ) {
-    val date = session.readOn?.let { parseFinishedOn(it)?.readableLabel() } ?: session.readOn
     BorderedCard(spacing = 4.dp) {
-        if (!date.isNullOrBlank()) {
-            Text(
-                text = date,
-                color = Muted,
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
         Text(
             text = session.title.orEmpty(),
             color = MaterialTheme.colorScheme.onBackground,

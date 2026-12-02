@@ -204,7 +204,7 @@ class SessionViewModel @Inject constructor(
             endPage = entry.pageReached,
             note = state.noteInput.trim().takeIf { it.isNotEmpty() },
             readOn = readOn.display,
-            readAt = readOn.toTimestamp()
+            readAt = readOn.toSessionTimestamp(clock)
         )
         // Saved with the session, so the book's progress can't fall out of step with it.
         val page = book.id?.let { PageUpdate(bookId = it, page = entry.pageReached) }

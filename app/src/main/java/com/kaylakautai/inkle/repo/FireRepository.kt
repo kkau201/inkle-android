@@ -7,6 +7,7 @@ import com.kaylakautai.inkle.model.MUser
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.StoredSession
 import com.kaylakautai.inkle.model.invalidStoredBookFields
+import com.kaylakautai.inkle.model.newestFirst
 import com.kaylakautai.inkle.model.toModel
 import com.kaylakautai.inkle.model.toSession
 import com.kaylakautai.inkle.model.toStoredDocument
@@ -299,8 +300,6 @@ class FireRepository @Inject constructor(
         sessions.value = fetched
         return fetched
     }
-
-    private fun List<MSession>.newestFirst() = sortedByDescending { it.readAt?.seconds ?: 0L }
 
     /**
      * Adds [session] and, in the same batch, moves its book to [page] (see [PageUpdate]). Both

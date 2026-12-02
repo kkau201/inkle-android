@@ -2,6 +2,8 @@ package com.kaylakautai.inkle.model
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
+import java.time.Instant
+import java.time.ZoneId
 
 data class MSession(
     val id: String? = null,
@@ -35,6 +37,23 @@ internal object StoredSession {
 
     val fields = listOf(USER_ID, GOOGLE_BOOK_ID, TITLE, PAGES, END_PAGE, NOTE, READ_ON, READ_AT)
 }
+
+/**
+ * Newest day first. Within a day, the session that ended furthest into the book comes first
+ * (readers only move forward), then the later [MSession.readAt], so sessions logged on the same
+ * day keep their order. Sessions without an end page (logged before it was tracked) come last
+ * in their day.
+ */
+internal fun List<MSession>.newestFirst(zone: ZoneId = ZoneId.systemDefault()): List<MSession> =
+    sortedWith(
+        compareByDescending<MSession> { it.readAt?.toLocalDate(zone) }
+            .thenByDescending { it.endPage ?: 0 }
+            .thenByDescending { it.readAt?.seconds ?: 0L }
+            .thenByDescending { it.readAt?.nanoseconds ?: 0 }
+    )
+
+private fun Timestamp.toLocalDate(zone: ZoneId) =
+    Instant.ofEpochSecond(seconds).atZone(zone).toLocalDate()
 
 internal fun MSession.toStoredDocument(): Map<String, Any> = buildMap {
     userId?.takeIf { it.isNotBlank() }?.let { put(StoredSession.USER_ID, it) }
