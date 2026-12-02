@@ -1,7 +1,7 @@
 package com.kaylakautai.inkle.network
 
-import com.kaylakautai.inkle.model.Book
-import com.kaylakautai.inkle.model.Item
+import com.kaylakautai.inkle.network.dto.Book
+import com.kaylakautai.inkle.network.dto.Item
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query

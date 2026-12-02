@@ -1,6 +1,8 @@
 package com.kaylakautai.inkle.model
 
 import com.kaylakautai.inkle.network.booksJson
+import com.kaylakautai.inkle.network.dto.Book
+import com.kaylakautai.inkle.network.dto.Item
 import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

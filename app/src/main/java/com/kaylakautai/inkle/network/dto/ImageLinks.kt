@@ -1,4 +1,4 @@
-package com.kaylakautai.inkle.model
+package com.kaylakautai.inkle.network.dto
 
 import kotlinx.serialization.Serializable
 
