@@ -5,6 +5,7 @@ import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.StoredSession
 import com.kaylakautai.inkle.repo.PageUpdate
+import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.ui.model.BookStatus
 import kotlin.math.roundToInt
 
@@ -102,4 +103,37 @@ internal fun MBook.pageAfterRemoving(session: MSession): PageUpdate? {
 internal fun MBook.percentAt(page: Int): Int? {
     val total = pageCount?.takeIf { it > 0 } ?: return null
     return (page * 100 / total).coerceIn(0, 100)
+}
+
+/** Still being read, and [place] has reached a known page count. */
+internal fun MBook.reachedTheEnd(place: Int): Boolean {
+    val total = pageCount?.takeIf { it > 0 } ?: return false
+    return bookStatus == BookStatus.READING && place >= total
+}
+
+/** The rating the finish form starts from: the book's own if it's 1 to 5 stars, else 0 (none). */
+internal fun initialFinishRating(storedRating: Double?): Int {
+    return storedRating?.toInt()?.takeIf { it in 1..5 } ?: 0
+}
+
+/** Tapping the chosen star again clears the rating, as it's optional. */
+internal fun ratingAfterTap(current: Int, tapped: Int): Int = if (tapped == current) 0 else tapped
+
+/**
+ * The fields to write when a book is marked finished on [finishedOn]: its finish time and date,
+ * its rating (none unless 1 to 5 stars), and its note. The note is only written when it changed
+ * from [storedNotes], so an unchanged note isn't rewritten.
+ */
+internal fun finishUpdates(
+    finishedOn: FinishedOn,
+    rating: Int,
+    noteInput: String,
+    storedNotes: String?
+): Map<String, Any?> = buildMap {
+    put(StoredBook.FINISHED_READING, finishedOn.toTimestamp())
+    put(StoredBook.FINISHED_ON, finishedOn.display)
+    // No rating chosen clears any old one, as when finishing from the book's Edit screen.
+    put(StoredBook.RATING, rating.takeIf { it in 1..5 }?.toDouble())
+    val note = noteInput.trim()
+    if (note != storedNotes.orEmpty().trim()) put(StoredBook.NOTES, note)
 }

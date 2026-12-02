@@ -9,7 +9,6 @@ import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
-import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.auth.AuthRepository
@@ -283,7 +282,7 @@ class SessionViewModel @Inject constructor(
                         title = title,
                         message = message,
                         cancelText = cancelText,
-                        rating = book.rating?.toInt()?.takeIf { rating -> rating in 1..5 } ?: 0,
+                        rating = initialFinishRating(book.rating),
                         noteInput = book.notes.orEmpty()
                     ),
                     book = book,
@@ -301,7 +300,7 @@ class SessionViewModel @Inject constructor(
             val pending = state.finishing ?: return@update state
             val form = pending.form
             state.copy(
-                finishing = pending.copy(form = form.copy(rating = if (rating == form.rating) 0 else rating))
+                finishing = pending.copy(form = form.copy(rating = ratingAfterTap(form.rating, rating)))
             )
         }
     }
@@ -330,14 +329,7 @@ class SessionViewModel @Inject constructor(
     /** The shelf listener then moves the book off this screen and onto the Finished shelf. */
     private fun markFinished(book: MBook, finishedOn: FinishedOn, form: FinishForm) {
         val bookId = book.id ?: return
-        val updates = buildMap<String, Any?> {
-            put(StoredBook.FINISHED_READING, finishedOn.toTimestamp())
-            put(StoredBook.FINISHED_ON, finishedOn.display)
-            // No rating chosen clears any old one, as when finishing from the book's Edit screen.
-            put(StoredBook.RATING, form.rating.takeIf { it in 1..5 }?.toDouble())
-            val note = form.noteInput.trim()
-            if (note != book.notes.orEmpty().trim()) put(StoredBook.NOTES, note)
-        }
+        val updates = finishUpdates(finishedOn, form.rating, form.noteInput, book.notes)
         viewModelScope.launch {
             val result = try {
                 fireRepository.updateBook(bookId, updates)
@@ -393,12 +385,6 @@ class SessionViewModel @Inject constructor(
             }
         }
     }
-}
-
-/** Still being read, and [place] has reached a known page count. */
-private fun MBook.reachedTheEnd(place: Int): Boolean {
-    val total = pageCount?.takeIf { it > 0 } ?: return false
-    return bookStatus == BookStatus.READING && place >= total
 }
 
 /** Percentages need the book's length: without it, fall back to pages read. */
