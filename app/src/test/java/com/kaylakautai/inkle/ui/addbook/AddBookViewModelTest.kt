@@ -210,13 +210,13 @@ class AddBookViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun onMatchClick_opensItsDetailsAndLeavesTheForm() = runTest {
+    fun onMatchClick_opensItsDetailsOnTopOfTheForm_soBackReturnsToIt() = runTest {
         collectNavigation()
 
         viewModel.onMatchClick("dune-id")
 
         assertEquals(
-            NavigateTo(Details("dune-id"), popCurrent = true),
+            NavigateTo(Details("dune-id")),
             navigationEvents.filterIsInstance<NavigateTo>().single()
         )
     }

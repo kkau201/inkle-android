@@ -110,8 +110,8 @@ class AddBookViewModel @AssistedInject constructor(
         return emptyList()
     }
 
-    /** One of the matches is the book: open it like any searched book (this form is done with). */
-    fun onMatchClick(bookId: String) = navigate(NavigateTo(Details(bookId), popCurrent = true))
+    /** One of the matches is the book: open it like any searched book. Back returns to this form. */
+    fun onMatchClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
 
     /** A line read off the cover is the title. */
     fun onUseLineAsTitle(line: String) = onTitleChanged(line)
