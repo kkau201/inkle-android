@@ -65,7 +65,9 @@
     <string name="start_searching_here">Title or author</string>
     <string name="search_idle">Browse the stacks</string>
     <string name="search_idle_body">Look up any book and save it to your shelf.</string>
-    <string name="search_add_manually">Can’t find it? Add it yourself</string>
+    <string name="search_add_manually_title">Can’t find your book?</string>
+    <string name="search_add_manually_body">Add it yourself with its title, authors and pages.</string>
+    <string name="search_add_manually">Add it yourself</string>
 
     <!-- Book tags (genres): the "+N" chip that expands and collapses the full list -->
     <string name="tags_more_count">+%1$d</string>
@@ -222,9 +224,11 @@
     <string name="add_book_title_label">Title</string>
     <string name="add_book_title_required">Enter a title</string>
     <string name="add_book_authors_label">Authors</string>
-    <string name="add_book_authors_hint">Separate names with commas</string>
+    <string name="add_book_authors_hint">Type a name, then press Enter</string>
+    <string name="add_book_add_author">Add author</string>
+    <string name="add_book_remove_author">Remove %1$s</string>
+    <string name="cont_desc_clear_text">Clear</string>
     <string name="add_book_authors_too_many">Enter up to %1$s authors</string>
-    <string name="add_book_author_too_long">Each name can be up to %1$s characters</string>
     <string name="add_book_pages_label">Pages</string>
     <string name="add_book_pages_error">Enter a page count from 1 to %1$s</string>
     <string name="add_book_page_range_error">Enter a page from 1 to %1$s</string>

@@ -53,7 +53,7 @@ class AddBookViewModel @AssistedInject constructor(
         field: MutableStateFlow<AddBookUiState> = MutableStateFlow(
             AddBookUiState(
                 title = args.title.limitTo(TextLimits.TITLE),
-                authors = args.authors,
+                authors = args.authors.toAuthorNames(),
                 pages = args.pageCount?.takeIf { it in 1..StoredBook.MAX_PAGE }?.toString().orEmpty(),
                 finishedYear = maxFinishedYear(clock),
                 maxFinishedYear = maxFinishedYear(clock)
@@ -67,8 +67,31 @@ class AddBookViewModel @AssistedInject constructor(
         uiState.update { it.copy(title = input.limitTo(TextLimits.TITLE), titleError = null) }
     }
 
-    fun onAuthorsChanged(input: String) {
-        uiState.update { it.copy(authors = input, authorsError = null) }
+    fun onAuthorInputChanged(input: String) {
+        uiState.update {
+            it.copy(authorInput = input.limitTo(TextLimits.AUTHOR_NAME), authorsError = null)
+        }
+    }
+
+    /** Turns the typed name into a pill (Enter, or the add button). */
+    fun onAddAuthor() {
+        val state = uiState.value
+        val name = state.authorInput.trim()
+        if (name.isEmpty()) return
+        val alreadyAdded = state.authors.any { it.equals(name, ignoreCase = true) }
+        when {
+            alreadyAdded -> uiState.update { it.copy(authorInput = "", authorsError = null) }
+            state.authors.size >= StoredBook.MAX_AUTHORS -> uiState.update {
+                it.copy(authorsError = getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString()))
+            }
+            else -> uiState.update {
+                it.copy(authors = it.authors + name, authorInput = "", authorsError = null)
+            }
+        }
+    }
+
+    fun onRemoveAuthor(name: String) {
+        uiState.update { it.copy(authors = it.authors - name, authorsError = null) }
     }
 
     fun onPagesChanged(input: String) {
@@ -126,13 +149,17 @@ class AddBookViewModel @AssistedInject constructor(
         val title = state.title.trim()
         val titleError = if (title.isEmpty()) getString(R.string.add_book_title_required) else null
 
-        val authors = state.authors.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-        val authorsError = when {
-            authors.size > StoredBook.MAX_AUTHORS ->
-                getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString())
-            authors.any { it.length > TextLimits.AUTHOR_NAME } ->
-                getString(R.string.add_book_author_too_long, TextLimits.AUTHOR_NAME.toString())
-            else -> null
+        // A name typed but not yet entered still counts, so it isn't lost on save.
+        val pending = state.authorInput.trim()
+        val authors = if (pending.isNotEmpty() && state.authors.none { it.equals(pending, ignoreCase = true) }) {
+            state.authors + pending
+        } else {
+            state.authors
+        }
+        val authorsError = if (authors.size > StoredBook.MAX_AUTHORS) {
+            getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString())
+        } else {
+            null
         }
 
         val pageCount = state.pages.toPageOrNull(StoredBook.MAX_PAGE)
@@ -303,6 +330,14 @@ class AddBookViewModel @AssistedInject constructor(
         val finishedOn: FinishedOn?
     )
 }
+
+/** The names in a comma or new line separated list (as a route passes them): trimmed, no blanks or repeats. */
+private fun String.toAuthorNames(): List<String> =
+    split(',', '\n')
+        .map { it.trim().limitTo(TextLimits.AUTHOR_NAME) }
+        .filter { it.isNotEmpty() }
+        .distinctBy { it.lowercase() }
+        .take(StoredBook.MAX_AUTHORS)
 
 /** Keeps the digits typed, up to [maxDigits] (a page can't have more than the page limit does). */
 private fun String.digitsOnly(maxDigits: Int = StoredBook.MAX_PAGE.toString().length): String =

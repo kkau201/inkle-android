@@ -93,7 +93,8 @@ class SearchViewModel @Inject constructor(
     fun onBookClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
 
     /** A book the search didn't find: add it by hand. */
-    fun onAddManuallyClick() = navigate(NavigateTo(AddBook()))
+    /** Opens the add-by-hand form with what was searched for as the title, to save retyping it. */
+    fun onAddManuallyClick() = navigate(NavigateTo(AddBook(title = query.value.trim())))
 
     companion object {
         const val SEARCH_DEBOUNCE_MS = 400L

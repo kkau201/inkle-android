@@ -50,9 +50,8 @@ import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.components.ShelfSpineShape
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
+import com.kaylakautai.inkle.ui.session.BorderedCard
 import com.kaylakautai.inkle.ui.theme.AppTheme
-import com.kaylakautai.inkle.ui.theme.CardBackground
-import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 import com.kaylakautai.inkle.ui.theme.isAppInDarkTheme
 
@@ -114,6 +113,11 @@ fun SearchResultsContent(
                     text = stringResource(R.string.error_try_again),
                     onClick = onRetryClick,
                     modifier = Modifier.padding(top = 20.dp)
+                )
+                // Offline is when a search can't work and adding by hand is the way in.
+                AddManuallyCard(
+                    onClick = onAddManuallyClick,
+                    modifier = Modifier.padding(top = 32.dp)
                 )
             }
         }
@@ -198,9 +202,9 @@ fun SearchResults(
 ) {
     if (books.isEmpty()) {
         SearchMessage(stringResource(R.string.no_results), modifier) {
-            AddManuallyButton(
+            AddManuallyCard(
                 onClick = onAddManuallyClick,
-                modifier = Modifier.padding(top = 20.dp)
+                modifier = Modifier.padding(top = 48.dp)
             )
         }
         return
@@ -219,29 +223,42 @@ fun SearchResults(
             )
         }
         item {
-            AddManuallyButton(
+            AddManuallyCard(
                 onClick = onAddManuallyClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppTheme.spacing.mdSpacing, vertical = 16.dp)
+                modifier = Modifier.padding(
+                    horizontal = AppTheme.spacing.mdSpacing,
+                    vertical = 16.dp
+                )
             )
         }
     }
 }
 
-/** For a book the search didn't find: opens the form to add it by hand. */
+/** For a book the search didn't find: a card that opens the form to add it by hand. */
 @Composable
-private fun AddManuallyButton(
+private fun AddManuallyCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    InkleButton(
-        text = stringResource(R.string.search_add_manually),
-        backgroundColor = CardBackground,
-        contentColor = Ink,
-        onClick = onClick,
-        modifier = modifier
-    )
+    BorderedCard(modifier = modifier, spacing = 4.dp) {
+        Text(
+            text = stringResource(R.string.search_add_manually_title),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleLarge
+        )
+        Text(
+            text = stringResource(R.string.search_add_manually_body),
+            color = Muted,
+            style = MaterialTheme.typography.bodyLarge
+        )
+        InkleButton(
+            text = stringResource(R.string.search_add_manually),
+            onClick = onClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+        )
+    }
 }
 
 @Composable

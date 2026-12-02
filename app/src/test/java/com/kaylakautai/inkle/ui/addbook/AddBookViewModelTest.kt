@@ -59,6 +59,12 @@ class AddBookViewModelTest : BaseViewModelTest() {
 
     private fun savedDocument() = firestore.addedBooks.single()
 
+    /** Types a name and presses Enter, as the Authors field does. */
+    private fun addAuthor(name: String) {
+        viewModel.onAuthorInputChanged(name)
+        viewModel.onAddAuthor()
+    }
+
     // region Required fields and trimming
 
     @Test
@@ -102,8 +108,24 @@ class AddBookViewModelTest : BaseViewModelTest() {
         createViewModel(AddBook(title = "Emma", authors = "Jane Austen", pageCount = 474))
 
         assertEquals("Emma", state.title)
-        assertEquals("Jane Austen", state.authors)
+        assertEquals(listOf("Jane Austen"), state.authors)
         assertEquals("474", state.pages)
+    }
+
+    @Test
+    fun authors_fromTheRoute_becomePills() {
+        createViewModel(AddBook(title = "Emma", authors = "Jane Austen, Ann Radcliffe\n jane austen ,, "))
+
+        assertEquals(listOf("Jane Austen", "Ann Radcliffe"), state.authors)
+    }
+
+    @Test
+    fun title_canBeClearedInOneStep() {
+        fillTitle("Dune")
+
+        viewModel.onTitleChanged("")
+
+        assertEquals("", state.title)
     }
 
     @Test
@@ -139,32 +161,79 @@ class AddBookViewModelTest : BaseViewModelTest() {
     // region Authors
 
     @Test
-    fun authors_splitOnCommasAndNewLines() = runTest {
-        fillTitle()
-        viewModel.onAuthorsChanged("Jane Austen, Ann Radcliffe\nMary Shelley")
+    fun enter_turnsTheTypedNameIntoAPill_andClearsTheInput() {
+        viewModel.onAuthorInputChanged("  Jane Austen ")
 
-        viewModel.onSaveClick()
+        viewModel.onAddAuthor()
 
-        assertEquals(
-            listOf("Jane Austen", "Ann Radcliffe", "Mary Shelley"),
-            savedDocument()[StoredBook.AUTHORS]
-        )
+        assertEquals(listOf("Jane Austen"), state.authors)
+        assertEquals("", state.authorInput)
     }
 
     @Test
-    fun authors_blankEntriesAreDropped() = runTest {
-        fillTitle()
-        viewModel.onAuthorsChanged(" , \n Jane Austen ,, ")
+    fun enter_withNothingTyped_addsNothing() {
+        viewModel.onAuthorInputChanged("   ")
 
-        viewModel.onSaveClick()
+        viewModel.onAddAuthor()
 
-        assertEquals(listOf("Jane Austen"), savedDocument()[StoredBook.AUTHORS])
+        assertTrue(state.authors.isEmpty())
     }
 
     @Test
-    fun authors_onlyBlanks_storesNoAuthors() = runTest {
+    fun enter_addsPillsInTheOrderTyped() {
+        addAuthor("Jane Austen")
+        addAuthor("Ann Radcliffe")
+        addAuthor("Mary Shelley")
+
+        assertEquals(listOf("Jane Austen", "Ann Radcliffe", "Mary Shelley"), state.authors)
+    }
+
+    @Test
+    fun enter_aNameAlreadyAdded_isNotAddedTwice_ignoringCase() {
+        addAuthor("Jane Austen")
+
+        addAuthor("jane austen")
+
+        assertEquals(listOf("Jane Austen"), state.authors)
+        assertEquals("", state.authorInput)
+    }
+
+    @Test
+    fun removingAPill_removesOnlyThatName() {
+        addAuthor("Jane Austen")
+        addAuthor("Ann Radcliffe")
+
+        viewModel.onRemoveAuthor("Jane Austen")
+
+        assertEquals(listOf("Ann Radcliffe"), state.authors)
+    }
+
+    @Test
+    fun authors_areSavedInOrder() = runTest {
         fillTitle()
-        viewModel.onAuthorsChanged(" , ")
+        addAuthor("Jane Austen")
+        addAuthor("Ann Radcliffe")
+
+        viewModel.onSaveClick()
+
+        assertEquals(listOf("Jane Austen", "Ann Radcliffe"), savedDocument()[StoredBook.AUTHORS])
+    }
+
+    @Test
+    fun authors_aNameTypedButNotEntered_isStillSaved() = runTest {
+        fillTitle()
+        addAuthor("Jane Austen")
+        viewModel.onAuthorInputChanged("  Ann Radcliffe ")
+
+        viewModel.onSaveClick()
+
+        assertEquals(listOf("Jane Austen", "Ann Radcliffe"), savedDocument()[StoredBook.AUTHORS])
+    }
+
+    @Test
+    fun authors_noneAdded_storesNoAuthors() = runTest {
+        fillTitle()
+        viewModel.onAuthorInputChanged("   ")
 
         viewModel.onSaveClick()
 
@@ -172,9 +241,32 @@ class AddBookViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun authors_tooMany_areRejected() = runTest {
+    fun authors_anEleventh_isRejectedWithAnError() {
+        repeat(StoredBook.MAX_AUTHORS) { addAuthor("Author $it") }
+
+        addAuthor("One too many")
+
+        assertEquals(StoredBook.MAX_AUTHORS, state.authors.size)
+        assertEquals(str(R.string.add_book_authors_too_many), state.authorsError)
+        // What was typed stays, so nothing is lost.
+        assertEquals("One too many", state.authorInput)
+    }
+
+    @Test
+    fun authors_tenIsAllowed() = runTest {
         fillTitle()
-        viewModel.onAuthorsChanged((1..StoredBook.MAX_AUTHORS + 1).joinToString(", ") { "Author $it" })
+        repeat(StoredBook.MAX_AUTHORS) { addAuthor("Author $it") }
+
+        viewModel.onSaveClick()
+
+        assertEquals(StoredBook.MAX_AUTHORS, (savedDocument()[StoredBook.AUTHORS] as List<*>).size)
+    }
+
+    @Test
+    fun authors_tenPillsAndAPendingNameOnSave_isRejected() = runTest {
+        fillTitle()
+        repeat(StoredBook.MAX_AUTHORS) { addAuthor("Author $it") }
+        viewModel.onAuthorInputChanged("One too many")
 
         viewModel.onSaveClick()
 
@@ -183,35 +275,31 @@ class AddBookViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun authors_tenIsAllowed() = runTest {
-        fillTitle()
-        viewModel.onAuthorsChanged((1..StoredBook.MAX_AUTHORS).joinToString(", ") { "Author $it" })
+    fun authorName_isCutToTheLimitAsTyped() {
+        viewModel.onAuthorInputChanged("a".repeat(TextLimits.AUTHOR_NAME + 25))
 
-        viewModel.onSaveClick()
-
-        assertEquals(StoredBook.MAX_AUTHORS, (savedDocument()[StoredBook.AUTHORS] as List<*>).size)
-    }
-
-    @Test
-    fun authorName_tooLong_isRejected() = runTest {
-        fillTitle()
-        viewModel.onAuthorsChanged("a".repeat(TextLimits.AUTHOR_NAME + 1))
-
-        viewModel.onSaveClick()
-
-        assertEquals(str(R.string.add_book_author_too_long), state.authorsError)
-        assertTrue(firestore.addedBooks.isEmpty())
+        assertEquals(TextLimits.AUTHOR_NAME, state.authorInput.length)
     }
 
     @Test
     fun authorName_atTheLimit_isKept() = runTest {
         fillTitle()
         val name = "a".repeat(TextLimits.AUTHOR_NAME)
-        viewModel.onAuthorsChanged(name)
+        addAuthor(name)
 
         viewModel.onSaveClick()
 
         assertEquals(listOf(name), savedDocument()[StoredBook.AUTHORS])
+    }
+
+    @Test
+    fun typingAfterAnAuthorsError_clearsIt() {
+        repeat(StoredBook.MAX_AUTHORS) { addAuthor("Author $it") }
+        addAuthor("One too many")
+
+        viewModel.onAuthorInputChanged("x")
+
+        assertNull(state.authorsError)
     }
 
     // endregion
@@ -573,7 +661,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
     fun duplicate_sameTitleAndAuthors_asksFirst() = runTest {
         firestore.books += TestData.readingBook.copy(id = "persuasion-2", authors = listOf("Jane Austen"))
         fillTitle("Persuasion")
-        viewModel.onAuthorsChanged("jane  austen")
+        addAuthor("jane  austen")
 
         viewModel.onSaveClick()
 
@@ -586,7 +674,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
         collectNavigation()
         firestore.books += TestData.readingBook.copy(id = "persuasion-2", authors = listOf("Jane Austen"))
         fillTitle("Persuasion")
-        viewModel.onAuthorsChanged("Jane Austen")
+        addAuthor("Jane Austen")
         viewModel.onSaveClick()
 
         dialog().onPrimaryClick!!()
@@ -612,7 +700,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
     fun sameTitle_differentAuthors_isNotADuplicate() = runTest {
         firestore.books += TestData.readingBook.copy(id = "persuasion-2", authors = listOf("Jane Austen"))
         fillTitle("Persuasion")
-        viewModel.onAuthorsChanged("Someone Else")
+        addAuthor("Someone Else")
 
         viewModel.onSaveClick()
 

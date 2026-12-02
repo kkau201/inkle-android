@@ -345,12 +345,26 @@ class SearchViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun onAddManuallyClick_opensAnEmptyAddBookForm() = runTest {
+    fun onAddManuallyClick_withNothingSearched_opensAnEmptyAddBookForm() = runTest {
         val events = mutableListOf<NavigationEvent?>()
         collectNavigation(appUi, into = events)
 
         viewModel.onAddManuallyClick()
 
         assertEquals(NavigateTo(AddBook()), events.filterIsInstance<NavigateTo>().single())
+    }
+
+    @Test
+    fun onAddManuallyClick_usesWhatWasSearchedForAsTheTitle() = runTest {
+        val events = mutableListOf<NavigationEvent?>()
+        collectNavigation(appUi, into = events)
+        viewModel.onQueryChange("  The Left Hand of Darkness ")
+
+        viewModel.onAddManuallyClick()
+
+        assertEquals(
+            NavigateTo(AddBook(title = "The Left Hand of Darkness")),
+            events.filterIsInstance<NavigateTo>().single()
+        )
     }
 }

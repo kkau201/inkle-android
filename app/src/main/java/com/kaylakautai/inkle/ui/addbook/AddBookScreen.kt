@@ -56,7 +56,9 @@ fun AddBookScreen(
         AddBookContent(
             state = uiState,
             onTitleChanged = viewModel::onTitleChanged,
-            onAuthorsChanged = viewModel::onAuthorsChanged,
+            onAuthorInputChanged = viewModel::onAuthorInputChanged,
+            onAddAuthor = viewModel::onAddAuthor,
+            onRemoveAuthor = viewModel::onRemoveAuthor,
             onPagesChanged = viewModel::onPagesChanged,
             onStatusChanged = viewModel::onStatusChanged,
             onCurrentPageChanged = viewModel::onCurrentPageChanged,

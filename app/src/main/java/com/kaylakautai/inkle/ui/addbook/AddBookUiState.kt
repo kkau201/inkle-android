@@ -9,8 +9,10 @@ import com.kaylakautai.inkle.model.BookStatus
 data class AddBookUiState(
     val title: String = "",
     val titleError: String? = null,
-    /** One line or several, separated by commas or new lines. */
-    val authors: String = "",
+    /** The authors added so far, shown as removable pills. */
+    val authors: List<String> = emptyList(),
+    /** The name being typed; it becomes a pill on Enter (or on save). */
+    val authorInput: String = "",
     val authorsError: String? = null,
     val pages: String = "",
     val pagesError: String? = null,
