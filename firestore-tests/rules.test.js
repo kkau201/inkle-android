@@ -349,6 +349,7 @@ describe('books: invalid documents', () => {
     ['an unknown field', b({ cover_url: 'https://example.com/c.jpg' })],
     ['an empty google_book_id', b({ google_book_id: '' })],
     ['a 101-character google_book_id', b({ google_book_id: str(101) })],
+    ['a manual: id of 101 characters', b({ google_book_id: `manual:${str(94)}` })],
     ['an empty title', b({ title: '' })],
     ['a 501-character title', b({ title: str(501) })],
     ['a null title', b({ title: null })],
@@ -382,6 +383,8 @@ describe('books: valid boundary documents', () => {
   const b = (overrides) => validBook(overrides);
   allowCreate('book', 'books/new', ALICE, [
     ['a 100-character google_book_id', b({ google_book_id: str(100) })],
+    // A book added by hand: 'manual:' plus a UUID (43 characters).
+    ['a manual: id with a UUID', b({ google_book_id: `manual:${str(36)}` })],
     ['a 500-character title', b({ title: str(500) })],
     ['10 authors', b({ authors: Array(10).fill('Author') })],
     ['a 200-character author name', b({ authors: [str(200)] })],

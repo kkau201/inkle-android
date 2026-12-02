@@ -1,5 +1,9 @@
 package com.kaylakautai.inkle.model
 
+/*
+ * google_book_id holds a Google Books volume id, or for a book added by hand a [newManualBookId]
+ * ("manual:" + UUID). The field name is kept as it is; see [isManualBookId].
+ */
 internal object StoredBook {
     const val TITLE = "title"
     const val AUTHORS = "authors"

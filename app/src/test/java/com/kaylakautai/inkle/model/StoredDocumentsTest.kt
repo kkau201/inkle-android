@@ -4,6 +4,7 @@ import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.testing.TestData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -108,6 +109,42 @@ class StoredDocumentsTest {
             .toStoredDocument()[StoredBook.AUTHORS]
 
         assertEquals(listOf("a".repeat(TextLimits.AUTHOR_NAME), atLimit, "Ann"), stored)
+    }
+
+    @Test
+    fun manualBook_hasTheSameShapeAndLimitsAsAGoogleBook() {
+        val id = newManualBookId()
+        val book = MBook(
+            googleBookId = id,
+            userId = TestData.UID,
+            title = "t".repeat(TextLimits.TITLE + 5),
+            authors = listOf("a".repeat(TextLimits.AUTHOR_NAME + 1)) + (1..10).map { "Author $it" },
+            pageCount = 412,
+            currentPage = 40,
+            startedReading = started
+        )
+
+        val doc = book.toStoredDocument()
+
+        assertEquals(
+            setOf(
+                StoredBook.GOOGLE_BOOK_ID,
+                StoredBook.USER_ID,
+                StoredBook.TITLE,
+                StoredBook.AUTHORS,
+                StoredBook.PAGE_COUNT,
+                StoredBook.CURRENT_PAGE,
+                StoredBook.STARTED_READING
+            ),
+            doc.keys
+        )
+        assertTrue(doc.keys.all { it in StoredBook.fields })
+        assertEquals(id, doc[StoredBook.GOOGLE_BOOK_ID])
+        assertTrue(id.length <= 100)
+        assertEquals(TextLimits.TITLE, (doc[StoredBook.TITLE] as String).length)
+        val authors = doc[StoredBook.AUTHORS] as List<*>
+        assertEquals(StoredBook.MAX_AUTHORS, authors.size)
+        assertEquals(TextLimits.AUTHOR_NAME, (authors.first() as String).length)
     }
 
     @Test
