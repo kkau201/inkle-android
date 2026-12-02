@@ -4,8 +4,11 @@ import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.StoredSession
 import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.testing.TestData
+import com.kaylakautai.inkle.ui.details.update.finishedOn
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Turning progress entries into sittings, and working out where a reader is. */
@@ -151,6 +154,104 @@ class SessionReadingTest {
     @Test
     fun removingASittingWithNoEndPage_changesNothing() {
         assertNull(onPage32.pageAfterRemoving(TestData.session))
+    }
+
+    // endregion
+
+    // region reachedTheEnd
+
+    @Test
+    fun reachedTheEnd_readingAndAtTheLastPage_isTrue() {
+        assertTrue(TestData.readingBook.copy(pageCount = 200).reachedTheEnd(200))
+    }
+
+    @Test
+    fun reachedTheEnd_pastTheLastPage_isTrue() {
+        assertTrue(TestData.readingBook.copy(pageCount = 200).reachedTheEnd(230))
+    }
+
+    @Test
+    fun reachedTheEnd_beforeTheLastPage_isFalse() {
+        assertFalse(TestData.readingBook.copy(pageCount = 200).reachedTheEnd(199))
+    }
+
+    @Test
+    fun reachedTheEnd_notBeingRead_isFalse() {
+        assertFalse(TestData.libraryBook.copy(pageCount = 200).reachedTheEnd(200))
+        assertFalse(TestData.finishedBook.copy(pageCount = 200).reachedTheEnd(200))
+    }
+
+    @Test
+    fun reachedTheEnd_unknownLength_isFalse() {
+        assertFalse(TestData.readingBook.copy(pageCount = null).reachedTheEnd(500))
+        assertFalse(TestData.readingBook.copy(pageCount = 0).reachedTheEnd(500))
+    }
+
+    // endregion
+
+    // region finish rules
+
+    @Test
+    fun initialFinishRating_usesTheBooksStars() {
+        assertEquals(3, initialFinishRating(3.0))
+        assertEquals(4, initialFinishRating(4.9))
+    }
+
+    @Test
+    fun initialFinishRating_noOrOutOfRangeStars_isNone() {
+        assertEquals(0, initialFinishRating(null))
+        assertEquals(0, initialFinishRating(0.0))
+        assertEquals(0, initialFinishRating(7.0))
+    }
+
+    @Test
+    fun ratingAfterTap_choosesAnotherStar() {
+        assertEquals(4, ratingAfterTap(current = 2, tapped = 4))
+        assertEquals(3, ratingAfterTap(current = 0, tapped = 3))
+    }
+
+    @Test
+    fun ratingAfterTap_tappingTheChosenStarAgain_clearsIt() {
+        assertEquals(0, ratingAfterTap(current = 4, tapped = 4))
+    }
+
+    @Test
+    fun finishUpdates_savesTheDateRatingAndChangedNote() {
+        val date = finishedOn(2025, 3, 5)
+
+        val updates = finishUpdates(date, rating = 4, noteInput = "  Wonderful.  ", storedNotes = null)
+
+        assertEquals(date.toTimestamp(), updates[StoredBook.FINISHED_READING])
+        assertEquals("05/03/2025", updates[StoredBook.FINISHED_ON])
+        assertEquals(4.0, updates[StoredBook.RATING])
+        assertEquals("Wonderful.", updates[StoredBook.NOTES])
+    }
+
+    @Test
+    fun finishUpdates_noRating_clearsAnyOldOne() {
+        val updates = finishUpdates(finishedOn(2025, 3, 5), rating = 0, noteInput = "", storedNotes = null)
+
+        assertTrue(StoredBook.RATING in updates)
+        assertNull(updates[StoredBook.RATING])
+    }
+
+    @Test
+    fun finishUpdates_unchangedNote_isNotWrittenAgain() {
+        val updates = finishUpdates(
+            finishedOn(2025, 3, 5),
+            rating = 0,
+            noteInput = "Loved Anne.",
+            storedNotes = "  Loved Anne.  "
+        )
+
+        assertFalse(StoredBook.NOTES in updates)
+    }
+
+    @Test
+    fun finishUpdates_clearedNote_removesTheOldOne() {
+        val updates = finishUpdates(finishedOn(2025, 3, 5), rating = 0, noteInput = "", storedNotes = "Old")
+
+        assertEquals("", updates[StoredBook.NOTES])
     }
 
     // endregion
