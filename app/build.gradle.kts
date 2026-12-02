@@ -59,6 +59,11 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    lint {
+        // Existing findings are recorded here so CI only fails on new ones. Regenerate with
+        // ./gradlew :app:updateLintBaseline after fixing or deliberately accepting issues.
+        baseline = file("lint-baseline.xml")
+    }
 }
 
 /** One value from the untracked local secrets file, or "" if it or the file is missing. */
