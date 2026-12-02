@@ -29,7 +29,11 @@ class DashboardViewModel @Inject constructor(
 
     fun onLoad() {
         // Every tab then updates by itself when the user's data changes, even on another device.
-        authRepository.currentUserId?.let(fireRepository::startListening)
+        authRepository.currentUserId?.let { userId ->
+            fireRepository.startListening(userId)
+            // Fire and forget: runs once per user and never blocks the dashboard from loading.
+            viewModelScope.launch { fireRepository.migrateUserData(userId) }
+        }
         viewModelScope.launch {
             try {
                 val currentUserId =
