@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.InkBase
+import com.kaylakautai.inkle.ui.theme.PaperBase
 
 val PulledWidth = 132.dp
 val PulledHeight = 206.dp
@@ -181,7 +182,7 @@ fun GhostSpine(height: Dp) {
 /** Text colour for a coloured book cloth. Fixed (not theme-aware): it sits on the cloth, not the page. */
 internal fun Color.onCloth(): Color {
     val luminance = 0.299f * red + 0.587f * green + 0.114f * blue
-    return if (luminance > 0.55f) InkBase else Color.White
+    return if (luminance > 0.60f) InkBase else PaperBase
 }
 
 @Preview(name = "Pulled Book Preview")
