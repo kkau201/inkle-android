@@ -2,11 +2,16 @@ package com.kaylakautai.inkle.ui.session.catchup
 
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.FirebaseAIException
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import kotlinx.coroutines.delay
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Chapter summaries from Gemini through Firebase AI Logic, on the Gemini Developer API's free
@@ -29,22 +34,51 @@ internal class FirebaseRecapGenerator @Inject constructor() : RecapGenerator {
                 temperature = 0.2f
                 maxOutputTokens = MAX_OUTPUT_TOKENS
             },
-            systemInstruction = content { text(catchUpSystemInstruction()) }
+            systemInstruction = content { text(catchUpSystemInstruction()) },
         )
     }
 
     override suspend fun generate(request: CatchUpRequest): ChapterReply {
-        val response = model.generateContent(catchUpPrompt(request))
+        val response = generateWithRetry(MAX_RETRIES, INITIAL_DELAY) {
+            model.generateContent(catchUpPrompt(request))
+        }
         val text = response.text ?: error("The AI gave no reply")
         return parseChapterReply(text)
     }
 
+    private suspend fun <T> generateWithRetry(
+        maxRetries: Int,
+        initialDelay: Duration,
+        block: suspend () -> T
+    ): T {
+        var currentDelay = initialDelay
+        repeat(maxRetries - 1) {
+            try {
+                return block()
+            } catch (e: Exception) {
+                if (!isRetryable(e)) throw e
+            }
+            delay(currentDelay)
+            currentDelay *= 2
+        }
+        return block()
+    }
+
+    private fun isRetryable(e: Exception): Boolean = when (e) {
+        is ServerException -> true
+        is FirebaseAIException -> true
+        else -> false
+    }
+
     private companion object {
         /** A free-tier model that supports structured output (the docs mark billing as not required). */
-        const val MODEL_NAME = "gemini-3.8-flash"
+        const val MODEL_NAME = "gemini-3.5-flash-lite"
 
         /** Room for a short answer plus any thinking the model does first. */
         const val MAX_OUTPUT_TOKENS = 1024
+
+        const val MAX_RETRIES = 3
+        val INITIAL_DELAY = 1000.milliseconds
 
         val REPLY_SCHEMA: Schema = Schema.obj(
             mapOf(
