@@ -134,7 +134,8 @@ class AddBookViewModel @AssistedInject constructor(
                     authors = book.authors.orEmpty().joinToString(", "),
                     imageUrl = book.imgUrl?.takeIf { it.isNotBlank() },
                     pageCount = book.pageCount,
-                    description = book.description?.takeIf { it.isNotBlank() }
+                    description = book.description?.takeIf { it.isNotBlank() },
+                    authorNames = book.authors.orEmpty()
                 )
             }
             // Same results as searching the title in Search; the author only reorders them.
@@ -148,6 +149,46 @@ class AddBookViewModel @AssistedInject constructor(
     fun onMatchClick(bookId: String) = uiState.update { it.copy(previewMatchId = bookId) }
 
     fun onDismissPreview() = uiState.update { it.copy(previewMatchId = null) }
+
+    /**
+     * The previewed match is the book: save it to the shelf as Library, exactly as saving it from
+     * its Details page does, and go back to Search. (Reading or Finished are set from Details.)
+     */
+    fun onAddMatchToShelf(bookId: String) {
+        val match = uiState.value.matches.firstOrNull { it.bookId == bookId } ?: return
+        if (match.onShelf) return onOpenMatch(bookId)
+        if (saving) return
+        startSaving()
+        viewModelScope.launch {
+            val userId = authRepository.currentUserId
+            if (userId == null) {
+                stopSaving()
+                showToast(getString(R.string.book_save_error))
+                return@launch
+            }
+            val book = MBook(
+                googleBookId = match.bookId,
+                userId = userId,
+                title = match.title,
+                authors = match.authorNames,
+                pageCount = match.pageCount
+            )
+            val result = try {
+                fireRepository.addBook(book)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Error", "onAddMatchToShelf: Error adding book", e)
+                stopSaving()
+                showToast(getString(R.string.book_save_error))
+                return@launch
+            }
+            showWriteToast(result, savedRes = R.string.book_saved_toast)
+            // Leaving this screen: `saving` stays set so nothing saves twice.
+            uiState.update { it.copy(previewMatchId = null) }
+            navigateBack()
+        }
+    }
 
     /** The previewed match is the book: open it like any searched book. Back returns to this form. */
     fun onOpenMatch(bookId: String) {

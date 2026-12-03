@@ -151,7 +151,10 @@ class AddBookViewModelTest : BaseViewModelTest() {
         createViewModel(coverRoute)
         runCurrent()
 
-        assertEquals(listOf(CoverMatch("dune-id", "Dune", "Frank Herbert")), state.matches)
+        assertEquals(
+            listOf(CoverMatch("dune-id", "Dune", "Frank Herbert", authorNames = listOf("Frank Herbert"))),
+            state.matches
+        )
         assertFalse(state.findingMatches)
     }
 
@@ -270,6 +273,77 @@ class AddBookViewModelTest : BaseViewModelTest() {
 
         assertNull(state.previewMatchId)
         assertEquals(NavigateTo(Details("dune-id")), navigationEvents.filterIsInstance<NavigateTo>().single())
+    }
+
+    @Test
+    fun onAddMatchToShelf_savesItAsLibraryAndGoesBack() = runTest {
+        collectNavigation()
+        showMatches(dune.copy(pageCount = 412))
+        viewModel.onMatchClick("dune-id")
+
+        viewModel.onAddMatchToShelf("dune-id")
+        runCurrent()
+
+        val doc = savedDocument()
+        assertEquals("dune-id", doc[StoredBook.GOOGLE_BOOK_ID])
+        assertEquals(TestData.UID, doc[StoredBook.USER_ID])
+        assertEquals("Dune", doc[StoredBook.TITLE])
+        assertEquals(listOf("Frank Herbert"), doc[StoredBook.AUTHORS])
+        assertEquals(412, doc[StoredBook.PAGE_COUNT])
+        assertFalse(StoredBook.STARTED_READING in doc)
+        assertFalse(StoredBook.FINISHED_READING in doc)
+        assertEquals(str(R.string.book_saved_toast), appUi.toastFlow.value)
+        assertNull(state.previewMatchId)
+        assertEquals(NavigateBack, navigationEvents.last())
+    }
+
+    @Test
+    fun onAddMatchToShelf_twiceQuickly_savesOnce() = runTest {
+        collectNavigation()
+        showMatches(dune)
+
+        viewModel.onAddMatchToShelf("dune-id")
+        viewModel.onAddMatchToShelf("dune-id")
+        runCurrent()
+
+        assertEquals(1, firestore.addedBooks.size)
+    }
+
+    @Test
+    fun onAddMatchToShelf_failure_showsAnErrorAndStaysOnTheForm() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        firestore.bookAddError = FakeFirestore.unavailable()
+
+        viewModel.onAddMatchToShelf("dune-id")
+        runCurrent()
+
+        assertEquals(str(R.string.book_save_error), appUi.toastFlow.value)
+        assertTrue(navigationEvents.filterIsInstance<NavigateBack>().isEmpty())
+        assertFalse(state.saving)
+
+        // It can be tried again.
+        firestore.bookAddError = null
+        viewModel.onAddMatchToShelf("dune-id")
+        runCurrent()
+
+        assertEquals(str(R.string.book_saved_toast), appUi.toastFlow.value)
+        assertEquals(NavigateBack, navigationEvents.last())
+    }
+
+    @Test
+    fun onAddMatchToShelf_alreadyOnTheShelf_opensItInstead() = runTest {
+        collectNavigation()
+        showMatches(TestData.readingBook)
+
+        viewModel.onAddMatchToShelf(TestData.readingBook.googleBookId!!)
+        runCurrent()
+
+        assertTrue(firestore.addedBooks.isEmpty())
+        assertEquals(
+            NavigateTo(Details(TestData.readingBook.googleBookId!!)),
+            navigationEvents.filterIsInstance<NavigateTo>().single()
+        )
     }
 
     private suspend fun TestScope.showMatches(vararg books: MBook) {

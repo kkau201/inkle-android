@@ -77,6 +77,7 @@ fun AddBookContent(
     onMatchClick: (String) -> Unit,
     onDismissPreview: () -> Unit,
     onOpenMatch: (String) -> Unit,
+    onAddMatchToShelf: (String) -> Unit,
     onUseLineAsTitle: (String) -> Unit,
     onUseLineAsAuthor: (String) -> Unit,
     onTitleChanged: (String) -> Unit,
@@ -94,7 +95,13 @@ fun AddBookContent(
     modifier: Modifier = Modifier
 ) {
     state.matches.firstOrNull { it.bookId == state.previewMatchId }?.let { match ->
-        MatchPreview(match = match, onOpen = { onOpenMatch(match.bookId) }, onDismiss = onDismissPreview)
+        MatchPreview(
+            match = match,
+            saving = state.saving,
+            onAdd = { onAddMatchToShelf(match.bookId) },
+            onOpen = { onOpenMatch(match.bookId) },
+            onDismiss = onDismissPreview
+        )
     }
     Column(modifier = modifier.fillMaxSize()) {
         Column(
@@ -280,7 +287,13 @@ private fun CoverMatches(state: AddBookUiState, onMatchClick: (String) -> Unit) 
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MatchPreview(match: CoverMatch, onOpen: () -> Unit, onDismiss: () -> Unit) {
+private fun MatchPreview(
+    match: CoverMatch,
+    saving: Boolean,
+    onAdd: () -> Unit,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit
+) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // No half-open state: it opens as tall as its content (up to the screen), so the buttons
@@ -303,11 +316,32 @@ private fun MatchPreview(match: CoverMatch, onOpen: () -> Unit, onDismiss: () ->
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
             )
-            InkleButton(
-                text = stringResource(R.string.add_book_preview_open),
-                onClick = onOpen,
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (match.onShelf) {
+                InkleButton(
+                    text = stringResource(R.string.add_book_preview_view),
+                    onClick = onOpen,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                InkleButton(
+                    text = stringResource(R.string.add_book_preview_add),
+                    enabled = !saving,
+                    onClick = onAdd,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                // For starting it as Reading or Finished, which need a page or a date.
+                Text(
+                    text = stringResource(R.string.add_book_preview_details),
+                    color = Ink,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !saving, role = Role.Button, onClick = onOpen)
+                        .padding(vertical = 12.dp)
+                )
+            }
             Text(
                 text = stringResource(R.string.add_book_preview_dismiss),
                 color = Ink,

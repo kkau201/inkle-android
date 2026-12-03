@@ -12,7 +12,9 @@ data class CoverMatch(
     // What the preview shows, from the search result.
     val imageUrl: String? = null,
     val pageCount: Int? = null,
-    val description: String? = null
+    val description: String? = null,
+    /** The authors one by one, as they are saved. [authors] is the same, for showing. */
+    val authorNames: List<String> = emptyList()
 )
 
 /**
