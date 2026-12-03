@@ -2,8 +2,8 @@ package com.kaylakautai.inkle.ui.session.catchup
 
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.FirebaseAIException
 import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.content
@@ -64,10 +64,41 @@ internal class FirebaseRecapGenerator @Inject constructor() : RecapGenerator {
         return block()
     }
 
-    private fun isRetryable(e: Exception): Boolean = when (e) {
-        is ServerException -> true
-        is FirebaseAIException -> true
+    internal fun isRetryable(e: Exception): Boolean = when (e) {
+        is RequestTimeoutException -> true
+        is ServerException -> isTransientServerException(e)
         else -> false
+    }
+
+    private fun isTransientServerException(e: ServerException): Boolean {
+        val message = e.message ?: return false
+        val msg = message.lowercase()
+        if (msg.contains("appcheck") ||
+            msg.contains("app check") ||
+            msg.contains("quota") ||
+            msg.contains("permission") ||
+            msg.contains("forbidden") ||
+            msg.contains("unauthorized") ||
+            msg.contains("not found") ||
+            msg.contains("invalid")
+        ) {
+            return false
+        }
+        return msg.contains("high demand") ||
+            msg.contains("spikes in demand") ||
+            msg.contains("try again") ||
+            msg.contains("temporarily") ||
+            msg.contains("overloaded") ||
+            msg.contains("unavailable") ||
+            msg.contains("resource exhausted") ||
+            msg.contains("rate limit") ||
+            msg.contains("503") ||
+            msg.contains("500") ||
+            msg.contains("502") ||
+            msg.contains("504") ||
+            msg.contains("429") ||
+            msg.contains("internal error") ||
+            msg.contains("server error")
     }
 
     private companion object {

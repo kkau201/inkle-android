@@ -17,6 +17,27 @@ A book added by hand has no Google volume, so its id is `manual:<uuid>`. Its tit
 
 Both scanners come from Google Play services, so the app asks for no camera permission and needs a device or emulator with Play services. The scanner and text recognition modules are downloaded by Play services, and the manifest asks for them at install so the first scan doesn't wait. In the emulator, point the virtual scene camera at a barcode or cover image to try them.
 
+## Chapter summaries
+
+On the Session tab, a book you are reading (a Google book with a known page count, between page 20 and 90%) shows a **Summarise a chapter** link. The reader types a chapter number, or a title for books that don't number them, and chooses just that chapter or everything up to it.
+
+The app never has the book's text, so the summary comes from the AI's general knowledge and **can't be guaranteed spoiler-free**. The first time, the reader must agree to a spoiler and data warning. To limit the risk, the AI also reports where the chapter ends and how far its summary reaches. The app compares that with the reader's real place (at least 3 points behind, nothing past 90%, high confidence only), checks the text, and falls back to the publisher's description when anything fails.
+
+- Only the title, authors, publisher description, typed chapter and scope are sent. Notes and the reader's position are not.
+- The AI is Gemini through Firebase AI Logic on the Gemini Developer API free tier. The quota is shared by every user of the project.
+- Replies are cached on the device, and new requests are capped at 10 a day. A failed request isn't counted.
+- App Check protects the project. Debug builds use the debug provider: the first run logs a token under `DebugAppCheckProvider` to register in the Firebase console (App Check, Manage debug tokens). Debug builds also show a **Reset AI usage** action.
+
+### Before a release build
+
+Release builds can't use chapter summaries yet, and the screen shows "couldn't get a summary" until this is done:
+
+- [ ] Register the app with **Play Integrity** under App Check in the Firebase console (needs the Play Console linked to the Firebase project and the release signing key's SHA-256).
+- [ ] Lower the per-user rate limit for AI Logic in the console (the default is 100 requests a minute).
+- [ ] Check Play Integrity's cost and quota at the expected user count.
+- [ ] Update the Play Data safety form: book title, authors and description go to Google's Gemini API.
+- [ ] Consider moving the model name and prompt to Remote Config so they can change without an update.
+
 ## Books API key
 
 1. In your Google Cloud project, enable **Books API**.
