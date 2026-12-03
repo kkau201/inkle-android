@@ -19,13 +19,20 @@ internal interface RecapCache {
     fun put(key: String, reply: ChapterReply)
 }
 
-/** The key for a chapter request: the book, the chapter as named, and the scope. */
+/**
+ * Changed whenever the prompt or the schema changes in a way that makes older replies wrong, so
+ * they are not served again. (Version 2: the prompt used to tell the AI how far the reader was,
+ * and it repeated that back as the chapter's end.)
+ */
+internal const val CACHE_VERSION = 2
+
+/** The key for a chapter request: the cache version, the book, the chapter as named, and the scope. */
 internal fun recapCacheKey(bookId: String, chapter: ChapterQuery, scope: RecapScope): String {
     val named = when (chapter) {
         is ChapterQuery.Number -> "n:${chapter.value}"
         is ChapterQuery.Title -> "t:${chapter.text.lowercase()}"
     }
-    return "$bookId|$named|$scope"
+    return "v$CACHE_VERSION|$bookId|$named|$scope"
 }
 
 internal const val MAX_CACHED_REPLIES = 30

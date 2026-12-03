@@ -87,7 +87,21 @@ class CatchUpPolicyTest {
     fun reply_margin_isThreePointsBehindTheReader() {
         // The reader is at 47%, so 44% is the last percentage allowed.
         assertEquals(ReplyCheck.Allowed(220), check(reply(endPercent = 44, latestEventPercent = 44)))
-        assertBlocked(BlockReason.AHEAD_OF_READER, check(reply(endPercent = 45, latestEventPercent = 45)))
+        assertBlocked(BlockReason.TOO_CLOSE_TO_READER, check(reply(endPercent = 45, latestEventPercent = 45)))
+    }
+
+    @Test
+    fun reply_aChapterEndingExactlyWhereTheReaderIs_isTooClose_notAhead() {
+        // The AI echoing the reader's own position gets a message that says so, not "further on".
+        assertEquals(
+            ReplyCheck.Blocked(BlockReason.TOO_CLOSE_TO_READER, chapterEndPercent = 47, readerPercent = 47),
+            check(reply(endPercent = 47, latestEventPercent = 47))
+        )
+    }
+
+    @Test
+    fun reply_aChapterEndingJustPastTheReader_isAhead() {
+        assertBlocked(BlockReason.AHEAD_OF_READER, check(reply(endPercent = 48, latestEventPercent = 48)))
     }
 
     @Test

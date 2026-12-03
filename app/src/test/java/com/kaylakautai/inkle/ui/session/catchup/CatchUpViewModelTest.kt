@@ -233,8 +233,7 @@ class CatchUpViewModelTest : BaseViewModelTest() {
                 authors = listOf("Lewis Carroll"),
                 blurb = "A girl falls down a rabbit hole.",
                 chapter = ChapterQuery.Number(12),
-                scope = RecapScope.UP_TO_CHAPTER,
-                readerPercent = 47
+                scope = RecapScope.UP_TO_CHAPTER
             ),
             generator.requests.single()
         )
@@ -269,6 +268,19 @@ class CatchUpViewModelTest : BaseViewModelTest() {
 
         assertEquals(
             CatchUpResult.Blocked(BlockReason.AHEAD_OF_READER, chapterEndPercent = 66, readerPercent = 47),
+            state.result
+        )
+    }
+
+    @Test
+    fun summarise_aChapterTheAiPlacesWhereTheReaderIs_isHeldBackAsTooClose() = runTest {
+        generator.reply = FakeRecapGenerator.cleanReply().copy(chapterEndPercent = 47, latestEventPercent = 47)
+        open()
+
+        summarise("12")
+
+        assertEquals(
+            CatchUpResult.Blocked(BlockReason.TOO_CLOSE_TO_READER, chapterEndPercent = 47, readerPercent = 47),
             state.result
         )
     }

@@ -12,12 +12,11 @@ class CatchUpPromptTest {
         authors = listOf("Lewis Carroll"),
         blurb = "<p>A girl falls down a <b>rabbit hole</b>.</p>",
         chapter = ChapterQuery.Number(7),
-        scope = RecapScope.THIS_CHAPTER,
-        readerPercent = 47
+        scope = RecapScope.THIS_CHAPTER
     )
 
     @Test
-    fun theRequest_hasTheBookTheChapterTheScopeAndTheReadersPosition() {
+    fun theRequest_hasTheBookTheChapterAndTheScope() {
         val prompt = catchUpPrompt(request)
 
         assertTrue(prompt.contains("Title: Alice's Adventures in Wonderland"))
@@ -25,7 +24,17 @@ class CatchUpPromptTest {
         assertTrue(prompt.contains("Publisher description (no spoilers): A girl falls down a rabbit hole."))
         assertTrue(prompt.contains("Chapter number: 7"))
         assertTrue(prompt.contains("Summarise only that chapter."))
-        assertTrue(prompt.contains("about 47% of the way"))
+    }
+
+    @Test
+    fun theReadersPosition_isNeverInThePrompt() {
+        // Told how far they are, the AI repeated it back as where the chapter ends, which made the
+        // check that compares the two useless. So it is not sent at all.
+        val prompt = catchUpPrompt(request)
+
+        assertFalse(prompt.contains("%"))
+        assertFalse(prompt.contains("reader is", ignoreCase = true))
+        assertFalse(prompt.contains("way through", ignoreCase = true))
     }
 
     @Test
@@ -37,7 +46,6 @@ class CatchUpPromptTest {
             Publisher description (no spoilers): A girl falls down a rabbit hole.
             Chapter number: 7
             Summarise only that chapter.
-            The reader is about 47% of the way through the book.
             """.trimIndent(),
             catchUpPrompt(request)
         )
@@ -88,6 +96,8 @@ class CatchUpPromptTest {
 
         assertTrue(instruction.split(" ").size < 150)
         assertTrue(instruction.contains("Never mention anything that happens later"))
+        // The percentages come from what the AI knows of the book, not from anything else.
+        assertTrue(instruction.contains("Work the percentages out from what you know"))
     }
 
     @Test

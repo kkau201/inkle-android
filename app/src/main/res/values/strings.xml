@@ -269,6 +269,7 @@
     <string name="catch_up_wrong_chapter">Wrong chapter? Change it</string>
     <string name="catch_up_got_it">Got it</string>
     <string name="catch_up_blocked_ahead">That chapter looks further on than you are (around %1$d%%, and you’re at %2$d%%). Try an earlier chapter.</string>
+    <string name="catch_up_blocked_too_close">That chapter ends too close to where you are (around %1$d%%, and you’re at %2$d%%), so we can’t be sure it won’t spoil what’s next. Try an earlier chapter.</string>
     <string name="catch_up_blocked_ceiling">Chapters near the end of the book aren’t summarised. Try an earlier one.</string>
     <string name="catch_up_blocked_not_found">We couldn’t find that chapter. Check the number or title.</string>
     <string name="catch_up_blocked_unsure">We can’t be sure which chapter that is, so we won’t guess.</string>

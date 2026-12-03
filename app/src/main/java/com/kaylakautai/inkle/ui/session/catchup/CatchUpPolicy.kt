@@ -50,8 +50,11 @@ internal enum class BlockReason {
     /** The AI wasn't sure which chapter was meant, or what happens in it. */
     LOW_CONFIDENCE,
 
-    /** The chapter ends too close to, or beyond, where the reader is. */
+    /** The chapter ends beyond where the reader is. */
     AHEAD_OF_READER,
+
+    /** The chapter ends at, or within the margin before, where the reader is. */
+    TOO_CLOSE_TO_READER,
 
     /** The chapter is in the last stretch of the book, which is never summarised. */
     PAST_CEILING,
@@ -104,7 +107,8 @@ internal fun checkReply(reply: ChapterReply, readerPlace: Int, pageCount: Int): 
     }
     if (reply.confidence != RecapConfidence.HIGH) return blocked(BlockReason.LOW_CONFIDENCE)
     // Page and percentage cutoff: the chapter must end well behind the reader's real position.
-    if (end > readerPercent - CatchUpLimits.MARGIN_POINTS) return blocked(BlockReason.AHEAD_OF_READER)
+    if (end > readerPercent) return blocked(BlockReason.AHEAD_OF_READER)
+    if (end > readerPercent - CatchUpLimits.MARGIN_POINTS) return blocked(BlockReason.TOO_CLOSE_TO_READER)
     if (end > CatchUpLimits.CEILING_PERCENT) return blocked(BlockReason.PAST_CEILING)
 
     val latest = reply.latestEventPercent

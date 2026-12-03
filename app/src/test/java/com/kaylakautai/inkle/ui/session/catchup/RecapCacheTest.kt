@@ -19,15 +19,23 @@ class RecapCacheTest {
     // region Keys
 
     @Test
-    fun key_isTheBookTheChapterAndTheScope() {
+    fun key_isTheVersionTheBookTheChapterAndTheScope() {
         assertEquals(
-            "gb-1|n:12|THIS_CHAPTER",
+            "v$CACHE_VERSION|gb-1|n:12|THIS_CHAPTER",
             recapCacheKey("gb-1", ChapterQuery.Number(12), RecapScope.THIS_CHAPTER)
         )
         assertEquals(
-            "gb-1|t:the mad tea party|UP_TO_CHAPTER",
+            "v$CACHE_VERSION|gb-1|t:the mad tea party|UP_TO_CHAPTER",
             recapCacheKey("gb-1", ChapterQuery.Title("The Mad Tea Party"), RecapScope.UP_TO_CHAPTER)
         )
+    }
+
+    @Test
+    fun key_repliesKeptUnderAnOlderVersion_areNotServed() {
+        // What the cache held before the prompt stopped telling the AI where the reader was.
+        cache.put("gb-1|n:12|THIS_CHAPTER", reply("Old, echoed the reader's position."))
+
+        assertNull(cache.get(recapCacheKey("gb-1", ChapterQuery.Number(12), RecapScope.THIS_CHAPTER)))
     }
 
     @Test

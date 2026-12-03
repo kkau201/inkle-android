@@ -246,6 +246,8 @@ private fun Blocked(result: CatchUpResult.Blocked, onChangeChapter: () -> Unit, 
 private fun blockedMessage(result: CatchUpResult.Blocked): String = when (result.reason) {
     BlockReason.AHEAD_OF_READER ->
         stringResource(R.string.catch_up_blocked_ahead, result.chapterEndPercent ?: 0, result.readerPercent)
+    BlockReason.TOO_CLOSE_TO_READER ->
+        stringResource(R.string.catch_up_blocked_too_close, result.chapterEndPercent ?: 0, result.readerPercent)
     BlockReason.PAST_CEILING -> stringResource(R.string.catch_up_blocked_ceiling)
     BlockReason.CHAPTER_NOT_FOUND -> stringResource(R.string.catch_up_blocked_not_found)
     BlockReason.LOW_CONFIDENCE -> stringResource(R.string.catch_up_blocked_unsure)

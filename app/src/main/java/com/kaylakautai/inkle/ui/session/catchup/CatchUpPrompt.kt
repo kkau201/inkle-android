@@ -4,9 +4,10 @@ package com.kaylakautai.inkle.ui.session.catchup
 internal enum class RecapScope { THIS_CHAPTER, UP_TO_CHAPTER }
 
 /**
- * Everything that is sent to the AI for a summary: the book's title, authors and description,
- * the chapter the reader typed, the scope, and how far the reader is. Nothing else goes in, in
- * particular nothing the reader wrote elsewhere in the app.
+ * Everything that is sent to the AI for a summary: the book's title, authors and description, the
+ * chapter the reader typed, and the scope. Nothing else goes in, in particular nothing the reader
+ * wrote elsewhere in the app, and **not how far the reader is**: told that, the model repeats it
+ * back as where the chapter ends, which defeats the check that compares the two.
  */
 internal data class CatchUpRequest(
     val title: String,
@@ -14,8 +15,7 @@ internal data class CatchUpRequest(
     /** The publisher's description, which carries no spoilers. Null if there is none. */
     val blurb: String?,
     val chapter: ChapterQuery,
-    val scope: RecapScope,
-    val readerPercent: Int
+    val scope: RecapScope
 )
 
 internal const val MAX_BLURB_LENGTH = 1200
@@ -32,7 +32,8 @@ internal fun catchUpSystemInstruction(): String =
         "anything that happens later. If you are not sure which chapter is meant, or what happens " +
         "in it, say so. Report which chapter you understood, where in the whole book it ends as " +
         "a percentage, your confidence (high or low), and how far into the book the latest event " +
-        "you mentioned occurs, as a percentage."
+        "you mentioned occurs, as a percentage. Work the percentages out from what you know of the " +
+        "book's own length and structure, and use null if you do not know."
 
 /** The request text for [request]. */
 internal fun catchUpPrompt(request: CatchUpRequest): String = buildString {
@@ -53,8 +54,7 @@ internal fun catchUpPrompt(request: CatchUpRequest): String = buildString {
             RecapScope.UP_TO_CHAPTER -> "Summarise everything up to and including that chapter."
         }
     )
-    append("The reader is about ${request.readerPercent}% of the way through the book.")
-}
+}.trimEnd()
 
 /** A publisher description as plain text: tags removed, line breaks and runs of spaces collapsed. */
 internal fun stripHtml(html: String): String =

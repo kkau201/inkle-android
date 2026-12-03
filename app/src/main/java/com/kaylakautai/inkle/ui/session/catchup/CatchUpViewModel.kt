@@ -148,8 +148,7 @@ internal class CatchUpViewModel @Inject constructor(
             authors = book.authors,
             blurb = fetchBlurb(book.bookId),
             chapter = chapter,
-            scope = scope,
-            readerPercent = book.percent
+            scope = scope
         )
         return try {
             // Kept even if the checks hold it back, so asking again doesn't spend another request.
