@@ -281,6 +281,7 @@
     <string name="catch_up_unavailable">Chapter summaries aren’t available yet. Here’s the publisher’s description instead.</string>
     <string name="catch_up_failed">We couldn’t get a summary right now. Check your connection and try again.</string>
     <string name="catch_up_back">Back</string>
+    <string name="catch_up_debug_reset">Reset AI usage (debug only)</string>
     <string name="catch_up_limit_reached">You’ve used today’s chapter summaries. Try again tomorrow, or ask again for a chapter you’ve already summarised.</string>
     <string name="catch_up_agreement_title">Before you summarise</string>
     <string name="catch_up_agreement_message">Summaries use AI. The book’s title, author and the chapter you type are sent to an AI service. A summary may contain spoilers: it is written from the AI’s general knowledge of the book, and it can get a chapter wrong.</string>
@@ -316,7 +317,6 @@
     <string name="cont_desc_increase_goal">More books</string>
 
     <string name="session_title">Sessions</string>
-    <string name="session_author">by %1$s</string>
     <string name="session_progress">%1$.2f%%</string>
     <string name="session_progress_of">%1$d of %2$d pages</string>
     <string name="session_log">Log a session</string>
@@ -355,7 +355,11 @@
     <string name="session_note">Note</string>
     <string name="session_note_hint">Optional</string>
     <string name="session_empty_title">Nothing logged yet</string>
-    <string name="session_empty_body">A session is one sitting with a book.</string>
+    <plurals name="session_journal_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <string name="session_journal_open">Open the journal</string>
     <string name="session_no_books_title">Dive into your next read</string>
     <string name="session_no_books">Mark a book as reading, then log a session.</string>
     <string name="session_saved">Session saved</string>

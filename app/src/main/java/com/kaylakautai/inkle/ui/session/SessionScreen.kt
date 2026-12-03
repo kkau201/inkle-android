@@ -38,7 +38,6 @@ fun SessionScreen(
         SessionContent(
             state = uiState,
             onBookSelected = viewModel::onBookSelected,
-            onBookClick = viewModel::onBookClick,
             onLogByChanged = viewModel::onLogByChanged,
             onPagesChanged = viewModel::onPagesChanged,
             onNoteChanged = viewModel::onNoteChanged,
@@ -72,6 +71,7 @@ fun SessionScreen(
             onSummarise = catchUpViewModel::onSummarise,
             onChangeChapter = catchUpViewModel::onChangeChapter,
             onShowPremise = catchUpViewModel::onShowPremise,
+            onResetUsage = catchUpViewModel::onResetUsage,
             onDismiss = catchUpViewModel::onDismiss
         )
     }

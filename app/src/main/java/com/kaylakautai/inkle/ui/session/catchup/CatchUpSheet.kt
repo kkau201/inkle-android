@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kaylakautai.inkle.BuildConfig
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.components.InkleOutlinedButton
@@ -61,6 +62,7 @@ internal fun CatchUpSheet(
     onSummarise: () -> Unit,
     onChangeChapter: () -> Unit,
     onShowPremise: () -> Unit,
+    onResetUsage: () -> Unit,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -92,6 +94,10 @@ internal fun CatchUpSheet(
                 is CatchUpResult.Premise -> Premise(result, state.summariesAvailable, onChangeChapter, onDismiss)
                 CatchUpResult.Failed -> Failed(onSummarise, onShowPremise)
                 CatchUpResult.LimitReached -> LimitReached(onShowPremise, onDismiss)
+            }
+            // A developer tool, for testing past the daily limit: absent from release builds.
+            if (BuildConfig.DEBUG && (state.result == CatchUpResult.Asking || state.result == CatchUpResult.LimitReached)) {
+                TextLink(text = stringResource(R.string.catch_up_debug_reset), onClick = onResetUsage)
             }
         }
     }

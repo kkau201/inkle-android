@@ -416,6 +416,63 @@ class CatchUpViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun limit_aFailedRequest_doesNotUseTheAllowance() = runTest {
+        generator.failure = IllegalStateException("The model is busy")
+        open()
+
+        summarise("12")
+
+        assertEquals(CatchUpResult.Failed, state.result)
+        assertEquals(0, quota.taken)
+    }
+
+    @Test
+    fun limit_manyFailuresInARow_neverRunTheAllowanceOut() = runTest {
+        quota.allowed = 2
+        generator.failure = IllegalStateException("The model is busy")
+        open()
+
+        repeat(5) {
+            viewModel.onInputChanged("12")
+            viewModel.onSummarise()
+            runCurrent()
+            assertEquals(CatchUpResult.Failed, state.result)
+            viewModel.onChangeChapter()
+        }
+
+        assertEquals(5, generator.requests.size)
+        assertEquals(2, quota.allowed)
+        assertEquals(0, quota.taken)
+    }
+
+    @Test
+    fun limit_afterAFailure_theLastRequestOfTheDayStillWorks() = runTest {
+        quota.allowed = 1
+        generator.failure = IllegalStateException("offline")
+        open()
+        summarise("12")
+        assertEquals(CatchUpResult.Failed, state.result)
+
+        generator.failure = null
+        viewModel.onSummarise()
+        runCurrent()
+
+        assertTrue(state.result is CatchUpResult.Ready)
+        assertEquals(1, quota.taken)
+    }
+
+    @Test
+    fun limit_aReplyTheChecksHoldBack_stillCounts() = runTest {
+        generator.reply = FakeRecapGenerator.cleanReply().copy(chapterEndPercent = 66, latestEventPercent = 66)
+        open()
+
+        summarise("20")
+
+        assertTrue(state.result is CatchUpResult.Blocked)
+        assertEquals(1, quota.taken)
+    }
+
+    @Test
     fun cache_aDifferentChapterOrScope_isAnotherRequest() = runTest {
         open()
         summarise("12")
@@ -472,6 +529,36 @@ class CatchUpViewModelTest : BaseViewModelTest() {
         summarise("12")
 
         assertEquals(0, quota.taken)
+    }
+
+    @Test
+    fun debugReset_givesBackTheAllowanceAndForgetsKeptReplies() = runTest {
+        quota.allowed = 0
+        cache.put(key, FakeRecapGenerator.cleanReply())
+        open()
+        summarise("13")
+        assertEquals(CatchUpResult.LimitReached, state.result)
+
+        viewModel.onResetUsage()
+
+        assertEquals(CatchUpResult.Asking, state.result)
+        assertTrue(cache.entries.isEmpty())
+        // A chapter that was cached is fetched fresh now, and the allowance works again.
+        summarise("12")
+        assertEquals(1, generator.requests.size)
+        assertTrue(state.result is CatchUpResult.Ready)
+        assertEquals(1, quota.taken)
+    }
+
+    @Test
+    fun debugReset_whileAsking_keepsTheForm() = runTest {
+        open()
+        viewModel.onInputChanged("12")
+
+        viewModel.onResetUsage()
+
+        assertEquals(CatchUpResult.Asking, state.result)
+        assertEquals("12", state.input)
     }
 
     // endregion

@@ -35,18 +35,26 @@ import com.kaylakautai.inkle.ui.theme.InkBase
 val PulledWidth = 132.dp
 val PulledHeight = 206.dp
 
+/**
+ * A book pulled off the shelf, showing its cover. The Library shelf uses the default size; a
+ * screen that gives it more room (the Session carousel) passes a bigger [width] and [height].
+ */
 @Composable
 fun PulledBook(
     book: MBook,
     cloth: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    width: Dp = PulledWidth,
+    height: Dp = PulledHeight,
+    /** What a screen reader says a tap does, when "click" alone isn't enough. */
+    onClickLabel: String? = null
 ) {
     val ink = cloth.onCloth()
     Column(
         modifier = modifier
-            .width(PulledWidth)
-            .height(PulledHeight)
+            .width(width)
+            .height(height)
             .shadow(
                 elevation = 10.dp,
                 shape = RoundedCornerShape(6.dp),
@@ -55,7 +63,7 @@ fun PulledBook(
             )
             .clip(RoundedCornerShape(6.dp))
             .background(cloth)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = onClickLabel, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {

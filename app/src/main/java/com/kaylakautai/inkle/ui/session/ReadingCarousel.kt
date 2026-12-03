@@ -15,31 +15,39 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.PulledBook
-import com.kaylakautai.inkle.ui.components.PulledHeight
-import com.kaylakautai.inkle.ui.components.PulledWidth
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
 import kotlinx.coroutines.launch
 
 /**
+ * The books in the carousel are bigger than on the Library shelf: the book is the main thing on
+ * this screen, and its cover is where its title and author are shown.
+ */
+private val CarouselBookWidth = 188.dp
+private val CarouselBookHeight = 292.dp
+
+/**
  * The books being read, one centred at a time. Swiping, or tapping a book at the side, selects
- * it; tapping the centred book opens it ([onBookClick], with its Google Books id). A selection
- * made elsewhere scrolls it into view.
+ * it; tapping the centred book calls [onSelectedBookClick] (the Session screen opens its journal).
+ * A selection made elsewhere scrolls it into view.
  */
 @Composable
 internal fun ReadingCarousel(
     books: List<MBook>,
     selectedBookId: String?,
     onBookSelected: (String) -> Unit,
-    onBookClick: (String) -> Unit
+    onSelectedBookClick: () -> Unit
 ) {
     val start = books.indexOfFirst { it.shelfId() == selectedBookId }.coerceAtLeast(0)
     val pagerState = rememberPagerState(initialPage = start, pageCount = { books.size })
     val scope = rememberCoroutineScope()
     val swatches = shelfSwatches(books.map { it.shelfKey() })
+    val openJournalLabel = stringResource(R.string.session_journal_open)
     LaunchedEffect(pagerState, books) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
             books.getOrNull(page)?.shelfId()?.let(onBookSelected)
@@ -52,15 +60,15 @@ internal fun ReadingCarousel(
         }
     }
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val side = ((maxWidth - PulledWidth) / 2).coerceAtLeast(0.dp)
+        val side = ((maxWidth - CarouselBookWidth) / 2).coerceAtLeast(0.dp)
         HorizontalPager(
             state = pagerState,
-            pageSize = PageSize.Fixed(PulledWidth),
+            pageSize = PageSize.Fixed(CarouselBookWidth),
             contentPadding = PaddingValues(horizontal = side),
             pageSpacing = 16.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(PulledHeight + 16.dp)
+                .height(CarouselBookHeight + 16.dp)
         ) { page ->
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -70,9 +78,12 @@ internal fun ReadingCarousel(
                 PulledBook(
                     book = book,
                     cloth = swatches[page].cloth,
+                    width = CarouselBookWidth,
+                    height = CarouselBookHeight,
+                    onClickLabel = if (page == pagerState.currentPage) openJournalLabel else null,
                     onClick = {
                         if (page == pagerState.currentPage) {
-                            book.googleBookId?.let(onBookClick)
+                            onSelectedBookClick()
                         } else {
                             scope.launch { pagerState.animateScrollToPage(page) }
                         }

@@ -2,6 +2,7 @@ package com.kaylakautai.inkle.ui.session.catchup
 
 import android.util.Log
 import androidx.lifecycle.viewModelScope
+import com.kaylakautai.inkle.BuildConfig
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.ViewModelServices
@@ -157,6 +158,9 @@ internal class CatchUpViewModel @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't get a chapter summary", e)
+            // No summary came back, so it doesn't count against today's allowance. (A reply the
+            // checks hold back does: that was a real answer, and it is kept.)
+            quota.giveBack()
             setResult(CatchUpResult.Failed)
             null
         }
@@ -174,6 +178,17 @@ internal class CatchUpViewModel @Inject constructor(
         job?.cancel()
         setResult(CatchUpResult.Loading)
         job = viewModelScope.launch { setResult(CatchUpResult.Premise(fetchBlurb(book.bookId))) }
+    }
+
+    /**
+     * Debug builds only: forgets the kept summaries and gives back today's allowance, to test the
+     * feature past the daily limit. Does nothing in a release build.
+     */
+    fun onResetUsage() {
+        if (!BuildConfig.DEBUG) return
+        quota.reset()
+        cache.clear()
+        if (uiState.value.result == CatchUpResult.LimitReached) setResult(CatchUpResult.Asking)
     }
 
     /** The sheet was closed. */

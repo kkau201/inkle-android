@@ -17,6 +17,9 @@ internal interface RecapCache {
     fun get(key: String): ChapterReply?
 
     fun put(key: String, reply: ChapterReply)
+
+    /** Forgets every kept reply. Only the debug reset uses this. */
+    fun clear()
 }
 
 /**
@@ -64,6 +67,10 @@ internal class PrefsRecapCache(private val prefs: SharedPreferences) : RecapCach
         }
     }
 
+    override fun clear() {
+        prefs.edit { clear() }
+    }
+
     private fun entryKey(key: String) = "reply:$key"
 
     private companion object {
@@ -80,6 +87,16 @@ internal class PrefsRecapCache(private val prefs: SharedPreferences) : RecapCach
 internal interface RecapQuota {
     /** Takes one request from today's allowance and returns true, or false if none is left. */
     fun tryTake(): Boolean
+
+    /**
+     * Gives back a request taken by [tryTake] that got no reply (the AI couldn't be reached, or
+     * failed), so a failure doesn't use up the day's allowance. Does nothing if none was taken
+     * today.
+     */
+    fun giveBack()
+
+    /** Gives back the whole day's allowance. Only the debug reset uses this. */
+    fun reset()
 }
 
 /** A few a day, per device. */
@@ -103,6 +120,18 @@ internal class PrefsRecapQuota(
             putInt(KEY_USED, used + 1)
         }
         return true
+    }
+
+    override fun giveBack() {
+        val today = LocalDate.now(clock).toString()
+        // A new day starts from nothing used, so there is nothing left to give back from before.
+        if (prefs.getString(KEY_DAY, null) != today) return
+        val used = prefs.getInt(KEY_USED, 0)
+        if (used > 0) prefs.edit { putInt(KEY_USED, used - 1) }
+    }
+
+    override fun reset() {
+        prefs.edit { clear() }
     }
 
     private companion object {

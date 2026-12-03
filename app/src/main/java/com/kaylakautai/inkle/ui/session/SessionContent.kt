@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -19,13 +24,13 @@ import com.kaylakautai.inkle.ui.theme.AppTheme
 
 /**
  * The Session screen: the books being read in a carousel, the selected one's progress and
- * journal, and the log and finish forms. Each part lives in its own file in this package.
+ * actions centred below the title, and the log and finish forms. Tapping the centred book opens
+ * its journal in a sheet. Each part lives in its own file in this package.
  */
 @Composable
 fun SessionContent(
     state: SessionUiState,
     onBookSelected: (String) -> Unit,
-    onBookClick: (String) -> Unit,
     onLogByChanged: (SessionLogBy) -> Unit,
     onPagesChanged: (String) -> Unit,
     onNoteChanged: (String) -> Unit,
@@ -49,18 +54,24 @@ fun SessionContent(
 ) {
     val selected =
         state.books.find { it.shelfId() == state.selectedBookId } ?: state.books.firstOrNull()
+    var journalOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
+        LibraryPageTitle(
+            text = stringResource(R.string.session_title),
+            modifier = Modifier
+                .padding(top = 24.dp)
+                .padding(horizontal = AppTheme.spacing.mdSpacing)
+        )
+        // Fills what is left under the title, with the book and its info centred in it. It still
+        // scrolls if a large text size makes the content taller than the space.
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 24.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically)
         ) {
-            LibraryPageTitle(
-                text = stringResource(R.string.session_title),
-                modifier = Modifier.padding(horizontal = AppTheme.spacing.mdSpacing)
-            )
             if (!state.booksLoaded) {
                 // Still loading: show nothing rather than flashing the empty state.
                 if (state.loadFailed) {
@@ -74,14 +85,13 @@ fun SessionContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppTheme.spacing.mdSpacing)
-                        .padding(top = 24.dp)
                 )
             } else {
                 ReadingCarousel(
                     books = state.books,
                     selectedBookId = state.selectedBookId,
                     onBookSelected = onBookSelected,
-                    onBookClick = onBookClick
+                    onSelectedBookClick = { journalOpen = true }
                 )
                 selected?.let { book ->
                     SelectedBook(
@@ -90,11 +100,17 @@ fun SessionContent(
                         onStartLog = onStartLog,
                         onMarkFinished = onMarkFinished,
                         onCatchUp = onCatchUpClick,
-                        onRemove = onRemove,
                         modifier = Modifier.padding(horizontal = AppTheme.spacing.mdSpacing)
                     )
                 }
             }
+        }
+        if (journalOpen && selected != null) {
+            JournalSheet(
+                sessions = state.sessions.filter { it.googleBookId == selected.shelfId() },
+                onRemove = onRemove,
+                onDismiss = { journalOpen = false }
+            )
         }
         if (state.logging && selected != null) {
             SessionLogDialog(

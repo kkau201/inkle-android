@@ -71,6 +71,20 @@ class RecapCacheTest {
     }
 
     @Test
+    fun cache_clear_forgetsEverything() {
+        cache.put("a", reply("One."))
+        cache.put("b", reply("Two."))
+
+        cache.clear()
+
+        assertNull(cache.get("a"))
+        assertNull(cache.get("b"))
+        // And it works again afterwards.
+        cache.put("c", reply("Three."))
+        assertEquals(reply("Three."), cache.get("c"))
+    }
+
+    @Test
     fun cache_anEntryThatCannotBeRead_isTreatedAsNone() {
         prefs.edit().putString("reply:a", "not json").apply()
 
@@ -121,6 +135,55 @@ class RecapCacheTest {
         clock.set(2026, Month.JUNE, 16)
 
         assertTrue(quota.tryTake())
+    }
+
+    @Test
+    fun limit_giveBack_returnsOneRequest() {
+        repeat(DAILY_RECAP_LIMIT) { quota.tryTake() }
+        assertFalse(quota.tryTake())
+
+        quota.giveBack()
+
+        assertTrue(quota.tryTake())
+        assertFalse(quota.tryTake())
+    }
+
+    @Test
+    fun limit_giveBack_withNothingTakenDoesNotGoBelowNone() {
+        quota.giveBack()
+        quota.giveBack()
+
+        repeat(DAILY_RECAP_LIMIT) { assertTrue("request ${it + 1}", quota.tryTake()) }
+        assertFalse(quota.tryTake())
+    }
+
+    @Test
+    fun limit_giveBack_afterTheDayChanged_leavesTheNewDayAlone() {
+        quota.tryTake()
+        clock.set(2026, Month.JUNE, 16)
+        repeat(DAILY_RECAP_LIMIT) { quota.tryTake() }
+        assertFalse(quota.tryTake())
+
+        // A request taken yesterday, given back today, must not hand out an extra one today.
+        val yesterdayQuota = PrefsRecapQuota(FakeSharedPreferences(), FakeClock().apply { set(2026, Month.JUNE, 15) })
+        yesterdayQuota.tryTake()
+        clock.set(2026, Month.JUNE, 17)
+        val today = PrefsRecapQuota(FakeSharedPreferences(), clock)
+        today.giveBack()
+
+        repeat(DAILY_RECAP_LIMIT) { assertTrue(today.tryTake()) }
+        assertFalse(today.tryTake())
+    }
+
+    @Test
+    fun limit_reset_givesBackTheWholeDay() {
+        repeat(DAILY_RECAP_LIMIT) { quota.tryTake() }
+        assertFalse(quota.tryTake())
+
+        quota.reset()
+
+        repeat(DAILY_RECAP_LIMIT) { assertTrue("request ${it + 1}", quota.tryTake()) }
+        assertFalse(quota.tryTake())
     }
 
     @Test

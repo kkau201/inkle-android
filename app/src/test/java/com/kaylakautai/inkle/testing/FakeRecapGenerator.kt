@@ -55,6 +55,10 @@ internal class FakeRecapCache : RecapCache {
     override fun put(key: String, reply: ChapterReply) {
         entries[key] = reply
     }
+
+    override fun clear() {
+        entries.clear()
+    }
 }
 
 /** A [RecapQuota] that allows [allowed] more requests. */
@@ -67,5 +71,17 @@ internal class FakeRecapQuota(var allowed: Int = Int.MAX_VALUE) : RecapQuota {
         allowed--
         taken++
         return true
+    }
+
+    override fun giveBack() {
+        if (taken == 0) return
+        // Unlimited stays unlimited (adding one would overflow).
+        if (allowed != Int.MAX_VALUE) allowed++
+        taken--
+    }
+
+    override fun reset() {
+        allowed = Int.MAX_VALUE
+        taken = 0
     }
 }

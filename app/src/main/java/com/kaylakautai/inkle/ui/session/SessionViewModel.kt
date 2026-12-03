@@ -13,7 +13,6 @@ import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
-import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.model.BookStatus
@@ -132,9 +131,6 @@ class SessionViewModel @Inject constructor(
             it.copy(selectedBookId = bookId, bookError = false, pagesError = null).withUsableLogBy()
         }
     }
-
-    /** Opens the book's details, as tapping a book does on Home. [bookId] is its Google Books id. */
-    fun onBookClick(bookId: String) = navigate(NavigateTo(Details(bookId)))
 
     fun onLogByChanged(logBy: SessionLogBy) {
         uiState.update {

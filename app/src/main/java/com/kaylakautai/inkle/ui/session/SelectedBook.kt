@@ -1,38 +1,48 @@
 package com.kaylakautai.inkle.ui.session
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
-import com.kaylakautai.inkle.ui.components.InkleButton
-import com.kaylakautai.inkle.ui.details.update.parseFinishedOn
+import com.kaylakautai.inkle.ui.components.InkleIconButton
 import com.kaylakautai.inkle.ui.session.catchup.catchUpEligible
-import com.kaylakautai.inkle.ui.details.update.readableLabel
 import com.kaylakautai.inkle.ui.theme.Cover
 import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 
-/** The carousel's selected book: its progress, the log and finish actions, and its journal. */
+/**
+ * The carousel's selected book: its progress, a row of actions, and a line that opens its journal
+ * in a sheet. Its title and author are not repeated here: they're on its cover above.
+ */
 @Composable
 internal fun SelectedBook(
     book: MBook,
@@ -40,71 +50,54 @@ internal fun SelectedBook(
     onStartLog: () -> Unit,
     onMarkFinished: () -> Unit,
     onCatchUp: (MBook, Int) -> Unit,
-    onRemove: (MSession) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val place = book.readingPlace(sessions)
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        BookHeading(book)
         PagesRead(place = place, total = book.pageCount?.takeIf { it > 0 })
-        Spacer(modifier = Modifier.height(12.dp))
-        InkleButton(
-            text = stringResource(R.string.session_log),
-            onClick = onStartLog
+        BookActions(
+            // Always there for a book that can have a chapter summarised, however long since the last session.
+            onCatchUp = if (catchUpEligible(book, place)) ({ onCatchUp(book, place) }) else null,
+            onStartLog = onStartLog,
+            onMarkFinished = onMarkFinished
         )
-        // Always there for a book that can have a chapter summarised, however long since the last session.
-        if (catchUpEligible(book, place)) {
-            Text(
-                text = stringResource(R.string.catch_up_link),
-                color = Muted,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) { onCatchUp(book, place) }
-                    // A comfortable tap target around the short label.
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-        }
-        Text(
-            text = stringResource(R.string.session_finish_confirm),
-            color = Muted,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onMarkFinished)
-                // A comfortable tap target around the short label.
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 12.dp)
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        SessionJournal(sessions = sessions, onRemove = onRemove)
     }
 }
 
+/** A row of round icon buttons: log a session (the main one, in the middle), and the quieter others. */
 @Composable
-private fun BookHeading(book: MBook) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+private fun BookActions(
+    onCatchUp: (() -> Unit)?,
+    onStartLog: () -> Unit,
+    onMarkFinished: () -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = book.title.orEmpty(),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center
-        )
-        book.authors?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() }?.let { authors ->
-            Text(
-                text = stringResource(R.string.session_author, authors.joinToString()),
-                color = Muted,
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center
+        onCatchUp?.let {
+            InkleIconButton(
+                icon = Icons.Rounded.AutoAwesome,
+                label = stringResource(R.string.catch_up_link),
+                onClick = it
             )
         }
+        InkleIconButton(
+            icon = Icons.Rounded.EditNote,
+            label = stringResource(R.string.session_log),
+            onClick = onStartLog,
+            filled = true,
+            size = 68.dp
+        )
+        InkleIconButton(
+            icon = Icons.Rounded.Check,
+            label = stringResource(R.string.session_finish_confirm),
+            onClick = onMarkFinished
+        )
     }
 }
 
@@ -158,96 +151,6 @@ private fun BookProgress(logged: Int, total: Int) {
             text = stringResource(R.string.session_progress_of, logged, total),
             color = Muted,
             style = MaterialTheme.typography.bodyLarge
-        )
-    }
-}
-
-/** Every session logged for the book, newest first, or a hint when there are none. */
-@Composable
-private fun SessionJournal(sessions: List<MSession>, onRemove: (MSession) -> Unit) {
-    if (sessions.isEmpty()) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.session_empty_title),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
-                text = stringResource(R.string.session_empty_body),
-                color = Muted,
-                style = MaterialTheme.typography.bodyLarge
-            )
-        }
-    } else {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.session_journal),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.fillMaxWidth()
-            )
-            sessionsByDay(sessions).forEach { day ->
-                // The date is shown once; the day's sessions sit under it.
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val date = day.readOn?.let { parseFinishedOn(it)?.readableLabel() } ?: day.readOn
-                    if (!date.isNullOrBlank()) {
-                        Text(
-                            text = date,
-                            color = Muted,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                    day.sessions.forEach { session ->
-                        SessionCard(session = session, onRemove = { onRemove(session) })
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionCard(
-    session: MSession,
-    onRemove: () -> Unit
-) {
-    BorderedCard(spacing = 4.dp) {
-        Text(
-            text = session.title.orEmpty(),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge
-        )
-        session.pages?.let { pages ->
-            Text(
-                // Older sessions don't know the page they ended on.
-                text = session.endPage?.let { end ->
-                    pluralStringResource(R.plurals.session_pages_read_to, pages, pages, end)
-                } ?: pluralStringResource(R.plurals.session_pages_read, pages, pages),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.bodyLarge
-            )
-        }
-        session.note?.takeIf { it.isNotBlank() }?.let { note ->
-            Text(
-                text = note,
-                color = Muted,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        Text(
-            text = stringResource(R.string.session_remove),
-            color = Muted,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .clickable(onClick = onRemove)
         )
     }
 }
