@@ -114,7 +114,7 @@ class AddBookViewModel @AssistedInject constructor(
     }
 
     private suspend fun lookUpMatches(): List<CoverMatch> {
-        for (query in coverSearchQueries(args.title, args.authors, args.coverLines)) {
+        for (query in coverSearchQueries(args.title, args.coverLines)) {
             val result = try {
                 bookRepository.getBooksByQuery(query).first { it !is RemoteResult.Loading }
             } catch (e: CancellationException) {
@@ -125,7 +125,7 @@ class AddBookViewModel @AssistedInject constructor(
             }
             // An error (e.g. offline) won't be fixed by a looser query.
             val books = (result as? RemoteResult.Success)?.data ?: return emptyList()
-            val matches = books.mapNotNull { book ->
+            val found = books.mapNotNull { book ->
                 val id = book.googleBookId ?: return@mapNotNull null
                 val title = book.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 CoverMatch(
@@ -136,7 +136,9 @@ class AddBookViewModel @AssistedInject constructor(
                     pageCount = book.pageCount,
                     description = book.description?.takeIf { it.isNotBlank() }
                 )
-            }.take(MAX_MATCHES)
+            }
+            // Same results as searching the title in Search; the author only reorders them.
+            val matches = rankByAuthor(found, args.authors).take(MAX_MATCHES)
             if (matches.isNotEmpty()) return matches
         }
         return emptyList()

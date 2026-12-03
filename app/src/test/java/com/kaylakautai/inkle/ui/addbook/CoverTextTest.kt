@@ -126,28 +126,47 @@ class CoverTextTest {
     }
 
     @Test
-    fun searchQueries_preciseFirstThenLooser() {
+    fun searchQueries_theTitleAloneComesFirst_likeTypingItIntoSearch() {
         assertEquals(
-            listOf(
-                "intitle:\"Dune\" inauthor:\"Frank Herbert\"",
-                "Dune Frank Herbert",
-                "Dune Frank Herbert Messiah"
-            ),
-            coverSearchQueries("Dune", "Frank Herbert, Brian Herbert", listOf("Dune", "Frank Herbert", "Messiah"))
+            listOf("Dune", "Dune Frank Herbert Messiah"),
+            coverSearchQueries("Dune", listOf("Dune", "Frank Herbert", "Messiah"))
         )
     }
 
     @Test
-    fun searchQueries_withoutAnAuthor_skipsTheAuthorQuery() {
-        assertEquals(listOf("Emma"), coverSearchQueries("Emma", "", listOf("Emma")))
+    fun searchQueries_whenEverythingIsJustTheTitle_isNotRepeated() {
+        assertEquals(listOf("Emma"), coverSearchQueries("Emma", listOf("Emma")))
     }
 
     @Test
-    fun searchQueries_quotesAreRemovedSoTheyCantBreakTheQuery() {
-        assertEquals(
-            "intitle:\"The Book\" inauthor:\"A B\"",
-            coverSearchQueries("The \"Book\"", "A B", emptyList()).first().replace("  ", " ")
+    fun searchQueries_quotesAndExtraSpacesAreRemoved() {
+        assertEquals("The Book", coverSearchQueries("The \"Book\"", emptyList()).first())
+    }
+
+    private fun match(id: String, authors: String) = CoverMatch(id, "Dune", authors)
+
+    @Test
+    fun rankByAuthor_putsTheGuessedAuthorFirstKeepingOrderWithinGroups() {
+        val ranked = rankByAuthor(
+            listOf(match("a", "Someone Else"), match("b", "Frank Herbert"), match("c", "Other"), match("d", "Brian Herbert, Kevin J. Anderson")),
+            "Frank Herbert"
         )
+
+        assertEquals(listOf("b", "d", "a", "c"), ranked.map { it.bookId })
+    }
+
+    @Test
+    fun rankByAuthor_neverHidesABook() {
+        val matches = listOf(match("a", "Someone Else"), match("b", "Other"))
+
+        assertEquals(matches, rankByAuthor(matches, "Frank Herbert"))
+    }
+
+    @Test
+    fun rankByAuthor_withNoGuess_leavesTheOrder() {
+        val matches = listOf(match("a", "X Y"), match("b", "Frank Herbert"))
+
+        assertEquals(matches, rankByAuthor(matches, ""))
     }
 
     @Test

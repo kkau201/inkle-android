@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -102,27 +104,19 @@ fun AddBookContent(
                 .padding(top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
-            Text(
-                text = stringResource(R.string.add_book_intro),
-                color = Muted,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            if (state.checkBeforeSaving) {
+            if (!state.checkBeforeSaving) {
                 Text(
-                    text = stringResource(R.string.add_book_check_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    text = stringResource(R.string.add_book_intro),
+                    color = Muted,
+                    style = MaterialTheme.typography.bodyMedium
                 )
-            }
-            if (state.findingMatches || state.matches.isNotEmpty()) {
+            } else if (state.findingMatches || state.matches.isNotEmpty()) {
+                // Two clear parts after a cover scan: books Google found, then the form.
                 CoverMatches(state = state, onMatchClick = onMatchClick)
-            }
-            if (state.coverLines.isNotEmpty()) {
-                CoverLines(
-                    lines = state.coverLines,
-                    onUseAsTitle = onUseLineAsTitle,
-                    onUseAsAuthor = onUseLineAsAuthor
-                )
+                HorizontalDivider(color = Cover)
+                ScannedFormHeading(title = stringResource(R.string.add_book_scanned_heading))
+            } else {
+                ScannedFormHeading(title = stringResource(R.string.add_book_scanned_heading_none))
             }
             InkleTextField(
                 value = state.title,
@@ -150,6 +144,13 @@ fun AddBookContent(
                 onAdd = onAddAuthor,
                 onRemove = onRemoveAuthor
             )
+            if (state.coverLines.isNotEmpty()) {
+                CoverLines(
+                    lines = state.coverLines,
+                    onUseAsTitle = onUseLineAsTitle,
+                    onUseAsAuthor = onUseLineAsAuthor
+                )
+            }
             InkleTextField(
                 value = state.pages,
                 onValueChange = onPagesChanged,
@@ -193,11 +194,32 @@ fun AddBookContent(
 }
 
 /** Type a name and press Enter: it becomes a pill that can be removed, and the next one can be typed. */
+/** The heading over the form after a cover scan, with the reminder to check what was read. */
+@Composable
+private fun ScannedFormHeading(title: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            color = Ink,
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = stringResource(R.string.add_book_check_hint),
+            color = Muted,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
 /** Books Google Books found for the cover: tapping one is quicker, and has the real details. */
 @Composable
 private fun CoverMatches(state: AddBookUiState, onMatchClick: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        InkleFieldLabel(stringResource(R.string.add_book_matches_title))
+        Text(
+            text = stringResource(R.string.add_book_matches_title),
+            color = Ink,
+            style = MaterialTheme.typography.titleMedium
+        )
         if (state.findingMatches) {
             Text(
                 text = stringResource(R.string.add_book_matches_loading),
@@ -267,6 +289,8 @@ private fun MatchPreview(match: CoverMatch, onOpen: () -> Unit, onDismiss: () ->
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
+                // Keep the buttons clear of the system navigation bar, however long the text is.
+                .navigationBarsPadding()
                 .padding(bottom = 24.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

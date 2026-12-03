@@ -141,7 +141,8 @@ class AddBookViewModelTest : BaseViewModelTest() {
         every { bookRepository.getBooksByQuery(query) } returns flowOf(RemoteResult.Loading, result)
     }
 
-    private val preciseQuery = "intitle:\"Dune\" inauthor:\"Frank Herbert\""
+    /** Exactly what typing the title into Search sends. */
+    private val preciseQuery = "Dune"
 
     @Test
     fun cover_matchesFoundForThePreciseQuery_areOffered() = runTest {
@@ -189,6 +190,17 @@ class AddBookViewModelTest : BaseViewModelTest() {
         assertTrue(state.matches.isEmpty())
         assertFalse(state.findingMatches)
         verify(exactly = 1) { bookRepository.getBooksByQuery(any()) }
+    }
+
+    @Test
+    fun cover_booksByTheGuessedAuthor_comeFirstButNothingIsHidden() = runTest {
+        val other = dune.copy(googleBookId = "other", title = "Dune Guide", authors = listOf("Someone Else"))
+        givenSearch(preciseQuery, RemoteResult.Success(listOf(other, dune)))
+
+        createViewModel(coverRoute)
+        runCurrent()
+
+        assertEquals(listOf("dune-id", "other"), state.matches.map { it.bookId })
     }
 
     @Test
@@ -279,7 +291,11 @@ class AddBookViewModelTest : BaseViewModelTest() {
         val owned = TestData.readingBook
         showMatches(owned.copy(title = "Owned"), dune)
 
-        assertEquals(listOf(true, false), state.matches.map { it.onShelf })
+        // (The one by the guessed author is listed first, whichever way round Google sent them.)
+        assertEquals(
+            mapOf(owned.googleBookId to true, "dune-id" to false),
+            state.matches.associate { it.bookId to it.onShelf }
+        )
     }
 
     @Test
