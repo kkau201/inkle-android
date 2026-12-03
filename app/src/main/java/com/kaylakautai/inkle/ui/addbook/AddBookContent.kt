@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
@@ -62,6 +61,8 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.ui.components.InkleButton
+import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
+import com.kaylakautai.inkle.ui.components.InkleMenuItem
 import com.kaylakautai.inkle.ui.components.InkleOutlinedButton
 import com.kaylakautai.inkle.ui.components.InkleFieldError
 import com.kaylakautai.inkle.ui.components.InkleFieldLabel
@@ -453,16 +454,16 @@ private fun CoverLines(
                             .clickable(role = Role.Button) { menuOpen = true }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     )
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.add_book_use_as_title)) },
+                    InkleDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        InkleMenuItem(
+                            text = stringResource(R.string.add_book_use_as_title),
                             onClick = {
                                 menuOpen = false
                                 onUseAsTitle(line)
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.add_book_use_as_author)) },
+                        InkleMenuItem(
+                            text = stringResource(R.string.add_book_use_as_author),
                             onClick = {
                                 menuOpen = false
                                 onUseAsAuthor(line)

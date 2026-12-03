@@ -24,11 +24,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +53,8 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.InkleButton
+import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
+import com.kaylakautai.inkle.ui.components.InkleMenuItem
 import com.kaylakautai.inkle.ui.components.InkleTextField
 import com.kaylakautai.inkle.ui.components.ShelfSpineShape
 import com.kaylakautai.inkle.ui.components.shelfKey
@@ -122,16 +123,18 @@ private fun CoverScanButton(onTakePhotoClick: () -> Unit, onPickPhotoClick: () -
                 contentDescription = stringResource(R.string.search_scan_cover)
             )
         }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.search_cover_take)) },
+        InkleDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            InkleMenuItem(
+                text = stringResource(R.string.search_cover_take),
+                icon = Icons.Rounded.CameraAlt,
                 onClick = {
                     menuOpen = false
                     onTakePhotoClick()
                 }
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.search_cover_pick)) },
+            InkleMenuItem(
+                text = stringResource(R.string.search_cover_pick),
+                icon = Icons.Rounded.PhotoLibrary,
                 onClick = {
                     menuOpen = false
                     onPickPhotoClick()
