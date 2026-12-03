@@ -1,7 +1,10 @@
 package com.kaylakautai.inkle.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,10 +56,40 @@ fun InkleButton(
     )
 }
 
+/**
+ * The quieter partner of [InkleButton]: the same pill with an [Ink] outline and no fill, for the
+ * option next to a primary action (like "Cancel" beside "Save").
+ */
+@Composable
+fun InkleOutlinedButton(
+    modifier: Modifier = Modifier,
+    text: String,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = InkleButtonPadding,
+    onClick: () -> Unit
+) {
+    val color = if (enabled) Ink else Ink.copy(alpha = 0.4f)
+    Text(
+        text = text,
+        color = color,
+        style = MaterialTheme.typography.labelLarge,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .border(1.5.dp, color, CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(contentPadding)
+    )
+}
+
 @Preview(name = "Inkle Button Preview")
 @Composable
 fun InkleButtonPreview() {
     AppTheme {
-        InkleButton(text = "Continue", onClick = {})
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            InkleButton(text = "Continue", onClick = {})
+            InkleOutlinedButton(text = "Not now", onClick = {})
+        }
     }
 }

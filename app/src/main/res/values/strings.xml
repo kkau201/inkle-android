@@ -87,7 +87,7 @@
     </plurals>
     <string name="add_book_preview_add">Add to shelf</string>
     <string name="add_book_preview_view">View on shelf</string>
-    <string name="add_book_preview_details">Open full details</string>
+    <string name="add_book_preview_details">Full details ›</string>
     <string name="add_book_preview_dismiss">Not this one</string>
     <string name="add_book_matches_none">None of these? Fill in the details below.</string>
     <string name="add_book_cover_lines_title">Text on the cover. Tap one to use it.</string>

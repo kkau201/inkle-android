@@ -46,7 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,6 +62,7 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.ui.components.InkleButton
+import com.kaylakautai.inkle.ui.components.InkleOutlinedButton
 import com.kaylakautai.inkle.ui.components.InkleFieldError
 import com.kaylakautai.inkle.ui.components.InkleFieldLabel
 import com.kaylakautai.inkle.ui.components.InkleTextField
@@ -314,53 +315,44 @@ private fun MatchPreview(
             // the description is, and the buttons below are always in view.
             MatchPreviewDetails(
                 match = match,
+                // For starting it as Reading or Finished, which need a page or a date.
+                onOpenDetails = onOpen.takeUnless { match.onShelf || saving },
                 modifier = Modifier
                     .heightIn(max = 300.dp)
                     .verticalScroll(rememberScrollState())
             )
-            if (match.onShelf) {
-                InkleButton(
-                    text = stringResource(R.string.add_book_preview_view),
-                    onClick = onOpen,
-                    modifier = Modifier.fillMaxWidth()
+            // A clear either/or at the bottom: not this one, or add it.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                InkleOutlinedButton(
+                    text = stringResource(R.string.add_book_preview_dismiss),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
                 )
-            } else {
-                InkleButton(
-                    text = stringResource(R.string.add_book_preview_add),
-                    enabled = !saving,
-                    onClick = onAdd,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                // For starting it as Reading or Finished, which need a page or a date.
-                Text(
-                    text = stringResource(R.string.add_book_preview_details),
-                    color = Ink,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(enabled = !saving, role = Role.Button, onClick = onOpen)
-                        .padding(vertical = 12.dp)
-                )
+                if (match.onShelf) {
+                    InkleButton(
+                        text = stringResource(R.string.add_book_preview_view),
+                        onClick = onOpen,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    InkleButton(
+                        text = stringResource(R.string.add_book_preview_add),
+                        enabled = !saving,
+                        onClick = onAdd,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
-            Text(
-                text = stringResource(R.string.add_book_preview_dismiss),
-                color = Ink,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = onDismiss)
-                    .padding(vertical = 12.dp)
-            )
         }
     }
 }
 
 @Composable
-private fun MatchPreviewDetails(match: CoverMatch, modifier: Modifier = Modifier) {
+private fun MatchPreviewDetails(
+    match: CoverMatch,
+    onOpenDetails: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(
@@ -405,6 +397,18 @@ private fun MatchPreviewDetails(match: CoverMatch, modifier: Modifier = Modifier
                         color = Ink,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
+                    )
+                }
+                onOpenDetails?.let { open ->
+                    Text(
+                        text = stringResource(R.string.add_book_preview_details),
+                        color = Ink,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier
+                            .clickable(role = Role.Button, onClick = open)
+                            .padding(top = 8.dp, bottom = 4.dp)
                     )
                 }
             }
