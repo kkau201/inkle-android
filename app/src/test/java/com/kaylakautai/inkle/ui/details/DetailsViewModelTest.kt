@@ -7,6 +7,7 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.nav.Details
+import com.kaylakautai.inkle.nav.NavigateBack
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.repo.BookRepository
@@ -494,6 +495,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
     @Test
     fun remove_offline_removesLocallyAndSaysItWillSync() = runTest {
+        collectNavigation()
         open(TestData.readingBook.googleBookId!!)
         firestore.online = false
 
@@ -502,6 +504,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
         assertEquals(str(R.string.removed_offline_toast), appUi.toastFlow.value)
         assertFalse(state.isSaved)
+        assertEquals(NavigateBack, navigationEvents.last())
     }
 
     @Test
@@ -554,7 +557,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
     // region Removing from the shelf
 
     @Test
-    fun remove_confirmed_deletesAndConfirms() = runTest {
+    fun remove_confirmed_deletesConfirmsAndGoesBack() = runTest {
+        collectNavigation()
         open(TestData.readingBook.googleBookId!!)
 
         viewModel.toggleSavedBook()
@@ -565,6 +569,21 @@ class DetailsViewModelTest : BaseViewModelTest() {
         assertEquals(str(R.string.book_removed_toast), appUi.toastFlow.value)
         assertFalse(state.isSaved)
         assertNull(state.savedBook)
+        assertEquals(NavigateBack, navigationEvents.last())
+    }
+
+    @Test
+    fun remove_manualBook_goesBackWithoutAnErrorDialog() = runTest {
+        collectNavigation()
+        firestore.books += manualBook
+        open(manualBook.googleBookId!!)
+
+        viewModel.toggleSavedBook()
+        dialog().onPrimaryClick!!()
+
+        assertEquals(NavigateBack, navigationEvents.last())
+        // The book is gone, and nothing is left to show an "unknown book" error about.
+        assertNull(appUi.dialogFlow.value)
     }
 
     @Test
@@ -581,6 +600,7 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
     @Test
     fun remove_fails_saysSoAndKeepsBook() = runTest {
+        collectNavigation()
         firestore.bookDeleteErrors[TestData.readingBook.id!!] = FakeFirestore.unavailable()
         open(TestData.readingBook.googleBookId!!)
 
@@ -590,10 +610,13 @@ class DetailsViewModelTest : BaseViewModelTest() {
         assertEquals(str(R.string.book_remove_error), appUi.toastFlow.value)
         assertTrue(state.isSaved)
         assertEquals(TestData.readingBook, state.savedBook)
+        // Still here: nothing was removed, so there's nowhere to go back from.
+        assertTrue(navigationEvents.filterIsInstance<NavigateBack>().isEmpty())
     }
 
     @Test
     fun remove_oneDuplicateCopyFails_saysSoAndShowsTheCopyLeft() = runTest {
+        collectNavigation()
         val duplicate = TestData.readingBook.copy(id = "reading-duplicate")
         firestore.books += duplicate
         firestore.bookDeleteErrors[duplicate.id!!] = FakeFirestore.unavailable()
@@ -606,6 +629,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
         // The other copy did go, so the screen refreshes to what's left.
         assertTrue(state.isSaved)
         assertEquals(duplicate.id, state.bookId)
+        // It's still on the shelf, so this screen stays.
+        assertTrue(navigationEvents.filterIsInstance<NavigateBack>().isEmpty())
     }
 
     @Test

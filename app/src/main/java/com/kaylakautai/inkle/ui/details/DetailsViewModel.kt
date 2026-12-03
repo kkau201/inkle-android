@@ -487,6 +487,8 @@ class DetailsViewModel @AssistedInject constructor(
                         }
                     )
                 )
+                // The book is gone from the shelf, so there's nothing left to do here.
+                navigateBack()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
