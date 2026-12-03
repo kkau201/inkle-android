@@ -70,14 +70,15 @@ private fun BookActions(
     onMarkFinished: () -> Unit
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         onCatchUp?.let {
             InkleIconButton(
                 icon = Icons.Rounded.AutoAwesome,
                 label = stringResource(R.string.catch_up_link),
-                onClick = it
+                onClick = it,
+                size = 44.dp
             )
         }
         InkleIconButton(
@@ -85,12 +86,13 @@ private fun BookActions(
             label = stringResource(R.string.session_log),
             onClick = onStartLog,
             filled = true,
-            size = 68.dp
+            size = 56.dp
         )
         InkleIconButton(
             icon = Icons.Rounded.Check,
             label = stringResource(R.string.session_finish_confirm),
-            onClick = onMarkFinished
+            onClick = onMarkFinished,
+            size = 44.dp
         )
     }
 }

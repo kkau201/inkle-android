@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -174,9 +175,12 @@ fun SearchResultsContent(
                     modifier = Modifier.padding(top = 20.dp)
                 )
                 // Offline is when a search can't work and adding by hand is the way in.
-                AddManuallyCard(
+                InkleOutlinedButton(
+                    text = stringResource(R.string.search_add_manually),
                     onClick = onAddManuallyClick,
-                    modifier = Modifier.padding(top = 32.dp)
+                    modifier = Modifier
+                        .widthIn(max = 320.dp)
+                        .padding(top = 12.dp)
                 )
             }
         }
@@ -191,7 +195,8 @@ private fun SearchIdleContent(onAddManuallyClick: () -> Unit, modifier: Modifier
             .fillMaxSize()
             // The keyboard leaves little room; scroll rather than clip.
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppTheme.spacing.mdSpacing, vertical = 48.dp)
+            .padding(horizontal = AppTheme.spacing.mdSpacing)
+            .padding(top = 32.dp, bottom = 32.dp)
     ) {
         Image(
             painter = painterResource(
@@ -200,14 +205,14 @@ private fun SearchIdleContent(onAddManuallyClick: () -> Unit, modifier: Modifier
             ),
             // Decorative: the text below says what to do.
             contentDescription = null,
-            modifier = Modifier.width(200.dp)
+            modifier = Modifier.width(180.dp)
         )
         Text(
             text = stringResource(R.string.search_idle),
             color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 28.dp)
+            modifier = Modifier.padding(top = 20.dp)
         )
         Text(
             text = stringResource(R.string.search_idle_body),
@@ -218,14 +223,40 @@ private fun SearchIdleContent(onAddManuallyClick: () -> Unit, modifier: Modifier
                 .widthIn(max = 320.dp)
                 .padding(top = 8.dp)
         )
-        // For a book that isn't in Google Books, or when there's no signal: no search needed first.
-        InkleOutlinedButton(
-            text = stringResource(R.string.search_idle_add_manually),
-            onClick = onAddManuallyClick,
+        OrDivider(
             modifier = Modifier
                 .widthIn(max = 320.dp)
-                .padding(top = 28.dp)
+                .padding(top = 20.dp)
         )
+        // For a book that isn't in Google Books, or when there's no signal: subtle text button.
+        Text(
+            text = stringResource(R.string.search_idle_add_manually),
+            color = Muted,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onAddManuallyClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun OrDivider(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        HorizontalDivider(modifier = Modifier.weight(1f), color = Muted.copy(alpha = 0.4f))
+        Text(
+            text = stringResource(R.string.or_divider),
+            color = Muted,
+            style = MaterialTheme.typography.bodySmall
+        )
+        HorizontalDivider(modifier = Modifier.weight(1f), color = Muted.copy(alpha = 0.4f))
     }
 }
 
@@ -251,7 +282,9 @@ private fun SearchMessage(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = AppTheme.spacing.mdSpacing, vertical = 48.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AppTheme.spacing.mdSpacing)
+            .padding(top = 32.dp, bottom = 32.dp)
     ) {
         Text(
             text = text,
@@ -271,12 +304,7 @@ fun SearchResults(
     modifier: Modifier = Modifier
 ) {
     if (books.isEmpty()) {
-        SearchMessage(stringResource(R.string.no_results), modifier) {
-            AddManuallyCard(
-                onClick = onAddManuallyClick,
-                modifier = Modifier.padding(top = 48.dp)
-            )
-        }
+        NoResultsContent(onAddManuallyClick = onAddManuallyClick, modifier = modifier)
         return
     }
 
@@ -304,6 +332,51 @@ fun SearchResults(
     }
 }
 
+/** Shown when a search returns no books: a layout sitting nicely below the search bar. */
+@Composable
+private fun NoResultsContent(
+    onAddManuallyClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AppTheme.spacing.mdSpacing)
+            .padding(top = 16.dp, bottom = 32.dp)
+    ) {
+        Image(
+            painter = painterResource(R.drawable.blot_searching),
+            contentDescription = null,
+            modifier = Modifier.width(140.dp)
+        )
+        Text(
+            text = stringResource(R.string.no_results),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp)
+        )
+        Text(
+            text = stringResource(R.string.no_results_body),
+            color = Muted,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .widthIn(max = 320.dp)
+                .padding(top = 8.dp)
+        )
+        InkleOutlinedButton(
+            text = stringResource(R.string.search_add_manually),
+            onClick = onAddManuallyClick,
+            modifier = Modifier
+                .widthIn(max = 320.dp)
+                .padding(top = 20.dp)
+        )
+    }
+}
+
 /** For a book the search didn't find: a card that opens the form to add it by hand. */
 @Composable
 private fun AddManuallyCard(
@@ -321,7 +394,7 @@ private fun AddManuallyCard(
             color = Muted,
             style = MaterialTheme.typography.bodyLarge
         )
-        InkleButton(
+        InkleOutlinedButton(
             text = stringResource(R.string.search_add_manually),
             onClick = onClick,
             modifier = Modifier

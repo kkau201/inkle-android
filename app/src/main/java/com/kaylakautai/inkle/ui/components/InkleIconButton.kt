@@ -43,7 +43,7 @@ fun InkleIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
-    size: Dp = 56.dp
+    size: Dp = 44.dp
 ) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),

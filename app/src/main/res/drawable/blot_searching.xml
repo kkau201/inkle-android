@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Blot searching with a magnifying glass over stacked books.
+    Converted directly from Inkle-Blot/Inkle-EmptyStates/svg/illustration_search_magnifier.svg
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="180dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+
+    <group
+        android:translateX="10"
+        android:translateY="40"
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:pivotX="106"
+        android:pivotY="103"
+        android:rotation="-6">
+        <!-- Feet -->
+        <path
+            android:fillColor="#111111"
+            android:pathData="M67,176a15,9 0,1 0,30 0a15,9 0,1 0,-30 0Z" />
+        <path
+            android:fillColor="#111111"
+            android:pathData="M105,176a15,9 0,1 0,30 0a15,9 0,1 0,-30 0Z" />
+        <!-- Blot body -->
+        <path
+            android:fillColor="#111111"
+            android:pathData="M60,60 C70,34 110,30 128,44 C146,34 172,48 168,74 C188,86 186,120 166,132 C170,156 146,172 122,164 C104,180 72,176 64,156 C40,152 30,126 42,108 C26,92 38,64 60,60 Z" />
+        <!-- Eyes -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M73,100a15,17 0,1 0,30 0a15,17 0,1 0,-30 0Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M105,100a15,17 0,1 0,30 0a15,17 0,1 0,-30 0Z" />
+        <path
+            android:fillColor="#111111"
+            android:pathData="M86,100a8,8 0,1 0,16 0a8,8 0,1 0,-16 0Z" />
+        <path
+            android:fillColor="#111111"
+            android:pathData="M118,100a8,8 0,1 0,16 0a8,8 0,1 0,-16 0Z" />
+    </group>
+
+    <!-- Stacked books -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#111111"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M152,214 h66 a2,2 0,0 1,2 2 v10 a2,2 0,0 1,-2 2 h-66 a2,2 0,0 1,-2 -2 v-10 a2,2 0,0 1,2 -2 Z" />
+    <path
+        android:strokeColor="#111111"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M210,217 L210,225" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#111111"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M158,200 h54 a2,2 0,0 1,2 2 v10 a2,2 0,0 1,-2 2 h-54 a2,2 0,0 1,-2 -2 v-10 a2,2 0,0 1,2 -2 Z" />
+    <path
+        android:strokeColor="#111111"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M204,203 L204,211" />
+
+    <!-- Magnifying glass handle -->
+    <path
+        android:strokeColor="#111111"
+        android:strokeWidth="12"
+        android:strokeLineCap="round"
+        android:pathData="M150,150 L196,196" />
+    <path
+        android:fillColor="#111111"
+        android:pathData="M188,198a10,10 0,1 0,20 0a10,10 0,1 0,-20 0Z" />
+
+    <!-- Magnifying glass lens -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#111111"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M96,122a34,34 0,1 0,68 0a34,34 0,1 0,-68 0Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M108,122a22,22 0,1 0,44 0a22,22 0,1 0,-44 0Z" />
+    <!-- Magnified eye pupil -->
+    <path
+        android:fillColor="#111111"
+        android:pathData="M109,118a13,13 0,1 0,26 0a13,13 0,1 0,-26 0Z" />
+    <!-- Pupil catchlight -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M113,113a4,4 0,1 0,8 0a4,4 0,1 0,-8 0Z" />
+
+</vector>

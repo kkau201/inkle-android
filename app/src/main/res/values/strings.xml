@@ -209,7 +209,8 @@
     <string name="delete_account_confirm">Delete</string>
     <string name="delete_account_done">Your account has been deleted</string>
     <string name="delete_account_error">Couldn\'t delete your account. Please try again.</string>
-    <string name="no_results">No results</string>
+    <string name="no_results">We couldn’t find that book</string>
+    <string name="no_results_body">Try checking for typos, or searching by author or ISBN. If it’s an unlisted edition, you can add it by hand anytime.</string>
     <string name="login_error_title">Login error</string>
     <string name="login_error_message">Sorry, unable to get your account to log in</string>
     <string name="login_error_primary_btn">Try again</string>
