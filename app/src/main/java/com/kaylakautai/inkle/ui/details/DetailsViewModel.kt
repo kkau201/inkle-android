@@ -21,20 +21,12 @@ import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.WriteResult
 import com.kaylakautai.inkle.model.BookStatus
-import com.kaylakautai.inkle.ui.components.DialogChoice
-import com.kaylakautai.inkle.ui.components.DialogFinishedDate
-import com.kaylakautai.inkle.ui.components.DialogStartPage
 import com.kaylakautai.inkle.ui.components.DialogState
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import com.kaylakautai.inkle.ui.details.update.FinishedOn
-import com.kaylakautai.inkle.ui.details.update.FinishedParts
-import com.kaylakautai.inkle.ui.details.update.MIN_FINISHED_YEAR
-import com.kaylakautai.inkle.ui.details.update.currentFinishedParts
 import com.kaylakautai.inkle.ui.details.update.finishedDateLabel
 import com.kaylakautai.inkle.ui.details.update.finishedParts
-import com.kaylakautai.inkle.ui.details.update.maxFinishedYear
-import com.kaylakautai.inkle.ui.details.update.toFinishedOn
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.ui.session.readingPlace
 import dagger.assisted.Assisted
@@ -71,14 +63,15 @@ class DetailsViewModel @AssistedInject constructor(
     private val isManual = args.bookId.isManualBookId()
 
     private var isWatchingSavedBooks = false
-    private var shelfYear: Int = 0
-    private var shelfMonth: Int? = null
-    private var shelfDay: String = ""
-    private var shelfDayError: Boolean = false
-    private var shelfPickingFinished: Boolean = false
-    private var shelfStartPage: String = ""
-    private var shelfStartPageError: Boolean = false
-    private var shelfPickingReading: Boolean = false
+
+    /** Asks which status the book is saved with, or changed to. */
+    private val statusPicker = StatusPicker(
+        clock = clock,
+        getString = { getString(it) },
+        showDialog = { showDialog(it) },
+        dismissDialog = { dismissDialog() },
+        onPick = ::onStatusPicked
+    )
 
     fun loadBook() {
         // A manual book is resolved by the shelf watcher below, which may finish before this
@@ -225,175 +218,21 @@ class DetailsViewModel @AssistedInject constructor(
 
     private fun showStatusDialog() {
         val saved = uiState.value.savedBook
-        val alreadyFinished = saved?.bookStatus == BookStatus.FINISHED
-        val parts = saved?.takeIf { it.bookStatus == BookStatus.FINISHED }?.finishedParts(clock)
-            ?: currentFinishedParts(clock)
-        shelfYear = parts.year
-        shelfMonth = if (alreadyFinished) parts.month else null
-        shelfDay = if (alreadyFinished) parts.day else ""
-        shelfDayError = false
-        shelfPickingFinished = alreadyFinished
-        shelfStartPage = ""
-        shelfStartPageError = false
-        shelfPickingReading = false
-        publishStatusDialog()
-    }
-
-    private fun publishStatusDialog() {
-        val saved = uiState.value.savedBook
-        val selected = when {
-            shelfPickingFinished -> BookStatus.FINISHED
-            shelfPickingReading -> BookStatus.READING
-            else -> saved?.bookStatus
-        }
-        val confirming = shelfPickingFinished || shelfPickingReading
-        showDialog(
-            DialogState(
-                title = getString(
-                    if (saved == null) R.string.details_add_shelf else R.string.details_update_status
-                ),
-                choices = listOf(
-                    statusChoice(BookStatus.LIBRARY, R.string.home_filter_want_to_read, selected),
-                    statusChoice(BookStatus.READING, R.string.home_filter_reading, selected),
-                    statusChoice(BookStatus.FINISHED, R.string.home_filter_finished, selected)
-                ),
-                finishedDate = if (shelfPickingFinished) shelfFinishedDate() else null,
-                startPage = if (shelfPickingReading) shelfStartPageField() else null,
-                primaryButtonText = if (confirming) getString(R.string.update_save) else null,
-                onPrimaryClick = {
-                    if (shelfPickingReading) confirmReading() else confirmFinished()
-                },
-                secondaryButtonText = getString(R.string.update_cancel),
-                onSecondaryClick = { dismissDialog() },
-                onDismissRequest = { dismissDialog() }
-            )
+        statusPicker.open(
+            title = if (saved == null) R.string.details_add_shelf else R.string.details_update_status,
+            current = saved?.bookStatus,
+            finished = saved?.takeIf { it.bookStatus == BookStatus.FINISHED }?.finishedParts(clock)
         )
     }
 
-    private fun shelfFinishedDate(): DialogFinishedDate {
-        return DialogFinishedDate(
-            year = shelfYear,
-            maxYear = maxFinishedYear(clock),
-            month = shelfMonth,
-            day = shelfDay,
-            dayError = shelfDayError,
-            onYearChanged = ::onShelfYearChanged,
-            onMonthChanged = ::onShelfMonthChanged,
-            onDayChanged = ::onShelfDayChanged
-        )
-    }
-
-    private fun shelfStartPageField(): DialogStartPage {
-        return DialogStartPage(
-            value = shelfStartPage,
-            error = if (shelfStartPageError) getString(R.string.details_start_page_error) else null,
-            onValueChange = ::onShelfStartPageChanged
-        )
-    }
-
-    private fun statusChoice(status: BookStatus, label: Int, current: BookStatus?): DialogChoice {
-        return DialogChoice(
-            text = getString(label),
-            selected = status == current,
-            onClick = {
-                when (status) {
-                    BookStatus.FINISHED -> selectFinished()
-                    BookStatus.READING -> selectReading()
-                    else -> applyStatus(status)
-                }
-            }
-        )
-    }
-
-    private fun selectReading() {
-        shelfPickingReading = true
-        shelfPickingFinished = false
-        shelfStartPageError = false
-        publishStatusDialog()
-    }
-
-    private fun selectFinished() {
-        if (shelfYear == 0) shelfYear = maxFinishedYear(clock)
-        shelfPickingFinished = true
-        shelfPickingReading = false
-        shelfDayError = false
-        publishStatusDialog()
-    }
-
-    private fun onShelfStartPageChanged(input: String) {
-        shelfStartPage = input.filter(Char::isDigit).take(6)
-        shelfStartPageError = false
-        publishStatusDialog()
-    }
-
-    private fun confirmReading() {
-        val page = startPageOrNull()
-        if (shelfStartPage.isNotEmpty() && page == null) {
-            shelfStartPageError = true
-            publishStatusDialog()
-            return
-        }
-        dismissDialog()
+    /** A status was picked in the dialog: save the book with it, or change the saved book's. */
+    private fun onStatusPicked(pick: StatusPick) {
         val saved = uiState.value.savedBook
-        if (saved == null) {
-            saveBook(BookStatus.READING, startPage = page)
-        } else {
-            updateStatus(saved, BookStatus.READING, startPage = page)
-        }
-    }
-
-    /** A blank field is "at the beginning". A typed page must be inside the stored range. */
-    private fun startPageOrNull(): Int? {
-        if (shelfStartPage.isEmpty()) return null
-        return shelfStartPage.toIntOrNull()?.takeIf { it in 1..StoredBook.MAX_PAGE }
-    }
-
-    private fun onShelfYearChanged(year: Int) {
-        shelfYear = year.coerceIn(MIN_FINISHED_YEAR, maxFinishedYear(clock))
-        shelfDayError = false
-        publishStatusDialog()
-    }
-
-    private fun onShelfMonthChanged(month: Int?) {
-        shelfMonth = month
-        if (month == null) shelfDay = ""
-        shelfDayError = false
-        publishStatusDialog()
-    }
-
-    private fun onShelfDayChanged(input: String) {
-        shelfDay = input.filter(Char::isDigit).take(2)
-        shelfDayError = false
-        publishStatusDialog()
-    }
-
-    private fun confirmFinished() {
-        val finished = FinishedParts(
-            year = shelfYear,
-            month = shelfMonth,
-            day = shelfDay
-        ).toFinishedOn()
-        if (finished == null) {
-            shelfDayError = true
-            publishStatusDialog()
-            return
-        }
-        dismissDialog()
-        val saved = uiState.value.savedBook
-        if (saved == null) {
-            saveBook(BookStatus.FINISHED, finished)
-        } else {
-            updateStatus(saved, BookStatus.FINISHED, finished)
-        }
-    }
-
-    private fun applyStatus(status: BookStatus) {
-        dismissDialog()
-        val saved = uiState.value.savedBook
-        if (saved == null) {
-            saveBook(status)
-        } else if (saved.bookStatus != status) {
-            updateStatus(saved, status)
+        when {
+            saved == null -> saveBook(pick.status, pick.finishedOn, pick.startPage)
+            // Choosing Want to read when it already is changes nothing.
+            pick.status == BookStatus.LIBRARY && saved.bookStatus == BookStatus.LIBRARY -> Unit
+            else -> updateStatus(saved, pick.status, pick.finishedOn, pick.startPage)
         }
     }
 

@@ -27,6 +27,8 @@ import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.ui.components.DialogState
 import com.kaylakautai.inkle.ui.components.shelfKey
+import com.kaylakautai.inkle.ui.details.StatusPick
+import com.kaylakautai.inkle.ui.details.StatusPicker
 import com.kaylakautai.inkle.ui.details.readingTimes
 import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.ui.details.update.FinishedParts
@@ -156,13 +158,38 @@ class AddBookViewModel @AssistedInject constructor(
 
     fun onDismissPreview() = uiState.update { it.copy(previewMatchId = null) }
 
-    /**
-     * The previewed match is the book: save it to the shelf as Library, exactly as saving it from
-     * its Details page does, and go back to Search. (Reading or Finished are set from Details.)
-     */
+    /** The previewed match is the book: asks which status to save it with, as Details does. */
     fun onAddMatchToShelf(bookId: String) {
         val match = uiState.value.matches.firstOrNull { it.bookId == bookId } ?: return
         if (match.onShelf) return onOpenMatch(bookId)
+        if (saving) return
+        pickingStatusFor = match.bookId
+        statusPicker.open(title = R.string.details_add_shelf, current = null)
+    }
+
+    /** The match whose status is being asked for. */
+    private var pickingStatusFor: String? = null
+
+    /** Asks for the status, in the same dialog Details uses to save a book. */
+    private val statusPicker = StatusPicker(
+        clock = clock,
+        getString = { getString(it) },
+        showDialog = { showDialog(it) },
+        dismissDialog = { dismissDialog() },
+        onPick = ::onStatusPicked
+    )
+
+    private fun onStatusPicked(pick: StatusPick) {
+        val match = uiState.value.matches.firstOrNull { it.bookId == pickingStatusFor } ?: return
+        pickingStatusFor = null
+        saveMatch(match, pick)
+    }
+
+    /**
+     * Saves the match to the shelf with the picked status, exactly as saving it from its Details
+     * page does, and goes back to Search.
+     */
+    private fun saveMatch(match: CoverMatch, pick: StatusPick) {
         if (saving) return
         startSaving()
         viewModelScope.launch {
@@ -172,12 +199,23 @@ class AddBookViewModel @AssistedInject constructor(
                 showToast(getString(R.string.book_save_error))
                 return@launch
             }
+            val (started, finished) = readingTimes(
+                status = pick.status,
+                savedStarted = null,
+                savedFinished = null,
+                finishedOn = pick.finishedOn,
+                now = clock.timestamp()
+            )
             val book = MBook(
                 googleBookId = match.bookId,
                 userId = userId,
                 title = match.title,
                 authors = match.authorNames,
-                pageCount = match.pageCount
+                pageCount = match.pageCount,
+                currentPage = pick.startPage,
+                startedReading = started,
+                finishedReading = finished,
+                finishedOn = pick.finishedOn?.display
             )
             val result = try {
                 fireRepository.addBook(book)
@@ -190,6 +228,9 @@ class AddBookViewModel @AssistedInject constructor(
                 return@launch
             }
             showWriteToast(result, savedRes = R.string.book_saved_toast)
+            if (pick.status == BookStatus.FINISHED) {
+                celebrations.bookFinished(book.shelfKey(), finished)
+            }
             // Leaving this screen: `saving` stays set so nothing saves twice.
             uiState.update { it.copy(previewMatchId = null) }
             navigateBack()

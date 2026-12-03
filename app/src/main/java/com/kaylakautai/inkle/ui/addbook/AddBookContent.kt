@@ -36,7 +36,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -315,8 +314,6 @@ private fun MatchPreview(
             // the description is, and the buttons below are always in view.
             MatchPreviewDetails(
                 match = match,
-                // For starting it as Reading or Finished, which need a page or a date.
-                onOpenDetails = onOpen.takeUnless { match.onShelf || saving },
                 modifier = Modifier
                     .heightIn(max = 300.dp)
                     .verticalScroll(rememberScrollState())
@@ -348,11 +345,7 @@ private fun MatchPreview(
 }
 
 @Composable
-private fun MatchPreviewDetails(
-    match: CoverMatch,
-    onOpenDetails: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
+private fun MatchPreviewDetails(match: CoverMatch, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(
@@ -397,18 +390,6 @@ private fun MatchPreviewDetails(
                         color = Ink,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
-                    )
-                }
-                onOpenDetails?.let { open ->
-                    Text(
-                        text = stringResource(R.string.add_book_preview_details),
-                        color = Ink,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        textDecoration = TextDecoration.Underline,
-                        modifier = Modifier
-                            .clickable(role = Role.Button, onClick = open)
-                            .padding(top = 8.dp, bottom = 4.dp)
                     )
                 }
             }

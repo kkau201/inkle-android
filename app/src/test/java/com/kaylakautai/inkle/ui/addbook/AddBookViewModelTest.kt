@@ -275,14 +275,93 @@ class AddBookViewModelTest : BaseViewModelTest() {
         assertEquals(NavigateTo(Details("dune-id")), navigationEvents.filterIsInstance<NavigateTo>().single())
     }
 
+    /** Opens the status dialog for the match and picks [status] in it, as the user would. */
+    private fun TestScope.addMatchWithStatus(status: Int, bookId: String = "dune-id") {
+        viewModel.onAddMatchToShelf(bookId)
+        dialog().choices.first { it.text == str(status) }.onClick()
+        runCurrent()
+    }
+
     @Test
-    fun onAddMatchToShelf_savesItAsLibraryAndGoesBack() = runTest {
-        collectNavigation()
-        showMatches(dune.copy(pageCount = 412))
+    fun onAddMatchToShelf_asksWhichStatusLikeDetails_andSavesNothingYet() = runTest {
+        showMatches(dune)
         viewModel.onMatchClick("dune-id")
 
         viewModel.onAddMatchToShelf("dune-id")
         runCurrent()
+
+        assertEquals(str(R.string.details_add_shelf), dialog().title)
+        assertEquals(
+            listOf(
+                str(R.string.home_filter_want_to_read),
+                str(R.string.home_filter_reading),
+                str(R.string.home_filter_finished)
+            ),
+            dialog().choices.map { it.text }
+        )
+        assertTrue(firestore.addedBooks.isEmpty())
+    }
+
+    @Test
+    fun onAddMatchToShelf_cancellingTheDialog_savesNothingAndKeepsThePreview() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        viewModel.onMatchClick("dune-id")
+        viewModel.onAddMatchToShelf("dune-id")
+
+        dialog().onSecondaryClick!!()
+        runCurrent()
+
+        assertTrue(firestore.addedBooks.isEmpty())
+        assertEquals("dune-id", state.previewMatchId)
+        assertTrue(navigationEvents.filterIsInstance<NavigateBack>().isEmpty())
+        assertFalse(state.saving)
+    }
+
+    @Test
+    fun onAddMatchToShelf_reading_savesWithTheStartedDateAndPage() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        viewModel.onAddMatchToShelf("dune-id")
+        dialog().choices.first { it.text == str(R.string.home_filter_reading) }.onClick()
+        dialog().startPage!!.onValueChange("40")
+
+        dialog().onPrimaryClick!!()
+        runCurrent()
+
+        val doc = savedDocument()
+        assertNotNull(doc[StoredBook.STARTED_READING])
+        assertFalse(StoredBook.FINISHED_READING in doc)
+        assertEquals(40, doc[StoredBook.CURRENT_PAGE])
+        assertEquals(NavigateBack, navigationEvents.last())
+    }
+
+    @Test
+    fun onAddMatchToShelf_finished_savesTheDatesAndCelebrates() = runTest {
+        collectNavigation()
+        showMatches(dune)
+        viewModel.onAddMatchToShelf("dune-id")
+        dialog().choices.first { it.text == str(R.string.home_filter_finished) }.onClick()
+        // The date starts at this year, so the book counts as finished now.
+
+        dialog().onPrimaryClick!!()
+        runCurrent()
+
+        val doc = savedDocument()
+        assertEquals("2026", doc[StoredBook.FINISHED_ON])
+        assertNotNull(doc[StoredBook.STARTED_READING])
+        assertNotNull(doc[StoredBook.FINISHED_READING])
+        assertEquals("dune-id", celebrations.pending.value)
+        assertEquals(NavigateBack, navigationEvents.last())
+    }
+
+    @Test
+    fun onAddMatchToShelf_savesItWithTheChosenStatusAndGoesBack() = runTest {
+        collectNavigation()
+        showMatches(dune.copy(pageCount = 412))
+        viewModel.onMatchClick("dune-id")
+
+        addMatchWithStatus(R.string.home_filter_want_to_read)
 
         val doc = savedDocument()
         assertEquals("dune-id", doc[StoredBook.GOOGLE_BOOK_ID])
@@ -298,12 +377,14 @@ class AddBookViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun onAddMatchToShelf_twiceQuickly_savesOnce() = runTest {
+    fun onAddMatchToShelf_pickingTwiceQuickly_savesOnce() = runTest {
         collectNavigation()
         showMatches(dune)
+        viewModel.onAddMatchToShelf("dune-id")
+        val choice = dialog().choices.first { it.text == str(R.string.home_filter_want_to_read) }
 
-        viewModel.onAddMatchToShelf("dune-id")
-        viewModel.onAddMatchToShelf("dune-id")
+        choice.onClick()
+        choice.onClick()
         runCurrent()
 
         assertEquals(1, firestore.addedBooks.size)
@@ -315,8 +396,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
         showMatches(dune)
         firestore.bookAddError = FakeFirestore.unavailable()
 
-        viewModel.onAddMatchToShelf("dune-id")
-        runCurrent()
+        addMatchWithStatus(R.string.home_filter_want_to_read)
 
         assertEquals(str(R.string.book_save_error), appUi.toastFlow.value)
         assertTrue(navigationEvents.filterIsInstance<NavigateBack>().isEmpty())
@@ -324,8 +404,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
 
         // It can be tried again.
         firestore.bookAddError = null
-        viewModel.onAddMatchToShelf("dune-id")
-        runCurrent()
+        addMatchWithStatus(R.string.home_filter_want_to_read)
 
         assertEquals(str(R.string.book_saved_toast), appUi.toastFlow.value)
         assertEquals(NavigateBack, navigationEvents.last())
@@ -339,6 +418,8 @@ class AddBookViewModelTest : BaseViewModelTest() {
         viewModel.onAddMatchToShelf(TestData.readingBook.googleBookId!!)
         runCurrent()
 
+        // No status to ask for: it's already there.
+        assertNull(appUi.dialogFlow.value)
         assertTrue(firestore.addedBooks.isEmpty())
         assertEquals(
             NavigateTo(Details(TestData.readingBook.googleBookId!!)),
