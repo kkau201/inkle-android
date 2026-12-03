@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.ui.addbook.OcrLine
@@ -34,19 +35,14 @@ class MlKitCoverTextReader @Inject constructor(
     override suspend fun read(photo: Uri): List<OcrLine> = try {
         withContext(dispatchers.getIo()) {
             val image = InputImage.fromFilePath(context, photo)
-            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-            try {
-                recognizer.recognize(image)
-            } finally {
-                recognizer.close()
-            }
+            TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { it.recognize(image) }
         }
     } finally {
         // The photo is only for reading the text: it never stays on the device.
         CoverPhotos.delete(context, photo)
     }
 
-    private suspend fun com.google.mlkit.vision.text.TextRecognizer.recognize(image: InputImage): List<OcrLine> =
+    private suspend fun TextRecognizer.recognize(image: InputImage): List<OcrLine> =
         suspendCancellableCoroutine { continuation ->
             process(image)
                 .addOnSuccessListener { text ->

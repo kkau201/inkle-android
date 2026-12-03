@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -117,7 +118,8 @@ private fun AuthorPill(name: String, onRemove: () -> Unit) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(32.dp)
+                // A 48dp touch target around the small icon, as accessibility guidelines ask.
+                .minimumInteractiveComponentSize()
                 .clip(CircleShape)
                 .clickable(
                     role = Role.Button,

@@ -211,7 +211,7 @@ class SearchViewModel @Inject constructor(
 
     /** Unlike [showErrorDialog], this stays on Search (Back there would leave the app) and can retry. */
     private fun showIsbnLookupFailed(isbn: String, exception: Throwable?) {
-        val error = exception as? ErrorType ?: ErrorType.UnknownNetworkException(exception)
+        val error = (exception as? ErrorType) ?: ErrorType.UnknownNetworkException(exception)
         showDialog(
             DialogState(
                 title = getString(error.title),

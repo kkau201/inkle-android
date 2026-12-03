@@ -152,7 +152,7 @@ class AddBookViewModelTest : BaseViewModelTest() {
         runCurrent()
 
         assertEquals(
-            listOf(CoverMatch("dune-id", "Dune", "Frank Herbert", authorNames = listOf("Frank Herbert"))),
+            listOf(CoverMatch("dune-id", "Dune", listOf("Frank Herbert"))),
             state.matches
         )
         assertFalse(state.findingMatches)

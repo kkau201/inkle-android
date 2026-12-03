@@ -58,40 +58,7 @@ fun readableCoverLines(lines: List<OcrLine>): List<String> =
         .take(MAX_COVER_LINES)
         .toList()
 
-/**
- * What to ask Google Books about a cover. The first query that finds something wins.
- *
- * The title alone comes first: that is exactly what typing the title into Search does, so the
- * same books come back in the same order. (A "title plus author" or `intitle:`/`inauthor:` query
- * ranks differently and surfaced other books.) The author is used afterwards to put the right
- * editions first, see [rankByAuthor]. If the title finds nothing, everything read off the cover
- * is the fallback, in case the title and author were split wrongly.
- */
-fun coverSearchQueries(title: String, lines: List<String>): List<String> {
-    val cleanTitle = title.replace('"', ' ').replace(WHITESPACE, " ").trim()
-    return buildList {
-        if (cleanTitle.isNotEmpty()) add(cleanTitle)
-        val everything = lines.joinToString(" ").replace('"', ' ').take(MAX_QUERY_LENGTH).trim()
-        if (everything.isNotEmpty()) add(everything)
-    }.distinct()
-}
-
-/**
- * Puts the matches whose authors include the guessed author first, keeping Google's order within
- * each group. The guess only reorders: it never hides a book, as it may be wrong.
- */
-fun rankByAuthor(matches: List<CoverMatch>, guessedAuthors: String): List<CoverMatch> {
-    val surname = guessedAuthors.substringBefore(',')
-        .trim().split(' ').lastOrNull()
-        ?.trim('.', ',')?.lowercase()
-        ?.takeIf { it.length >= 2 }
-        ?: return matches
-    val (written, others) = matches.partition { surname in it.authors.lowercase() }
-    return written + others
-}
-
 const val MAX_COVER_LINES = 12
-private const val MAX_QUERY_LENGTH = 120
 private val WHITESPACE = Regex("\\s+")
 private val AND = Regex("\\s+(and|&)\\s+", RegexOption.IGNORE_CASE)
 private val BY_PREFIX = Regex("^by\\s+", RegexOption.IGNORE_CASE)

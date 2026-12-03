@@ -55,6 +55,7 @@ import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
 import com.kaylakautai.inkle.ui.components.InkleMenuItem
+import com.kaylakautai.inkle.ui.components.InkleOutlinedButton
 import com.kaylakautai.inkle.ui.components.InkleTextField
 import com.kaylakautai.inkle.ui.components.ShelfSpineShape
 import com.kaylakautai.inkle.ui.components.shelfKey
@@ -153,7 +154,7 @@ fun SearchResultsContent(
     modifier: Modifier = Modifier
 ) {
     when (results) {
-        SearchResults.Idle -> SearchIdleContent(modifier)
+        SearchResults.Idle -> SearchIdleContent(onAddManuallyClick, modifier)
         SearchResults.Loading -> Box(
             contentAlignment = Alignment.TopCenter,
             modifier = modifier
@@ -183,7 +184,7 @@ fun SearchResultsContent(
 }
 
 @Composable
-private fun SearchIdleContent(modifier: Modifier = Modifier) {
+private fun SearchIdleContent(onAddManuallyClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -217,6 +218,14 @@ private fun SearchIdleContent(modifier: Modifier = Modifier) {
                 .widthIn(max = 320.dp)
                 .padding(top = 8.dp)
         )
+        // For a book that isn't in Google Books, or when there's no signal: no search needed first.
+        InkleOutlinedButton(
+            text = stringResource(R.string.search_idle_add_manually),
+            onClick = onAddManuallyClick,
+            modifier = Modifier
+                .widthIn(max = 320.dp)
+                .padding(top = 28.dp)
+        )
     }
 }
 
@@ -225,7 +234,10 @@ private fun SearchIdleContent(modifier: Modifier = Modifier) {
 @Composable
 private fun SearchIdlePreview() {
     AppTheme {
-        SearchIdleContent(Modifier.background(MaterialTheme.colorScheme.background))
+        SearchIdleContent(
+            onAddManuallyClick = {},
+            modifier = Modifier.background(MaterialTheme.colorScheme.background)
+        )
     }
 }
 

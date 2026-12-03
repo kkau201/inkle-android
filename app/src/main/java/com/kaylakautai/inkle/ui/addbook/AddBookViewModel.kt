@@ -2,12 +2,12 @@ package com.kaylakautai.inkle.ui.addbook
 
 import android.util.Log
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.timestamp
-import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.AuthorEntry
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
@@ -43,14 +43,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
-
-/** How many Google Books matches to offer for a scanned cover. */
-private const val MAX_MATCHES = 3
 
 @HiltViewModel(assistedFactory = AddBookViewModel.Factory::class)
 class AddBookViewModel @AssistedInject constructor(
@@ -87,6 +83,18 @@ class AddBookViewModel @AssistedInject constructor(
     /** The match opened from here that wasn't on the shelf yet: if it is when we're back, we're done. */
     private var openedUnsavedMatch: String? = null
 
+    /** The match whose status is being asked for. */
+    private var pickingStatusFor: String? = null
+
+    /** Asks for the status, in the same dialog Details uses to save a book. */
+    private val statusPicker = StatusPicker(
+        clock = clock,
+        getString = { getString(it) },
+        showDialog = { showDialog(it) },
+        dismissDialog = { dismissDialog() },
+        onPick = ::onStatusPicked
+    )
+
     init {
         if (args.fromCover) {
             watchShelf()
@@ -105,13 +113,10 @@ class AddBookViewModel @AssistedInject constructor(
         }
     }
 
-    /**
-     * Looks the cover up in Google Books, trying the most precise query first. No match (or
-     * being offline) just leaves the prefilled form to carry on with.
-     */
+    /** Looks the cover up in Google Books. No match (or being offline) leaves the prefilled form. */
     private fun findMatches() {
         viewModelScope.launch {
-            val matches = lookUpMatches()
+            val matches = bookRepository.findCoverMatches(args.title, args.authors, args.coverLines)
             uiState.update {
                 it.copy(
                     matches = matches.map { match -> match.copy(onShelf = match.bookId in shelfIds) },
@@ -119,38 +124,6 @@ class AddBookViewModel @AssistedInject constructor(
                 )
             }
         }
-    }
-
-    private suspend fun lookUpMatches(): List<CoverMatch> {
-        for (query in coverSearchQueries(args.title, args.coverLines)) {
-            val result = try {
-                bookRepository.getBooksByQuery(query).first { it !is RemoteResult.Loading }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("AddBookViewModel", "Couldn't look up the cover", e)
-                return emptyList()
-            }
-            // An error (e.g. offline) won't be fixed by a looser query.
-            val books = (result as? RemoteResult.Success)?.data ?: return emptyList()
-            val found = books.mapNotNull { book ->
-                val id = book.googleBookId ?: return@mapNotNull null
-                val title = book.title?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                CoverMatch(
-                    bookId = id,
-                    title = title,
-                    authors = book.authors.orEmpty().joinToString(", "),
-                    imageUrl = book.imgUrl?.takeIf { it.isNotBlank() },
-                    pageCount = book.pageCount,
-                    description = book.description?.takeIf { it.isNotBlank() },
-                    authorNames = book.authors.orEmpty()
-                )
-            }
-            // Same results as searching the title in Search; the author only reorders them.
-            val matches = rankByAuthor(found, args.authors).take(MAX_MATCHES)
-            if (matches.isNotEmpty()) return matches
-        }
-        return emptyList()
     }
 
     /** A match was tapped: preview it without leaving this form. */
@@ -167,18 +140,6 @@ class AddBookViewModel @AssistedInject constructor(
         statusPicker.open(title = R.string.details_add_shelf, current = null)
     }
 
-    /** The match whose status is being asked for. */
-    private var pickingStatusFor: String? = null
-
-    /** Asks for the status, in the same dialog Details uses to save a book. */
-    private val statusPicker = StatusPicker(
-        clock = clock,
-        getString = { getString(it) },
-        showDialog = { showDialog(it) },
-        dismissDialog = { dismissDialog() },
-        onPick = ::onStatusPicked
-    )
-
     private fun onStatusPicked(pick: StatusPick) {
         val match = uiState.value.matches.firstOrNull { it.bookId == pickingStatusFor } ?: return
         pickingStatusFor = null
@@ -193,12 +154,7 @@ class AddBookViewModel @AssistedInject constructor(
         if (saving) return
         startSaving()
         viewModelScope.launch {
-            val userId = authRepository.currentUserId
-            if (userId == null) {
-                stopSaving()
-                showToast(getString(R.string.book_save_error))
-                return@launch
-            }
+            val userId = signedInUserId() ?: return@launch
             val (started, finished) = readingTimes(
                 status = pick.status,
                 savedStarted = null,
@@ -217,20 +173,7 @@ class AddBookViewModel @AssistedInject constructor(
                 finishedReading = finished,
                 finishedOn = pick.finishedOn?.display
             )
-            val result = try {
-                fireRepository.addBook(book)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("Error", "onAddMatchToShelf: Error adding book", e)
-                stopSaving()
-                showToast(getString(R.string.book_save_error))
-                return@launch
-            }
-            showWriteToast(result, savedRes = R.string.book_saved_toast)
-            if (pick.status == BookStatus.FINISHED) {
-                celebrations.bookFinished(book.shelfKey(), finished)
-            }
+            if (!addToShelf(book, pick.status, finished)) return@launch
             // Leaving this screen: `saving` stays set so nothing saves twice.
             uiState.update { it.copy(previewMatchId = null) }
             navigateBack()
@@ -416,12 +359,7 @@ class AddBookViewModel @AssistedInject constructor(
 
     private fun save(draft: Draft, checkDuplicate: Boolean) {
         viewModelScope.launch {
-            val userId = authRepository.currentUserId
-            if (userId == null) {
-                stopSaving()
-                showToast(getString(R.string.book_save_error))
-                return@launch
-            }
+            val userId = signedInUserId() ?: return@launch
             if (checkDuplicate && isOnShelf(draft)) {
                 stopSaving()
                 showDuplicateDialog(draft)
@@ -448,23 +386,42 @@ class AddBookViewModel @AssistedInject constructor(
                 finishedReading = finished,
                 finishedOn = draft.finishedOn?.display
             )
-            val result = try {
-                fireRepository.addBook(book)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("Error", "save: Error adding book", e)
-                stopSaving()
-                showToast(getString(R.string.book_save_error))
-                return@launch
-            }
-            showWriteToast(result, savedRes = R.string.book_saved_toast)
-            if (draft.status == BookStatus.FINISHED) {
-                celebrations.bookFinished(book.shelfKey(), finished)
-            }
+            if (!addToShelf(book, draft.status, finished)) return@launch
             // Leaving this screen: `saving` stays set so nothing saves twice.
             navigate(NavigateTo(Details(id), popCurrent = true))
         }
+    }
+
+    /** The signed-in user's id, or (after saying so and ending the save) null. */
+    private fun signedInUserId(): String? {
+        val userId = authRepository.currentUserId
+        if (userId == null) {
+            stopSaving()
+            showToast(getString(R.string.book_save_error))
+        }
+        return userId
+    }
+
+    /**
+     * Saves [book] to the shelf, confirms it with a toast, and celebrates it if it's [status]
+     * Finished (on [finished]). Returns false, after ending the save and saying so, if it couldn't.
+     */
+    private suspend fun addToShelf(book: MBook, status: BookStatus, finished: Timestamp?): Boolean {
+        val result = try {
+            fireRepository.addBook(book)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Error adding book", e)
+            stopSaving()
+            showToast(getString(R.string.book_save_error))
+            return false
+        }
+        showWriteToast(result, savedRes = R.string.book_saved_toast)
+        if (status == BookStatus.FINISHED) {
+            celebrations.bookFinished(book.shelfKey(), finished)
+        }
+        return true
     }
 
     /** Whether the shelf already has a book with this title and these authors. */
@@ -474,7 +431,7 @@ class AddBookViewModel @AssistedInject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.d("AddBookViewModel", "Couldn't read the shelf to check for a duplicate: $e")
+            Log.d(TAG, "Couldn't read the shelf to check for a duplicate: $e")
             null
         } ?: fireRepository.savedBooks.value
         val key = bookKey(draft.title, draft.authors)
@@ -511,6 +468,10 @@ class AddBookViewModel @AssistedInject constructor(
     @AssistedFactory
     interface Factory {
         fun create(args: AddBook): AddBookViewModel
+    }
+
+    private companion object {
+        const val TAG = "AddBookViewModel"
     }
 
     /** The values of a valid form, ready to save. */

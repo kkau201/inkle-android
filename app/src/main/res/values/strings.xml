@@ -65,6 +65,7 @@
     <string name="start_searching_here">Title or author</string>
     <string name="search_idle">Browse the stacks</string>
     <string name="search_idle_body">Look up any book and save it to your shelf.</string>
+    <string name="search_idle_add_manually">Add a book yourself</string>
     <string name="search_add_manually_title">Can’t find your book?</string>
     <string name="search_add_manually_body">Add it yourself with its title, authors and pages.</string>
     <string name="search_add_manually">Add it yourself</string>
@@ -81,6 +82,8 @@
     <string name="add_book_matches_title">Is it one of these?</string>
     <string name="add_book_matches_loading">Looking for your book…</string>
     <string name="add_book_match_on_shelf">On your shelf</string>
+    <string name="add_book_match_preview_action">Preview %1$s</string>
+    <string name="add_book_cover_line_action">Choose how to use this text</string>
     <plurals name="add_book_preview_pages">
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>

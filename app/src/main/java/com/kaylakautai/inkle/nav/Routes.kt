@@ -23,13 +23,16 @@ data object Dashboard : NavKey
 @Serializable
 data class Details(val bookId: String) : NavKey
 
-/** Edit a saved book's status, rating, notes and dates, by its Google Books id. */
+/**
+ * Edit a saved book's status, rating, notes and dates, by its Google Books id (or its `manual:`
+ * id, for a book added by hand, which also has its title, authors and pages editable here).
+ */
 @Serializable
 data class UpdateBook(val bookId: String) : NavKey
 
 /**
- * Add a book by hand. The arguments prefill the form (for a scanned or searched book later on);
- * [authors] is one line, comma separated.
+ * Add a book by hand. The arguments prefill the form: what was searched for, or what was read
+ * off a scanned cover. [authors] is one line, comma separated.
  */
 @Serializable
 data class AddBook(

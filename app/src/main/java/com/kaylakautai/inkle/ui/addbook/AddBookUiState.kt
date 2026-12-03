@@ -2,21 +2,6 @@ package com.kaylakautai.inkle.ui.addbook
 
 import com.kaylakautai.inkle.model.BookStatus
 
-/** A Google Books result for a scanned cover. */
-data class CoverMatch(
-    val bookId: String,
-    val title: String,
-    val authors: String,
-    /** Already saved to the shelf, so adding it again would be a duplicate. */
-    val onShelf: Boolean = false,
-    // What the preview shows, from the search result.
-    val imageUrl: String? = null,
-    val pageCount: Int? = null,
-    val description: String? = null,
-    /** The authors one by one, as they are saved. [authors] is the same, for showing. */
-    val authorNames: List<String> = emptyList()
-)
-
 /**
  * The form for adding a book by hand. Text fields hold what was typed; the errors are already
  * resolved to text, shown under their field, and cleared when that field changes.
