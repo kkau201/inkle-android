@@ -30,6 +30,8 @@ internal class CatchUpViewModel @Inject constructor(
     private val bookRepository: BookRepository,
     private val generator: RecapGenerator,
     private val agreement: RecapAgreement,
+    private val cache: RecapCache,
+    private val quota: RecapQuota,
     services: ViewModelServices
 ) : BaseViewModel(services) {
 
@@ -108,28 +110,11 @@ internal class CatchUpViewModel @Inject constructor(
         job?.cancel()
         uiState.update { it.copy(result = CatchUpResult.Loading, inputError = false) }
         job = viewModelScope.launch {
-            val blurb = fetchBlurb(book.bookId)
             if (!generator.available) {
-                setResult(CatchUpResult.Premise(blurb))
+                setResult(CatchUpResult.Premise(fetchBlurb(book.bookId)))
                 return@launch
             }
-            val request = CatchUpRequest(
-                title = book.title,
-                authors = book.authors,
-                blurb = blurb,
-                chapter = chapter,
-                scope = state.scope,
-                readerPercent = book.percent
-            )
-            val reply = try {
-                generator.generate(request)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Couldn't get a chapter summary", e)
-                setResult(CatchUpResult.Failed)
-                return@launch
-            }
+            val reply = replyFor(book, chapter, state.scope) ?: return@launch
             setResult(
                 when (val check = checkReply(reply, book.place, book.pageCount)) {
                     is ReplyCheck.Allowed -> CatchUpResult.Ready(
@@ -144,6 +129,37 @@ internal class CatchUpViewModel @Inject constructor(
                     )
                 }
             )
+        }
+    }
+
+    /**
+     * The AI's reply for [chapter]: the one already fetched if there is one (free), otherwise a new
+     * request if today's allowance has room. Null, after showing why, if there is none.
+     */
+    private suspend fun replyFor(book: CatchUpBook, chapter: ChapterQuery, scope: RecapScope): ChapterReply? {
+        val key = recapCacheKey(book.bookId, chapter, scope)
+        cache.get(key)?.let { return it }
+        if (!quota.tryTake()) {
+            setResult(CatchUpResult.LimitReached)
+            return null
+        }
+        val request = CatchUpRequest(
+            title = book.title,
+            authors = book.authors,
+            blurb = fetchBlurb(book.bookId),
+            chapter = chapter,
+            scope = scope,
+            readerPercent = book.percent
+        )
+        return try {
+            // Kept even if the checks hold it back, so asking again doesn't spend another request.
+            generator.generate(request).also { cache.put(key, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't get a chapter summary", e)
+            setResult(CatchUpResult.Failed)
+            null
         }
     }
 

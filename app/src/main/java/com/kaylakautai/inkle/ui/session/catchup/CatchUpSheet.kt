@@ -91,6 +91,7 @@ internal fun CatchUpSheet(
                 is CatchUpResult.Blocked -> Blocked(result, onChangeChapter, onShowPremise)
                 is CatchUpResult.Premise -> Premise(result, state.summariesAvailable, onChangeChapter, onDismiss)
                 CatchUpResult.Failed -> Failed(onSummarise, onShowPremise)
+                CatchUpResult.LimitReached -> LimitReached(onShowPremise, onDismiss)
             }
         }
     }
@@ -303,6 +304,27 @@ private fun Failed(onTryAgain: () -> Unit, onShowPremise: () -> Unit) {
         InkleOutlinedButton(
             text = stringResource(R.string.catch_up_show_premise),
             onClick = onShowPremise,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun LimitReached(onShowPremise: () -> Unit, onDismiss: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            text = stringResource(R.string.catch_up_limit_reached),
+            color = Ink,
+            style = MaterialTheme.typography.bodyLarge
+        )
+        InkleOutlinedButton(
+            text = stringResource(R.string.catch_up_show_premise),
+            onClick = onShowPremise,
+            modifier = Modifier.fillMaxWidth()
+        )
+        InkleButton(
+            text = stringResource(R.string.catch_up_got_it),
+            onClick = onDismiss,
             modifier = Modifier.fillMaxWidth()
         )
     }

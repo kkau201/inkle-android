@@ -12,6 +12,8 @@ class InkleApp : Application() {
     override fun onCreate() {
         // Hilt injects the fields in super.onCreate().
         super.onCreate()
+        // Must be in place before the first AI request (the provider is per build type).
+        AppCheckSetup.install()
         registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
     }
 }

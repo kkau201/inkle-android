@@ -35,6 +35,9 @@ internal sealed interface CatchUpResult {
 
     /** The summary couldn't be fetched (no connection, or the AI failed). */
     data object Failed : CatchUpResult
+
+    /** Today's allowance of new summaries is used up. */
+    data object LimitReached : CatchUpResult
 }
 
 /** The chapter-summary sheet. Closed while [book] is null. */

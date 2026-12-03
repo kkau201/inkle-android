@@ -5,6 +5,8 @@ import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.repo.BookRepository
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeRecapAgreement
+import com.kaylakautai.inkle.testing.FakeRecapCache
+import com.kaylakautai.inkle.testing.FakeRecapQuota
 import com.kaylakautai.inkle.testing.FakeRecapGenerator
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.str
@@ -34,6 +36,8 @@ class CatchUpViewModelTest : BaseViewModelTest() {
     private val bookRepository = mockk<BookRepository>()
     private val generator = FakeRecapGenerator()
     private val agreement = FakeRecapAgreement(agreed = true)
+    private val cache = FakeRecapCache()
+    private val quota = FakeRecapQuota()
     private lateinit var viewModel: CatchUpViewModel
 
     private val state get() = viewModel.uiState.value
@@ -45,7 +49,7 @@ class CatchUpViewModelTest : BaseViewModelTest() {
     }
 
     private fun createViewModel() {
-        viewModel = CatchUpViewModel(bookRepository, generator, agreement, services())
+        viewModel = CatchUpViewModel(bookRepository, generator, agreement, cache, quota, services())
     }
 
     private fun givenDescription(description: String?) {
@@ -329,6 +333,133 @@ class CatchUpViewModelTest : BaseViewModelTest() {
 
         assertNull(state.book)
         assertEquals(CatchUpResult.Asking, state.result)
+    }
+
+    // endregion
+
+    // region The device cache and the daily limit
+
+    private val key get() = recapCacheKey(bookId, ChapterQuery.Number(12), RecapScope.THIS_CHAPTER)
+
+    @Test
+    fun cache_aNewReply_isKept() = runTest {
+        open()
+
+        summarise("12")
+
+        assertEquals(FakeRecapGenerator.cleanReply(), cache.entries[key])
+        assertEquals(1, quota.taken)
+    }
+
+    @Test
+    fun cache_askingAgain_costsNothing() = runTest {
+        open()
+        summarise("12")
+        viewModel.onChangeChapter()
+
+        summarise("12")
+
+        assertEquals(1, generator.requests.size)
+        assertEquals(1, quota.taken)
+        assertTrue(state.result is CatchUpResult.Ready)
+    }
+
+    @Test
+    fun cache_aKeptReply_isCheckedAgainstTheReadersPositionNow() = runTest {
+        // The reader was further on when this was fetched; now they are at 47% and it is ahead of them.
+        cache.put(key, FakeRecapGenerator.cleanReply().copy(chapterEndPercent = 66, latestEventPercent = 66))
+        open()
+
+        summarise("12")
+
+        assertTrue(generator.requests.isEmpty())
+        assertEquals(BlockReason.AHEAD_OF_READER, (state.result as CatchUpResult.Blocked).reason)
+    }
+
+    @Test
+    fun cache_aReplyHeldBack_isKeptToo() = runTest {
+        generator.reply = FakeRecapGenerator.cleanReply().copy(chapterEndPercent = 66, latestEventPercent = 66)
+        open()
+        summarise("12")
+        viewModel.onChangeChapter()
+
+        summarise("12")
+
+        assertEquals(1, generator.requests.size)
+    }
+
+    @Test
+    fun cache_aFailure_isNotKept_andCanBeTriedAgain() = runTest {
+        generator.failure = IllegalStateException("offline")
+        open()
+        summarise("12")
+        assertEquals(CatchUpResult.Failed, state.result)
+        assertTrue(cache.entries.isEmpty())
+
+        generator.failure = null
+        viewModel.onSummarise()
+        runCurrent()
+
+        assertTrue(state.result is CatchUpResult.Ready)
+    }
+
+    @Test
+    fun cache_aDifferentChapterOrScope_isAnotherRequest() = runTest {
+        open()
+        summarise("12")
+        viewModel.onChangeChapter()
+        summarise("13")
+        viewModel.onChangeChapter()
+        viewModel.onScopeChanged(RecapScope.UP_TO_CHAPTER)
+        viewModel.onSummarise()
+        runCurrent()
+
+        assertEquals(3, generator.requests.size)
+    }
+
+    @Test
+    fun limit_whenTodaysAllowanceIsUsed_nothingIsAsked() = runTest {
+        quota.allowed = 0
+        open()
+
+        summarise("12")
+
+        assertEquals(CatchUpResult.LimitReached, state.result)
+        assertTrue(generator.requests.isEmpty())
+    }
+
+    @Test
+    fun limit_aKeptReplyStillWorksAfterTheAllowanceIsUsed() = runTest {
+        cache.put(key, FakeRecapGenerator.cleanReply())
+        quota.allowed = 0
+        open()
+
+        summarise("12")
+
+        assertTrue(state.result is CatchUpResult.Ready)
+        assertEquals(0, quota.taken)
+    }
+
+    @Test
+    fun limit_theDescriptionIsStillOfferedWhenTheLimitIsReached() = runTest {
+        quota.allowed = 0
+        open()
+        summarise("12")
+
+        viewModel.onShowPremise()
+        runCurrent()
+
+        assertEquals(CatchUpResult.Premise("A girl falls down a rabbit hole."), state.result)
+    }
+
+    @Test
+    fun limit_withoutAnAiService_usesNoAllowance() = runTest {
+        generator.available = false
+        open()
+
+        summarise("12")
+
+        assertEquals(0, quota.taken)
     }
 
     // endregion

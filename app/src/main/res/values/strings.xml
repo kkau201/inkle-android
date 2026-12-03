@@ -280,6 +280,7 @@
     <string name="catch_up_unavailable">Chapter summaries aren’t available yet. Here’s the publisher’s description instead.</string>
     <string name="catch_up_failed">We couldn’t get a summary right now. Check your connection and try again.</string>
     <string name="catch_up_back">Back</string>
+    <string name="catch_up_limit_reached">You’ve used today’s chapter summaries. Try again tomorrow, or ask again for a chapter you’ve already summarised.</string>
     <string name="catch_up_agreement_title">Before you summarise</string>
     <string name="catch_up_agreement_message">Summaries use AI. The book’s title, author and the chapter you type are sent to an AI service. A summary may contain spoilers: it is written from the AI’s general knowledge of the book, and it can get a chapter wrong.</string>
     <string name="catch_up_agreement_agree">I understand, continue</string>

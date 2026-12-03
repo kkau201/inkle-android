@@ -3,8 +3,10 @@ package com.kaylakautai.inkle.testing
 import com.kaylakautai.inkle.ui.session.catchup.CatchUpRequest
 import com.kaylakautai.inkle.ui.session.catchup.ChapterReply
 import com.kaylakautai.inkle.ui.session.catchup.RecapAgreement
+import com.kaylakautai.inkle.ui.session.catchup.RecapCache
 import com.kaylakautai.inkle.ui.session.catchup.RecapConfidence
 import com.kaylakautai.inkle.ui.session.catchup.RecapGenerator
+import com.kaylakautai.inkle.ui.session.catchup.RecapQuota
 import kotlinx.coroutines.CompletableDeferred
 
 /** A [RecapGenerator] that returns what a test sets and records what it was asked. */
@@ -43,3 +45,27 @@ internal class FakeRecapGenerator(override var available: Boolean = true) : Reca
 
 /** A [RecapAgreement] held in memory. */
 internal class FakeRecapAgreement(override var agreed: Boolean = false) : RecapAgreement
+
+/** A [RecapCache] held in memory. */
+internal class FakeRecapCache : RecapCache {
+    val entries = mutableMapOf<String, ChapterReply>()
+
+    override fun get(key: String): ChapterReply? = entries[key]
+
+    override fun put(key: String, reply: ChapterReply) {
+        entries[key] = reply
+    }
+}
+
+/** A [RecapQuota] that allows [allowed] more requests. */
+internal class FakeRecapQuota(var allowed: Int = Int.MAX_VALUE) : RecapQuota {
+    var taken = 0
+        private set
+
+    override fun tryTake(): Boolean {
+        if (allowed <= 0) return false
+        allowed--
+        taken++
+        return true
+    }
+}

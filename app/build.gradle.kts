@@ -164,6 +164,11 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    // Chapter summaries: Gemini through Firebase AI Logic, protected by App Check.
+    implementation(libs.firebase.ai)
+    // The debug provider (for the emulator and local builds) never ships in a release build.
+    debugImplementation(libs.firebase.appcheck.debug)
+    releaseImplementation(libs.firebase.appcheck.playintegrity)
 
     // Credential Manager (Sign in with Google)
     implementation(libs.androidx.credentials)
