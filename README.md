@@ -4,6 +4,19 @@ inkle is a reading app built to learn Firebase and Google Cloud: how to set up a
 
 `google-services.json` is part of the app and stays in git. `secrets.properties` is the Books API key and stays on your machine.
 
+## Adding books
+
+A book can reach the shelf four ways. The first needs a connection; the rest are for books Google doesn't have, or that are quicker to scan than to type.
+
+- **Search** the Google Books catalogue by title or author.
+- **Scan a barcode.** The camera icon at the end of the search field opens Google's code scanner and looks the ISBN up. A match opens its page; no match offers to add the book by hand.
+- **Scan a cover.** Take a photo of the cover, or pick one from the gallery. Text recognition reads the title and author and fills in the add-a-book form, and the form first offers the matching Google Books results. Pick one to preview it, then **Add to shelf** to choose a status and save. The photo is only used to read the text and is deleted straight after.
+- **Add it yourself.** Type a title, authors (each Enter makes a removable pill) and optionally the pages, and choose a status. It works offline and syncs later.
+
+A book added by hand has no Google volume, so its id is `manual:<uuid>`. Its title, authors and pages can be fixed from the book's **Edit** screen, and everything else (sessions, status, notes, stamps) works as for any other book.
+
+Both scanners come from Google Play services, so the app asks for no camera permission and needs a device or emulator with Play services. The scanner and text recognition modules are downloaded by Play services, and the manifest asks for them at install so the first scan doesn't wait. In the emulator, point the virtual scene camera at a barcode or cover image to try them.
+
 ## Books API key
 
 1. In your Google Cloud project, enable **Books API**.
