@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
@@ -25,6 +26,7 @@ import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.details.update.parseFinishedOn
+import com.kaylakautai.inkle.ui.session.catchup.catchUpEligible
 import com.kaylakautai.inkle.ui.details.update.readableLabel
 import com.kaylakautai.inkle.ui.theme.Cover
 import com.kaylakautai.inkle.ui.theme.Ink
@@ -37,21 +39,36 @@ internal fun SelectedBook(
     sessions: List<MSession>,
     onStartLog: () -> Unit,
     onMarkFinished: () -> Unit,
+    onCatchUp: (MBook, Int) -> Unit,
     onRemove: (MSession) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val place = book.readingPlace(sessions)
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BookHeading(book)
-        PagesRead(place = book.readingPlace(sessions), total = book.pageCount?.takeIf { it > 0 })
+        PagesRead(place = place, total = book.pageCount?.takeIf { it > 0 })
         Spacer(modifier = Modifier.height(12.dp))
         InkleButton(
             text = stringResource(R.string.session_log),
             onClick = onStartLog
         )
+        // Always there for a book that can have a chapter summarised, however long since the last session.
+        if (catchUpEligible(book, place)) {
+            Text(
+                text = stringResource(R.string.catch_up_link),
+                color = Muted,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { onCatchUp(book, place) }
+                    // A comfortable tap target around the short label.
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
         Text(
             text = stringResource(R.string.session_finish_confirm),
             color = Muted,

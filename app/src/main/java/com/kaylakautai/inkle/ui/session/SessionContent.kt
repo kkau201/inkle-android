@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
 import com.kaylakautai.inkle.ui.theme.AppTheme
@@ -39,6 +40,7 @@ fun SessionContent(
     onRemove: (MSession) -> Unit,
     onRetry: () -> Unit,
     onMarkFinished: () -> Unit,
+    onCatchUpClick: (MBook, Int) -> Unit,
     onFinishRatingChanged: (Int) -> Unit,
     onFinishNoteChanged: (String) -> Unit,
     onCancelFinish: () -> Unit,
@@ -87,6 +89,7 @@ fun SessionContent(
                         sessions = state.sessions.filter { it.googleBookId == book.shelfId() },
                         onStartLog = onStartLog,
                         onMarkFinished = onMarkFinished,
+                        onCatchUp = onCatchUpClick,
                         onRemove = onRemove,
                         modifier = Modifier.padding(horizontal = AppTheme.spacing.mdSpacing)
                     )

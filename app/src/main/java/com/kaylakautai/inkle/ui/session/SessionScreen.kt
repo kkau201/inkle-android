@@ -17,13 +17,18 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.common.observeLifecycle
+import com.kaylakautai.inkle.ui.session.catchup.CatchUpSheet
+import com.kaylakautai.inkle.ui.session.catchup.CatchUpViewModel
 
 @Composable
 fun SessionScreen(
     viewModel: SessionViewModel = hiltViewModel(),
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
+    // Inside the body, not a parameter: it is internal, and a public function can't expose it.
+    val catchUpViewModel: CatchUpViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val catchUp by catchUpViewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -48,11 +53,26 @@ fun SessionScreen(
             onRemove = viewModel::onRemoveSession,
             onRetry = viewModel::onRetryClick,
             onMarkFinished = viewModel::onMarkFinishedClick,
+            onCatchUpClick = catchUpViewModel::onOpen,
             onFinishRatingChanged = viewModel::onFinishRatingChanged,
             onFinishNoteChanged = viewModel::onFinishNoteChanged,
             onCancelFinish = viewModel::onCancelFinish,
             onConfirmFinish = viewModel::onConfirmFinish,
             modifier = Modifier.padding(padding)
+        )
+    }
+
+    catchUp.book?.let { book ->
+        CatchUpSheet(
+            state = catchUp,
+            book = book,
+            onModeChanged = catchUpViewModel::onModeChanged,
+            onInputChanged = catchUpViewModel::onInputChanged,
+            onScopeChanged = catchUpViewModel::onScopeChanged,
+            onSummarise = catchUpViewModel::onSummarise,
+            onChangeChapter = catchUpViewModel::onChangeChapter,
+            onShowPremise = catchUpViewModel::onShowPremise,
+            onDismiss = catchUpViewModel::onDismiss
         )
     }
 
