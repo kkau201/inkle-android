@@ -7,6 +7,11 @@ import com.kaylakautai.inkle.model.StoredSession
 import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.model.BookStatus
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
 /** The sessions logged for one day: [readOn] is the day as stored, null for none recorded. */
@@ -103,8 +108,8 @@ internal fun readingEntry(
 internal fun MBook.readingPlace(sessions: List<MSession>): Int {
     if (bookStatus == BookStatus.LIBRARY) return 0
     currentPage?.takeIf { it > 0 }?.let { return it }
-    val id = shelfId() ?: return 0
-    return sessions.filter { it.googleBookId == id }.sumOf { it.pages ?: 0 }
+    val bookId = googleBookId ?: id ?: return 0
+    return sessions.filter { it.googleBookId == bookId }.sumOf { it.pages ?: 0 }
 }
 
 /**
@@ -157,4 +162,45 @@ internal fun finishUpdates(
     put(StoredBook.RATING, rating.takeIf { it in 1..5 }?.toDouble())
     val note = noteInput.trim()
     if (note != storedNotes.orEmpty().trim()) put(StoredBook.NOTES, note)
+}
+
+/** Returns true if any session in the list was logged on [today]. */
+internal fun List<MSession>.hasReadToday(
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault()
+): Boolean = any { session ->
+    session.readAt?.let {
+        Instant.ofEpochSecond(it.seconds).atZone(zone).toLocalDate() == today
+    } ?: false
+}
+
+/** Status for a single day in the weekly reading row. */
+internal data class WeeklyDayStatus(
+    val dayOfWeek: DayOfWeek,
+    val date: LocalDate,
+    val hasRead: Boolean,
+    val isToday: Boolean,
+    val isFuture: Boolean
+)
+
+/** Returns status for each day of the current week (Monday through Sunday) containing [today]. */
+internal fun List<MSession>.weeklyReadingStatus(
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault()
+): List<WeeklyDayStatus> {
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val readDates = mapNotNull { session ->
+        session.readAt?.let { Instant.ofEpochSecond(it.seconds).atZone(zone).toLocalDate() }
+    }.toSet()
+
+    return (0..6).map { offset ->
+        val date = monday.plusDays(offset.toLong())
+        WeeklyDayStatus(
+            dayOfWeek = date.dayOfWeek,
+            date = date,
+            hasRead = date in readDates,
+            isToday = date == today,
+            isFuture = date.isAfter(today)
+        )
+    }
 }

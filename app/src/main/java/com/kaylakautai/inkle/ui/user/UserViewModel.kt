@@ -74,6 +74,11 @@ class UserViewModel @Inject constructor(
                     uiState.update { it.copy(books = books) }
                 }
             }
+            viewModelScope.launch {
+                fireRepository.sessions.collect { sessions ->
+                    uiState.update { it.copy(sessions = sessions) }
+                }
+            }
         }
         viewModelScope.launch {
             try {

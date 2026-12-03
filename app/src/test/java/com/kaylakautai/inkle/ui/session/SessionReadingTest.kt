@@ -1,10 +1,16 @@
 package com.kaylakautai.inkle.ui.session
 
+import com.google.firebase.Timestamp
+import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.StoredSession
 import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.ui.details.update.finishedOn
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -252,6 +258,61 @@ class SessionReadingTest {
         val updates = finishUpdates(finishedOn(2025, 3, 5), rating = 0, noteInput = "", storedNotes = "Old")
 
         assertEquals("", updates[StoredBook.NOTES])
+    }
+
+    // endregion
+
+    // region habit tracker / read today
+
+    private val zone = ZoneId.of("UTC")
+    private val today = LocalDate.of(2026, 12, 3) // Thursday
+
+    private fun sessionAt(date: LocalDate): MSession {
+        val instant = date.atStartOfDay(zone).toInstant()
+        val timestamp = Timestamp(instant.epochSecond, instant.nano)
+        return TestData.session.copy(readAt = timestamp)
+    }
+
+    @Test
+    fun hasReadToday_sessionLoggedToday_returnsTrue() {
+        val sessions = listOf(sessionAt(today))
+        assertTrue(sessions.hasReadToday(today = today, zone = zone))
+    }
+
+    @Test
+    fun hasReadToday_sessionLoggedYesterday_returnsFalse() {
+        val sessions = listOf(sessionAt(today.minusDays(1)))
+        assertFalse(sessions.hasReadToday(today = today, zone = zone))
+    }
+
+    @Test
+    fun hasReadToday_noSessions_returnsFalse() {
+        assertFalse(emptyList<MSession>().hasReadToday(today = today, zone = zone))
+    }
+
+    @Test
+    fun weeklyReadingStatus_returnsSevenDaysMonThroughSun() {
+        val wednesday = today.minusDays(1) // 2026-12-02
+        val sessions = listOf(sessionAt(wednesday), sessionAt(today))
+
+        val status = sessions.weeklyReadingStatus(today = today, zone = zone)
+
+        assertEquals(7, status.size)
+        assertEquals(DayOfWeek.MONDAY, status[0].dayOfWeek)
+        assertEquals(DayOfWeek.SUNDAY, status[6].dayOfWeek)
+
+        // Wednesday
+        assertTrue(status[2].hasRead)
+        assertFalse(status[2].isToday)
+
+        // Thursday (Today)
+        assertTrue(status[3].hasRead)
+        assertTrue(status[3].isToday)
+        assertFalse(status[3].isFuture)
+
+        // Friday (Future)
+        assertFalse(status[4].hasRead)
+        assertTrue(status[4].isFuture)
     }
 
     // endregion

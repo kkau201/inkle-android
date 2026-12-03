@@ -47,10 +47,11 @@ internal fun SelectedBook(
     modifier: Modifier = Modifier
 ) {
     val place = book.readingPlace(sessions)
+    val hasReadToday = sessions.hasReadToday()
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         PagesRead(place = place, total = book.pageCount?.takeIf { it > 0 })
         BookActions(
@@ -59,6 +60,13 @@ internal fun SelectedBook(
             onStartLog = onStartLog,
             onMarkFinished = onMarkFinished
         )
+        if (hasReadToday) {
+            Text(
+                text = "✓ " + stringResource(R.string.habit_read_today),
+                color = Muted,
+                style = MaterialTheme.typography.labelMedium
+            )
+        }
     }
 }
 

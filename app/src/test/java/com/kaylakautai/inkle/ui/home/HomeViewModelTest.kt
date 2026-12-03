@@ -15,6 +15,7 @@ import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.ui.model.Avatar
+import com.kaylakautai.inkle.model.MSession
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -33,9 +34,11 @@ class HomeViewModelTest : BaseViewModelTest() {
     private val authRepository = FakeAuthRepository().apply { current = TestData.authUser }
     private val cachedUser = MutableStateFlow<MUser?>(null)
     private val liveBooks = MutableStateFlow<List<MBook>>(emptyList())
+    private val liveSessions = MutableStateFlow<List<MSession>>(emptyList())
     private val fireRepository = mockk<FireRepository>().also { repo ->
         every { repo.user } returns cachedUser
         every { repo.savedBooks } returns liveBooks
+        every { repo.sessions } returns liveSessions
     }
     private lateinit var viewModel: HomeViewModel
 

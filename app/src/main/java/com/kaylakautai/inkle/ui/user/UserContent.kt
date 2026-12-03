@@ -23,6 +23,7 @@ import com.kaylakautai.inkle.BuildConfig
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.DEFAULT_READING_GOAL
 import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.ui.model.Avatar
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Ink
@@ -41,6 +42,7 @@ fun UserContent(
     year: Int,
     userAvatar: Avatar? = null,
     books: List<MBook> = emptyList(),
+    sessions: List<MSession> = emptyList(),
     booksFailed: Boolean = false,
     booksLoaded: Boolean = true,
     onRetryBooks: () -> Unit = {},
@@ -71,6 +73,10 @@ fun UserContent(
             bio = userBio.asProfileText(),
             avatar = userAvatar,
             onEditClick = onUpdateClick,
+            modifier = Modifier.padding(horizontal = pagePadding)
+        )
+        WeeklyReadingRow(
+            sessions = sessions,
             modifier = Modifier.padding(horizontal = pagePadding)
         )
         EmailVerificationCard(

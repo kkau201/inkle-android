@@ -11,6 +11,7 @@ import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.getProfileOrThrow
+import com.kaylakautai.inkle.ui.session.hasReadToday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,6 +70,11 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             fireRepository.user.filterNotNull().collect { user ->
                 uiState.update { it?.copy(displayName = user.displayName, userAvatar = user.avatar) }
+            }
+        }
+        viewModelScope.launch {
+            fireRepository.sessions.collect { sessions ->
+                uiState.update { it?.copy(hasReadToday = sessions.hasReadToday()) }
             }
         }
     }

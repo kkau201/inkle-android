@@ -66,6 +66,9 @@
     <string name="search_idle">Browse the stacks</string>
     <string name="search_idle_body">Look up any book and save it to your shelf.</string>
     <string name="search_idle_add_manually">Add a book yourself</string>
+    <string name="habit_read_today">Read today</string>
+    <string name="habit_not_read_today">Haven’t read today</string>
+    <string name="habit_weekly_activity">Weekly Reading Activity</string>
     <string name="search_add_manually_title">Can’t find your book?</string>
     <string name="search_add_manually_body">Add it yourself with its title, authors and pages.</string>
     <string name="search_add_manually">Add it yourself</string>
