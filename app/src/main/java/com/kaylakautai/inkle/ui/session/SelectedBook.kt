@@ -7,28 +7,22 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
@@ -40,8 +34,8 @@ import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 
 /**
- * The carousel's selected book: its progress, a row of actions, and a line that opens its journal
- * in a sheet. Its title and author are not repeated here: they're on its cover above.
+ * The carousel's selected book: its progress and a row of actions. Its title and author are not
+ * repeated here (they're on its cover above), and its journal opens from the cover.
  */
 @Composable
 internal fun SelectedBook(
@@ -101,23 +95,53 @@ private fun BookActions(
     }
 }
 
-/** A progress bar from the page reached when the length is known, otherwise whichever count there is. */
+/**
+ * A progress bar from the page reached when the length is known, otherwise whichever count there
+ * is. It always takes the room of the full progress bar, so the book above and the buttons below
+ * stay where they are when swiping between books with and without progress.
+ */
 @Composable
 private fun PagesRead(place: Int, total: Int?) {
-    when {
-        total != null && place > 0 -> BookProgress(logged = place, total = total)
-        place > 0 -> Text(
-            text = stringResource(R.string.session_on_page, place),
-            color = Muted,
-            style = MaterialTheme.typography.bodyLarge
-        )
-        total != null -> Text(
-            text = stringResource(R.string.home_pages, total),
-            color = Muted,
-            style = MaterialTheme.typography.bodyLarge
-        )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(progressHeight()),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            total != null && place > 0 -> BookProgress(logged = place, total = total)
+            place > 0 -> Text(
+                text = stringResource(R.string.session_on_page, place),
+                color = Muted,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            total != null -> Text(
+                text = stringResource(R.string.home_pages, total),
+                color = Muted,
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
     }
 }
+
+/**
+ * The height of [BookProgress]: its percentage, its bar and its page count, with the gaps between.
+ * Worked out from the text styles, so it still fits when the reader's text size is larger.
+ */
+@Composable
+private fun progressHeight(): Dp {
+    val typography = MaterialTheme.typography
+    return with(LocalDensity.current) {
+        lineHeight(typography.titleLarge) + lineHeight(typography.bodyLarge)
+    } + ProgressBarHeight + ProgressGap * 2
+}
+
+private val ProgressBarHeight = 4.dp
+private val ProgressGap = 8.dp
+
+/** The height of one line in [style], falling back to a typical ratio when it sets no line height. */
+private fun Density.lineHeight(style: TextStyle): Dp =
+    (if (style.lineHeight.isSp) style.lineHeight else style.fontSize * 1.4f).toDp()
 
 @Composable
 private fun BookProgress(logged: Int, total: Int) {
@@ -126,7 +150,7 @@ private fun BookProgress(logged: Int, total: Int) {
     Column(
         modifier = Modifier.fillMaxWidth(0.72f),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(ProgressGap)
     ) {
         Text(
             text = stringResource(R.string.session_progress, percent),
@@ -136,14 +160,14 @@ private fun BookProgress(logged: Int, total: Int) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
+                .height(ProgressBarHeight)
                 .clip(CircleShape)
                 .background(Cover)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(fraction)
-                    .height(4.dp)
+                    .height(ProgressBarHeight)
                     .background(Ink)
             )
         }
