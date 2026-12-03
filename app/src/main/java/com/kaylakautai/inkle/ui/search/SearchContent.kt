@@ -189,57 +189,60 @@ fun SearchResultsContent(
 
 @Composable
 private fun SearchIdleContent(onAddManuallyClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxSize()
-            // The keyboard leaves little room; scroll rather than clip.
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppTheme.spacing.mdSpacing)
-            .padding(top = 32.dp, bottom = 32.dp)
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(
-                if (isAppInDarkTheme()) R.drawable.illustration_browse_shelves_night
-                else R.drawable.illustration_browse_shelves
-            ),
-            // Decorative: the text below says what to do.
-            contentDescription = null,
-            modifier = Modifier.width(180.dp)
-        )
-        Text(
-            text = stringResource(R.string.search_idle),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 20.dp)
-        )
-        Text(
-            text = stringResource(R.string.search_idle_body),
-            color = Muted,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .widthIn(max = 320.dp)
-                .padding(top = 8.dp)
-        )
-        OrDivider(
-            modifier = Modifier
-                .widthIn(max = 320.dp)
-                .padding(top = 20.dp)
-        )
-        // For a book that isn't in Google Books, or when there's no signal: subtle text button.
-        Text(
-            text = stringResource(R.string.search_idle_add_manually),
-            color = Muted,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onAddManuallyClick)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        )
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppTheme.spacing.mdSpacing)
+                .padding(bottom = 56.dp)
+        ) {
+            Image(
+                painter = painterResource(
+                    if (isAppInDarkTheme()) R.drawable.illustration_browse_shelves_night
+                    else R.drawable.illustration_browse_shelves
+                ),
+                // Decorative: the text below says what to do.
+                contentDescription = null,
+                modifier = Modifier.width(180.dp)
+            )
+            Text(
+                text = stringResource(R.string.search_idle),
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 20.dp)
+            )
+            Text(
+                text = stringResource(R.string.search_idle_body),
+                color = Muted,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .widthIn(max = 320.dp)
+                    .padding(top = 8.dp)
+            )
+            OrDivider(
+                modifier = Modifier
+                    .widthIn(max = 320.dp)
+                    .padding(top = 20.dp)
+            )
+            // For a book that isn't in Google Books, or when there's no signal: subtle text button.
+            Text(
+                text = stringResource(R.string.search_idle_add_manually),
+                color = Muted,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onAddManuallyClick)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
     }
 }
 
@@ -278,21 +281,25 @@ private fun SearchMessage(
     modifier: Modifier = Modifier,
     action: @Composable () -> Unit = {}
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppTheme.spacing.mdSpacing)
-            .padding(top = 32.dp, bottom = 32.dp)
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center
-        )
-        action()
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppTheme.spacing.mdSpacing)
+                .padding(bottom = 56.dp)
+        ) {
+            Text(
+                text = text,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center
+            )
+            action()
+        }
     }
 }
 
@@ -332,48 +339,52 @@ fun SearchResults(
     }
 }
 
-/** Shown when a search returns no books: a layout sitting nicely below the search bar. */
+/** Shown when a search returns no books: a layout optically centered on the screen. */
 @Composable
 private fun NoResultsContent(
     onAddManuallyClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppTheme.spacing.mdSpacing)
-            .padding(top = 16.dp, bottom = 32.dp)
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(R.drawable.blot_searching),
-            contentDescription = null,
-            modifier = Modifier.width(140.dp)
-        )
-        Text(
-            text = stringResource(R.string.no_results),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp)
-        )
-        Text(
-            text = stringResource(R.string.no_results_body),
-            color = Muted,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .widthIn(max = 320.dp)
-                .padding(top = 8.dp)
-        )
-        InkleOutlinedButton(
-            text = stringResource(R.string.search_add_manually),
-            onClick = onAddManuallyClick,
-            modifier = Modifier
-                .widthIn(max = 320.dp)
-                .padding(top = 20.dp)
-        )
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = AppTheme.spacing.mdSpacing)
+                .padding(bottom = 56.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.blot_searching),
+                contentDescription = null,
+                modifier = Modifier.width(140.dp)
+            )
+            Text(
+                text = stringResource(R.string.no_results),
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+            Text(
+                text = stringResource(R.string.no_results_body),
+                color = Muted,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .widthIn(max = 320.dp)
+                    .padding(top = 8.dp)
+            )
+            InkleOutlinedButton(
+                text = stringResource(R.string.search_add_manually),
+                onClick = onAddManuallyClick,
+                modifier = Modifier
+                    .widthIn(max = 320.dp)
+                    .padding(top = 20.dp)
+            )
+        }
     }
 }
 
