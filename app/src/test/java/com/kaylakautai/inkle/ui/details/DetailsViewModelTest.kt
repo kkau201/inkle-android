@@ -6,7 +6,6 @@ import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.StoredBook
-import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.UpdateBook
@@ -813,33 +812,6 @@ class DetailsViewModelTest : BaseViewModelTest() {
         // The book is still the manual one, now with its progress.
         assertEquals(manualBook.googleBookId, state.book?.googleBookId)
         assertEquals("Dune", state.book?.title)
-    }
-
-    @Test
-    fun manualBook_savedOne_canHaveItsDetailsEdited() = runTest {
-        collectNavigation()
-        firestore.books += manualBook
-        open(manualBook.googleBookId!!)
-
-        assertTrue(viewModel.canEditDetails)
-        viewModel.onEditDetailsClick()
-
-        assertEquals(
-            NavigateTo(AddBook(editBookId = manualBook.googleBookId)),
-            navigationEvents.filterIsInstance<NavigateTo>().last()
-        )
-    }
-
-    @Test
-    fun googleBook_cannotHaveItsDetailsEdited() = runTest {
-        collectNavigation()
-        open(TestData.readingBook.googleBookId!!)
-        navigationEvents.clear()
-
-        assertFalse(viewModel.canEditDetails)
-        viewModel.onEditDetailsClick()
-
-        assertTrue(navigationEvents.filterIsInstance<NavigateTo>().isEmpty())
     }
 
     // endregion

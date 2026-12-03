@@ -115,13 +115,7 @@ fun AddBookContent(
                 .padding(top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
-            if (state.isEditing) {
-                Text(
-                    text = stringResource(R.string.edit_book_intro),
-                    color = Muted,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            } else if (!state.checkBeforeSaving) {
+            if (!state.checkBeforeSaving) {
                 Text(
                     text = stringResource(R.string.add_book_intro),
                     color = Muted,
@@ -177,17 +171,14 @@ fun AddBookContent(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
-            // Editing only fixes the details: the status is changed from the book's own page.
-            if (!state.isEditing) {
-                StatusField(
-                    state = state,
-                    onStatusChanged = onStatusChanged,
-                    onCurrentPageChanged = onCurrentPageChanged,
-                    onFinishedYearChanged = onFinishedYearChanged,
-                    onFinishedMonthChanged = onFinishedMonthChanged,
-                    onFinishedDayChanged = onFinishedDayChanged
-                )
-            }
+            StatusField(
+                state = state,
+                onStatusChanged = onStatusChanged,
+                onCurrentPageChanged = onCurrentPageChanged,
+                onFinishedYearChanged = onFinishedYearChanged,
+                onFinishedMonthChanged = onFinishedMonthChanged,
+                onFinishedDayChanged = onFinishedDayChanged
+            )
         }
         Row(
             modifier = Modifier
@@ -204,7 +195,7 @@ fun AddBookContent(
                 modifier = Modifier.weight(1f)
             )
             InkleButton(
-                text = stringResource(if (state.isEditing) R.string.edit_book_save else R.string.add_book_save),
+                text = stringResource(R.string.add_book_save),
                 enabled = !state.saving,
                 onClick = onSaveClick,
                 modifier = Modifier.weight(1f)
@@ -213,6 +204,7 @@ fun AddBookContent(
     }
 }
 
+/** Type a name and press Enter: it becomes a pill that can be removed, and the next one can be typed. */
 /** The heading over the form after a cover scan, with the reminder to check what was read. */
 @Composable
 private fun ScannedFormHeading(title: String) {
@@ -484,7 +476,6 @@ private fun CoverLines(
     }
 }
 
-/** Type a name and press Enter: it becomes a pill that can be removed, and the next one can be typed. */
 @Composable
 private fun AuthorsField(
     state: AddBookUiState,

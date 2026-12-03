@@ -22,8 +22,6 @@ data class CoverMatch(
  * resolved to text, shown under their field, and cleared when that field changes.
  */
 data class AddBookUiState(
-    /** Editing the details of a saved manual book: no status, and saving changes it in place. */
-    val isEditing: Boolean = false,
     /** The fields were guessed from a cover photo: show a reminder to check them. */
     val checkBeforeSaving: Boolean = false,
     /** Lines read from the cover; each can be used as the title or added as an author. */

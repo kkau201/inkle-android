@@ -12,7 +12,6 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.isManualBookId
-import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.UpdateBook
@@ -499,14 +498,6 @@ class DetailsViewModel @AssistedInject constructor(
 
     fun navToUpdateScreen() {
         navigate(NavigateTo(UpdateBook(args.bookId)))
-    }
-
-    /** Whether this book's title, authors and pages can be fixed: only a saved manual book's can. */
-    val canEditDetails: Boolean get() = isManual && uiState.value.isSaved
-
-    /** Opens the add-a-book form on this saved manual book, to fix its title, authors or pages. */
-    fun onEditDetailsClick() {
-        if (canEditDetails) navigate(NavigateTo(AddBook(editBookId = args.bookId)))
     }
 
     @AssistedFactory

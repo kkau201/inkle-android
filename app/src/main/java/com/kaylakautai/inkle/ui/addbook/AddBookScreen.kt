@@ -51,7 +51,7 @@ fun AddBookScreen(
         topBar = {
             InkleAppBarNav(
                 backgroundColor = MaterialTheme.colorScheme.background,
-                title = stringResource(if (uiState.isEditing) R.string.edit_book_title else R.string.add_book_title),
+                title = stringResource(R.string.add_book_title),
                 navIconTint = Ink,
                 onNavIconClick = viewModel::navigateBack
             )

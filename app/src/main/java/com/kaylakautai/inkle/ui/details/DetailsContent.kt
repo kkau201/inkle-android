@@ -31,11 +31,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.google.firebase.Timestamp
@@ -94,9 +92,7 @@ fun DetailsScreenContent(
     modifier: Modifier = Modifier,
     showingShelfCopy: Boolean = false,
     readingPlace: Int = 0,
-    finishedDateLabel: String? = null,
-    /** Fix the title, authors or pages. Only given for a saved book added by hand. */
-    onEditDetailsClick: (() -> Unit)? = null
+    finishedDateLabel: String? = null
 ) {
     val cloth = shelfSwatches(listOf(book.shelfKey())).first().cloth
     Column(
@@ -108,7 +104,7 @@ fun DetailsScreenContent(
         verticalArrangement = Arrangement.spacedBy(28.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            BookHeading(book = book, cloth = cloth, onEditDetailsClick = onEditDetailsClick)
+            BookHeading(book = book, cloth = cloth)
             BookTags(tags = book.tags())
             if (showingShelfCopy) ShelfCopyCallout()
         }
@@ -186,8 +182,7 @@ private fun ShelfCopyCallout(modifier: Modifier = Modifier) {
 @Composable
 private fun BookHeading(
     book: MBook,
-    cloth: Color,
-    onEditDetailsClick: (() -> Unit)? = null
+    cloth: Color
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -217,17 +212,6 @@ private fun BookHeading(
                     text = meta,
                     color = Muted,
                     style = MaterialTheme.typography.bodySmall
-                )
-            }
-            onEditDetailsClick?.let { edit ->
-                Text(
-                    text = stringResource(R.string.details_edit_details),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.labelLarge,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier
-                        .clickable(role = Role.Button, onClick = edit)
-                        .padding(top = 4.dp, bottom = 4.dp)
                 )
             }
         }

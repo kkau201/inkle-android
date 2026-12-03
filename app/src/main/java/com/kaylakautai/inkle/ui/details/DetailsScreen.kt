@@ -75,7 +75,6 @@ fun DetailsScreen(
                 readingPlace = uiState.readingPlace,
                 finishedDateLabel = uiState.finishedDateLabel,
                 onStatusClick = viewModel::onChooseStatus,
-                onEditDetailsClick = viewModel::onEditDetailsClick.takeIf { viewModel.canEditDetails },
                 modifier = Modifier.padding(padding),
                 showingShelfCopy = uiState.showingShelfCopy
             )

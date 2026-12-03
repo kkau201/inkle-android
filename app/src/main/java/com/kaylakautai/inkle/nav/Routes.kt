@@ -39,12 +39,7 @@ data class AddBook(
     /** The fields were read off a cover photo, so the form asks the reader to check them. */
     val fromCover: Boolean = false,
     /** The readable lines on the cover, offered as chips and used to look for matches. */
-    val coverLines: List<String> = emptyList(),
-    /**
-     * Edit the details of this saved manual book (its `manual:` id) instead of adding a new one.
-     * The form starts from the saved copy and the other arguments are ignored.
-     */
-    val editBookId: String? = null
+    val coverLines: List<String> = emptyList()
 ) : NavKey
 
 @Serializable
