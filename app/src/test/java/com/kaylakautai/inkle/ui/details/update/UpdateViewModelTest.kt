@@ -539,6 +539,205 @@ class UpdateViewModelTest : BaseViewModelTest() {
 
     // endregion
 
+    // region Fixing the details of a book added by hand
+
+    /** Added by hand with a typo, and already 100 pages in. */
+    private val typoBook = readingBook.copy(
+        id = "manual-doc",
+        googleBookId = "manual:3f2c9a1e-0000-4000-8000-000000000003",
+        title = "Dnue",
+        authors = listOf("Frank Herbet"),
+        pageCount = 400,
+        currentPage = 100
+    )
+
+    private fun openTypoBook() {
+        firestore.books += typoBook
+        open(typoBook.googleBookId!!)
+    }
+
+    @Test
+    fun details_manualBook_startsFromTheSavedCopy() = runTest {
+        openTypoBook()
+
+        assertTrue(state.isManual)
+        assertEquals("Dnue", state.titleInput)
+        assertEquals(listOf("Frank Herbet"), state.authors)
+        assertEquals("400", state.pagesInput)
+    }
+
+    @Test
+    fun details_googleBook_hasNoDetailsToEdit() = runTest {
+        open(readingBook.googleBookId!!)
+        viewModel.onTitleChanged("Something else")
+        viewModel.onNoteInputChanged("a note")
+
+        viewModel.onSaveClick()
+
+        assertFalse(state.isManual)
+        // Only the note: a Google book's title is never written.
+        assertEquals(setOf(StoredBook.NOTES), lastUpdate().keys)
+    }
+
+    @Test
+    fun details_saveWritesTheFixesWithTheOtherChangesInOneUpdate() = runTest {
+        collectNavigation()
+        openTypoBook()
+        viewModel.onTitleChanged("  Dune ")
+        viewModel.onRemoveAuthor("Frank Herbet")
+        viewModel.onAuthorInputChanged("Frank Herbert")
+        viewModel.onAddAuthor()
+        viewModel.onPagesChanged("412")
+        viewModel.onNoteInputChanged("Spice")
+
+        viewModel.onSaveClick()
+
+        val (id, updates) = firestore.bookUpdates.single()
+        assertEquals("manual-doc", id)
+        assertEquals(
+            mapOf(
+                StoredBook.NOTES to "Spice",
+                StoredBook.TITLE to "Dune",
+                StoredBook.AUTHORS to listOf("Frank Herbert"),
+                StoredBook.PAGE_COUNT to 412
+            ),
+            updates
+        )
+        assertEquals(str(R.string.update_book_success), appUi.toastFlow.value)
+        assertEquals(listOf<NavigationEvent?>(NavigateBack), navigationEvents)
+    }
+
+    @Test
+    fun details_onlyWhatChangedIsWritten() = runTest {
+        openTypoBook()
+        viewModel.onTitleChanged("Dune")
+
+        viewModel.onSaveClick()
+
+        assertEquals(mapOf<String, Any?>(StoredBook.TITLE to "Dune"), lastUpdate())
+    }
+
+    @Test
+    fun details_nothingChanged_saysSoAndWritesNothing() = runTest {
+        openTypoBook()
+
+        viewModel.onSaveClick()
+
+        assertTrue(firestore.bookUpdates.isEmpty())
+        assertEquals(str(R.string.update_no_changes_made), appUi.toastFlow.value)
+    }
+
+    @Test
+    fun details_aNameTypedButNotEntered_isNotLost() = runTest {
+        openTypoBook()
+        viewModel.onAuthorInputChanged("Brian Herbert")
+
+        viewModel.onSaveClick()
+
+        assertEquals(listOf("Frank Herbet", "Brian Herbert"), lastUpdate()[StoredBook.AUTHORS])
+    }
+
+    @Test
+    fun details_clearingAuthorsAndPages_removesThoseFields() = runTest {
+        openTypoBook()
+        viewModel.onRemoveAuthor("Frank Herbet")
+        viewModel.onPagesChanged("")
+
+        viewModel.onSaveClick()
+
+        val updates = lastUpdate()
+        assertTrue(updates.containsKey(StoredBook.AUTHORS))
+        assertNull(updates[StoredBook.AUTHORS])
+        assertTrue(updates.containsKey(StoredBook.PAGE_COUNT))
+        assertNull(updates[StoredBook.PAGE_COUNT])
+    }
+
+    @Test
+    fun details_titleIsRequired() = runTest {
+        openTypoBook()
+        viewModel.onTitleChanged("   ")
+
+        viewModel.onSaveClick()
+
+        assertEquals(str(R.string.add_book_title_required), state.titleError)
+        assertTrue(firestore.bookUpdates.isEmpty())
+    }
+
+    @Test
+    fun details_tooManyAuthors_isRejected() = runTest {
+        openTypoBook()
+        repeat(StoredBook.MAX_AUTHORS) { index ->
+            viewModel.onAuthorInputChanged("Author $index")
+            viewModel.onAddAuthor()
+        }
+        viewModel.onAuthorInputChanged("One too many")
+
+        viewModel.onSaveClick()
+
+        assertNotNull(state.authorsError)
+        assertTrue(firestore.bookUpdates.isEmpty())
+    }
+
+    @Test
+    fun details_fewerPagesThanTheReaderHasReached_isRejected() = runTest {
+        openTypoBook()
+        viewModel.onPagesChanged("99")
+
+        viewModel.onSaveClick()
+
+        assertEquals(str(R.string.update_pages_below_progress), state.pagesError)
+        assertTrue(firestore.bookUpdates.isEmpty())
+    }
+
+    @Test
+    fun details_pagesEqualToProgress_areAllowed() = runTest {
+        openTypoBook()
+        viewModel.onPagesChanged("100")
+
+        viewModel.onSaveClick()
+
+        assertEquals(100, lastUpdate()[StoredBook.PAGE_COUNT])
+    }
+
+    @Test
+    fun details_pagesBelowTheOldProgress_areAllowedOnceNoLongerReading() = runTest {
+        openTypoBook()
+        viewModel.onStatusChanged(BookStatus.LIBRARY)
+        viewModel.onPagesChanged("50")
+
+        viewModel.onSaveClick()
+
+        assertEquals(50, lastUpdate()[StoredBook.PAGE_COUNT])
+    }
+
+    @Test
+    fun details_aProblemHereIsShownTogetherWithOneInTheStatus() = runTest {
+        openTypoBook()
+        viewModel.onTitleChanged("")
+        viewModel.onStatusChanged(BookStatus.FINISHED)
+        viewModel.onFinishedMonthChanged(2)
+        viewModel.onFinishedDayChanged("31")
+
+        viewModel.onSaveClick()
+
+        assertNotNull(state.titleError)
+        assertTrue(state.finishedOnError)
+        assertTrue(firestore.bookUpdates.isEmpty())
+    }
+
+    @Test
+    fun details_editingTheTitleClearsItsError() = runTest {
+        openTypoBook()
+        viewModel.onTitleChanged("")
+        viewModel.onSaveClick()
+
+        viewModel.onTitleChanged("Dune")
+
+        assertNull(state.titleError)
+    }
+
+    // endregion
+
     @Test
     fun cancel_goesBack() = runTest {
         collectNavigation()

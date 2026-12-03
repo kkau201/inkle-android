@@ -14,6 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.ui.components.AuthorsField
 import com.kaylakautai.inkle.ui.components.InkleFieldLabel
 import com.kaylakautai.inkle.ui.components.InkleTextField
 import com.kaylakautai.inkle.model.MBook
@@ -39,10 +44,33 @@ import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.OnInk
 
 
+/** The title, authors and pages of a book added by hand, as typed. */
+data class BookDetailsFields(
+    val title: String,
+    val titleError: String?,
+    val authors: List<String>,
+    val authorInput: String,
+    val authorsError: String?,
+    val pages: String,
+    val pagesError: String?
+)
+
+/** What typing in [BookDetailsFields] does. */
+data class BookDetailsActions(
+    val onTitleChanged: (String) -> Unit,
+    val onAuthorInputChanged: (String) -> Unit,
+    val onAddAuthor: () -> Unit,
+    val onRemoveAuthor: (String) -> Unit,
+    val onPagesChanged: (String) -> Unit
+)
+
 @Composable
 fun UpdateScreenContent(
     modifier: Modifier = Modifier,
     book: MBook,
+    /** Only for a book added by hand: its title, authors and pages can be fixed here. */
+    details: BookDetailsFields? = null,
+    detailsActions: BookDetailsActions? = null,
     selectedStatus: BookStatus,
     finishedYear: Int,
     maxFinishedYear: Int,
@@ -72,11 +100,15 @@ fun UpdateScreenContent(
                 .padding(top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
-            Text(
-                text = book.title.orEmpty(),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.headlineSmall
-            )
+            if (details != null && detailsActions != null) {
+                BookDetailsSection(details = details, actions = detailsActions)
+            } else {
+                Text(
+                    text = book.title.orEmpty(),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+            }
             StatusField(
                 selected = selectedStatus,
                 finishedYear = finishedYear,
@@ -126,6 +158,55 @@ fun UpdateScreenContent(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+}
+
+/** Fixing what was typed in when the book was added by hand. */
+@Composable
+private fun BookDetailsSection(details: BookDetailsFields, actions: BookDetailsActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Text(
+            text = stringResource(R.string.update_book_details_heading),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.titleLarge
+        )
+        InkleTextField(
+            value = details.title,
+            onValueChange = actions.onTitleChanged,
+            label = stringResource(R.string.add_book_title_label),
+            maxLength = TextLimits.TITLE,
+            error = details.titleError,
+            trailingIcon = if (details.title.isNotEmpty()) {
+                {
+                    IconButton(onClick = { actions.onTitleChanged("") }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.cont_desc_clear_text)
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+        AuthorsField(
+            authors = details.authors,
+            input = details.authorInput,
+            error = details.authorsError,
+            onInputChanged = actions.onAuthorInputChanged,
+            onAdd = actions.onAddAuthor,
+            onRemove = actions.onRemoveAuthor
+        )
+        InkleTextField(
+            value = details.pages,
+            onValueChange = actions.onPagesChanged,
+            label = stringResource(R.string.add_book_pages_label),
+            placeholder = stringResource(R.string.details_start_page_hint),
+            error = details.pagesError,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

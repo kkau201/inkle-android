@@ -8,12 +8,18 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.timestamp
 import com.kaylakautai.inkle.data.RemoteResult
+import com.kaylakautai.inkle.model.AuthorEntry
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.TextLimits
+import com.kaylakautai.inkle.model.digitsOnly
+import com.kaylakautai.inkle.model.enter
+import com.kaylakautai.inkle.model.grouped
 import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.model.newManualBookId
+import com.kaylakautai.inkle.model.toPageOrNull
+import com.kaylakautai.inkle.model.withPending
 import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
@@ -229,16 +235,14 @@ class AddBookViewModel @AssistedInject constructor(
     /** Turns the typed name into a pill (Enter, or the add button). */
     fun onAddAuthor() {
         val state = uiState.value
-        val name = state.authorInput.trim()
-        if (name.isEmpty()) return
-        val alreadyAdded = state.authors.any { it.equals(name, ignoreCase = true) }
-        when {
-            alreadyAdded -> uiState.update { it.copy(authorInput = "", authorsError = null) }
-            state.authors.size >= StoredBook.MAX_AUTHORS -> uiState.update {
+        when (val entry = state.authors.enter(state.authorInput)) {
+            AuthorEntry.Blank -> Unit
+            AuthorEntry.Duplicate -> uiState.update { it.copy(authorInput = "", authorsError = null) }
+            AuthorEntry.TooMany -> uiState.update {
                 it.copy(authorsError = getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString()))
             }
-            else -> uiState.update {
-                it.copy(authors = it.authors + name, authorInput = "", authorsError = null)
+            is AuthorEntry.Added -> uiState.update {
+                it.copy(authors = entry.authors, authorInput = "", authorsError = null)
             }
         }
     }
@@ -303,12 +307,7 @@ class AddBookViewModel @AssistedInject constructor(
         val titleError = if (title.isEmpty()) getString(R.string.add_book_title_required) else null
 
         // A name typed but not yet entered still counts, so it isn't lost on save.
-        val pending = state.authorInput.trim()
-        val authors = if (pending.isNotEmpty() && state.authors.none { it.equals(pending, ignoreCase = true) }) {
-            state.authors + pending
-        } else {
-            state.authors
-        }
+        val authors = state.authors.withPending(state.authorInput)
         val authorsError = if (authors.size > StoredBook.MAX_AUTHORS) {
             getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString())
         } else {
@@ -491,16 +490,6 @@ private fun String.toAuthorNames(): List<String> =
         .filter { it.isNotEmpty() }
         .distinctBy { it.lowercase() }
         .take(StoredBook.MAX_AUTHORS)
-
-/** Keeps the digits typed, up to [maxDigits] (a page can't have more than the page limit does). */
-private fun String.digitsOnly(maxDigits: Int = StoredBook.MAX_PAGE.toString().length): String =
-    filter(Char::isDigit).take(maxDigits)
-
-/** A typed page from 1 to [max], or null if blank or out of range. */
-private fun String.toPageOrNull(max: Int): Int? =
-    takeIf { it.isNotEmpty() }?.toIntOrNull()?.takeIf { it in 1..max }
-
-private fun Int.grouped(): String = "%,d".format(this)
 
 /** Whether this date is after [today]: a month later in this year, or a day later. */
 private fun FinishedOn.isAfter(today: LocalDate): Boolean {

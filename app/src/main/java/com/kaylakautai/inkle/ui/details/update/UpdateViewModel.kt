@@ -8,7 +8,15 @@ import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.timestamp
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.LoadingState
+import com.kaylakautai.inkle.model.AuthorEntry
+import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.StoredBook
+import com.kaylakautai.inkle.model.digitsOnly
+import com.kaylakautai.inkle.model.enter
+import com.kaylakautai.inkle.model.grouped
+import com.kaylakautai.inkle.model.isManualBookId
+import com.kaylakautai.inkle.model.toPageOrNull
+import com.kaylakautai.inkle.model.withPending
 import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.limitTo
@@ -65,7 +73,15 @@ class UpdateViewModel @AssistedInject constructor(
                     finishedDay = parts.day,
                     finishedOnError = false,
                     currentPageInput = savedBook?.currentPage?.takeIf { it > 0 }?.toString().orEmpty(),
-                    currentPageError = false
+                    currentPageError = false,
+                    isManual = savedBook?.googleBookId?.isManualBookId() == true,
+                    titleInput = savedBook?.title.orEmpty().limitTo(TextLimits.TITLE),
+                    titleError = null,
+                    authors = savedBook?.authors.orEmpty().map { it.trim() }.filter { it.isNotEmpty() },
+                    authorInput = "",
+                    authorsError = null,
+                    pagesInput = savedBook?.pageCount?.takeIf { it in 1..StoredBook.MAX_PAGE }?.toString().orEmpty(),
+                    pagesError = null
                 )
             }
             updateLoadingState(LoadingState.Success)
@@ -75,6 +91,39 @@ class UpdateViewModel @AssistedInject constructor(
             updateLoadingState(LoadingState.Failed(e.message))
             showErrorDialog(e)
         }
+    }
+
+    fun onTitleChanged(input: String) {
+        uiState.update { it.copy(titleInput = input.limitTo(TextLimits.TITLE), titleError = null) }
+    }
+
+    fun onAuthorInputChanged(input: String) {
+        uiState.update {
+            it.copy(authorInput = input.limitTo(TextLimits.AUTHOR_NAME), authorsError = null)
+        }
+    }
+
+    /** Turns the typed name into a pill (Enter, or the add button). */
+    fun onAddAuthor() {
+        val state = uiState.value
+        when (val entry = state.authors.enter(state.authorInput)) {
+            AuthorEntry.Blank -> Unit
+            AuthorEntry.Duplicate -> uiState.update { it.copy(authorInput = "", authorsError = null) }
+            AuthorEntry.TooMany -> uiState.update {
+                it.copy(authorsError = getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString()))
+            }
+            is AuthorEntry.Added -> uiState.update {
+                it.copy(authors = entry.authors, authorInput = "", authorsError = null)
+            }
+        }
+    }
+
+    fun onRemoveAuthor(name: String) {
+        uiState.update { it.copy(authors = it.authors - name, authorsError = null) }
+    }
+
+    fun onPagesChanged(input: String) {
+        uiState.update { it.copy(pagesInput = input.digitsOnly(), pagesError = null) }
     }
 
     fun onNoteInputChanged(input: String) {
@@ -149,6 +198,17 @@ class UpdateViewModel @AssistedInject constructor(
             }
 
             val selectedStatus: BookStatus = uiState.value.selectedStatus
+
+            // A book added by hand can have its title, authors and pages fixed here too. Checked
+            // first, and a problem is shown with any in the status below, not instead of them.
+            val reachedPage = when (selectedStatus) {
+                BookStatus.READING -> uiState.value.currentPageInput.toPageOrNull(StoredBook.MAX_PAGE)
+                BookStatus.LIBRARY -> null
+                BookStatus.FINISHED -> book.currentPage
+            }
+            val detailsUpdates = if (uiState.value.isManual) detailsUpdates(book, reachedPage) else emptyMap()
+            if (detailsUpdates != null) updates = updates.plus(detailsUpdates)
+
             val finished = if (selectedStatus == BookStatus.FINISHED) {
                 FinishedParts(
                     year = uiState.value.finishedYear,
@@ -174,6 +234,7 @@ class UpdateViewModel @AssistedInject constructor(
             } else {
                 null
             }
+            if (detailsUpdates == null) return@let
             val finishedTimeStamp = finished?.toTimestamp()
             val startedTimeStamp: Timestamp? = when {
                 selectedStatus == BookStatus.LIBRARY -> null
@@ -227,6 +288,50 @@ class UpdateViewModel @AssistedInject constructor(
                 showToast(getString(R.string.update_no_changes_made))
             }
         }
+    }
+
+    /**
+     * The changes to the title, authors and pages of the book being edited, or null (with the
+     * problem shown under its field) if what was typed isn't valid. [reachedPage] is how far the
+     * reader is, which the book can't have fewer pages than.
+     */
+    private fun detailsUpdates(book: MBook, reachedPage: Int?): Map<String, Any?>? {
+        val state = uiState.value
+
+        val title = state.titleInput.trim()
+        val titleError = if (title.isEmpty()) getString(R.string.add_book_title_required) else null
+
+        // A name typed but not yet entered still counts, so it isn't lost on save.
+        val authors = state.authors.withPending(state.authorInput)
+        val authorsError = if (authors.size > StoredBook.MAX_AUTHORS) {
+            getString(R.string.add_book_authors_too_many, StoredBook.MAX_AUTHORS.toString())
+        } else {
+            null
+        }
+
+        val pageCount = state.pagesInput.toPageOrNull(StoredBook.MAX_PAGE)
+        val pagesError = when {
+            state.pagesInput.isNotEmpty() && pageCount == null ->
+                getString(R.string.add_book_pages_error, StoredBook.MAX_PAGE.grouped())
+            // Fewer pages than the reader has reached would make their progress impossible.
+            pageCount != null && reachedPage != null && reachedPage > pageCount ->
+                getString(R.string.update_pages_below_progress, reachedPage.toString())
+            else -> null
+        }
+
+        uiState.update {
+            it.copy(titleError = titleError, authorsError = authorsError, pagesError = pagesError)
+        }
+        if (titleError != null || authorsError != null || pagesError != null) return null
+
+        // Only what changed. A blank value removes the optional field (see FireRepository.updateBook).
+        var changes = emptyMap<String, Any?>()
+        if (title != book.title.orEmpty()) changes = changes.plus(StoredBook.TITLE to title)
+        if (authors != book.authors.orEmpty()) {
+            changes = changes.plus(StoredBook.AUTHORS to authors.takeIf { it.isNotEmpty() })
+        }
+        if (pageCount != book.pageCount) changes = changes.plus(StoredBook.PAGE_COUNT to pageCount)
+        return changes
     }
 
     /** Details (underneath) shows the change through the repository's listener. */

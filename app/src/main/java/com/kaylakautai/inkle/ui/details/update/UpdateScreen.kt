@@ -70,6 +70,26 @@ fun UpdateScreen(
                     .consumeWindowInsets(padding)
                     .imePadding(),
                 book = it,
+                details = if (uiState.isManual) {
+                    BookDetailsFields(
+                        title = uiState.titleInput,
+                        titleError = uiState.titleError,
+                        authors = uiState.authors,
+                        authorInput = uiState.authorInput,
+                        authorsError = uiState.authorsError,
+                        pages = uiState.pagesInput,
+                        pagesError = uiState.pagesError
+                    )
+                } else {
+                    null
+                },
+                detailsActions = BookDetailsActions(
+                    onTitleChanged = viewModel::onTitleChanged,
+                    onAuthorInputChanged = viewModel::onAuthorInputChanged,
+                    onAddAuthor = viewModel::onAddAuthor,
+                    onRemoveAuthor = viewModel::onRemoveAuthor,
+                    onPagesChanged = viewModel::onPagesChanged
+                ),
                 noteInput = uiState.noteInput,
                 selectedStatus = uiState.selectedStatus,
                 finishedYear = uiState.finishedYear,

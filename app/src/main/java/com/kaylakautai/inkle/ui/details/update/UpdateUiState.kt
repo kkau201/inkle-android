@@ -21,5 +21,16 @@ data class UpdateUiState(
      * progress comes from the logged sessions.
      */
     val currentPageInput: String = "",
-    val currentPageError: Boolean = false
+    val currentPageError: Boolean = false,
+    /** A book added by hand: its title, authors and pages can be fixed here too. */
+    val isManual: Boolean = false,
+    val titleInput: String = "",
+    val titleError: String? = null,
+    /** The authors so far, shown as removable pills. */
+    val authors: List<String> = emptyList(),
+    /** The name being typed; it becomes a pill on Enter (or on save). */
+    val authorInput: String = "",
+    val authorsError: String? = null,
+    val pagesInput: String = "",
+    val pagesError: String? = null
 )

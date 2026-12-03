@@ -14,23 +14,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +56,7 @@ import coil.request.ImageRequest
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.TextLimits
+import com.kaylakautai.inkle.ui.components.AuthorsField
 import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
 import com.kaylakautai.inkle.ui.components.InkleMenuItem
@@ -150,7 +147,9 @@ fun AddBookContent(
                 modifier = Modifier.fillMaxWidth()
             )
             AuthorsField(
-                state = state,
+                authors = state.authors,
+                input = state.authorInput,
+                error = state.authorsError,
                 onInputChanged = onAuthorInputChanged,
                 onAdd = onAddAuthor,
                 onRemove = onRemoveAuthor
@@ -472,95 +471,6 @@ private fun CoverLines(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun AuthorsField(
-    state: AddBookUiState,
-    onInputChanged: (String) -> Unit,
-    onAdd: () -> Unit,
-    onRemove: (String) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        InkleTextField(
-            value = state.authorInput,
-            onValueChange = onInputChanged,
-            label = stringResource(R.string.add_book_authors_label),
-            placeholder = stringResource(R.string.add_book_authors_hint),
-            error = state.authorsError,
-            maxLength = TextLimits.AUTHOR_NAME,
-            // Next, not Done: Enter adds the name and keeps the keyboard up for the next one.
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Words,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(onNext = { onAdd() }),
-            trailingIcon = if (state.authorInput.isNotBlank()) {
-                {
-                    IconButton(onClick = onAdd) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.add_book_add_author)
-                        )
-                    }
-                }
-            } else {
-                null
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (state.authors.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                state.authors.forEach { name ->
-                    AuthorPill(name = name, onRemove = { onRemove(name) })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AuthorPill(name: String, onRemove: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(CardBackground)
-            .border(1.dp, Cover, CircleShape)
-            .padding(start = 14.dp, end = 4.dp)
-    ) {
-        Text(
-            text = name,
-            color = Ink,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .widthIn(max = 220.dp)
-                .padding(vertical = 8.dp)
-        )
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.add_book_remove_author, name),
-                    onClick = onRemove
-                )
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.add_book_remove_author, name),
-                tint = Muted,
-                modifier = Modifier.size(16.dp)
-            )
         }
     }
 }
