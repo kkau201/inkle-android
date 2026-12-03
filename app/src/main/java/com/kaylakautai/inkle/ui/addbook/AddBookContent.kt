@@ -287,68 +287,18 @@ private fun MatchPreview(match: CoverMatch, onOpen: () -> Unit, onDismiss: () ->
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
-                // Keep the buttons clear of the system navigation bar, however long the text is.
+                // Keep the buttons clear of the system navigation bar.
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(
-                    modifier = Modifier
-                        .width(84.dp)
-                        .height(126.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(Cover)
-                ) {
-                    match.imageUrl?.let { url ->
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current).data(url).build(),
-                            contentDescription = stringResource(R.string.cont_desc_book_image),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = match.title,
-                        color = Ink,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    if (match.authors.isNotEmpty()) {
-                        Text(
-                            text = match.authors,
-                            color = Muted,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                    match.pageCount?.let {
-                        Text(
-                            text = pluralStringResource(R.plurals.add_book_preview_pages, it, it),
-                            color = Muted,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    if (match.onShelf) {
-                        Text(
-                            text = stringResource(R.string.add_book_match_on_shelf),
-                            color = Ink,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-            match.description?.let {
-                Text(
-                    text = it,
-                    color = Ink,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 8,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            // The details scroll if they're long; the buttons below stay put.
+            MatchPreviewDetails(
+                match = match,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+            )
             InkleButton(
                 text = stringResource(R.string.add_book_preview_open),
                 onClick = onOpen,
@@ -364,6 +314,66 @@ private fun MatchPreview(match: CoverMatch, onOpen: () -> Unit, onDismiss: () ->
                     .fillMaxWidth()
                     .clickable(role = Role.Button, onClick = onDismiss)
                     .padding(vertical = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MatchPreviewDetails(match: CoverMatch, modifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(
+                modifier = Modifier
+                    .width(84.dp)
+                    .height(126.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(Cover)
+            ) {
+                match.imageUrl?.let { url ->
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current).data(url).build(),
+                        contentDescription = stringResource(R.string.cont_desc_book_image),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = match.title,
+                    color = Ink,
+                    style = MaterialTheme.typography.titleLarge
+                )
+                if (match.authors.isNotEmpty()) {
+                    Text(
+                        text = match.authors,
+                        color = Muted,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+                match.pageCount?.let {
+                    Text(
+                        text = pluralStringResource(R.plurals.add_book_preview_pages, it, it),
+                        color = Muted,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                if (match.onShelf) {
+                    Text(
+                        text = stringResource(R.string.add_book_match_on_shelf),
+                        color = Ink,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+        match.description?.let {
+            Text(
+                text = it,
+                color = Ink,
+                style = MaterialTheme.typography.bodyMedium
             )
         }
     }
