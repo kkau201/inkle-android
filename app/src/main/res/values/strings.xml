@@ -249,6 +249,11 @@
 
     <!-- Adding a book by hand (Search, Can’t find it?). -->
     <string name="add_book_title">Add a book</string>
+    <string name="edit_book_title">Edit details</string>
+    <string name="edit_book_intro">Fix the title, authors or pages. Your status, notes and sessions stay as they are.</string>
+    <string name="edit_book_save">Save changes</string>
+    <string name="edit_book_pages_below_progress">You’re on page %1$s, so this book can’t have fewer pages than that.</string>
+    <string name="details_edit_details">Edit title, authors or pages</string>
     <string name="add_book_intro">Only the title is needed. You can add notes and a rating later.</string>
     <string name="add_book_title_label">Title</string>
     <string name="add_book_title_required">Enter a title</string>

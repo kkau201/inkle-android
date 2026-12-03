@@ -56,15 +56,23 @@ class AddBookViewModel @AssistedInject constructor(
     services: ViewModelServices
 ) : BaseViewModel(services) {
 
+    /** The saved manual book being edited, if this is an edit (it is on the shelf Details came from). */
+    private val editing: MBook? = args.editBookId?.let { id ->
+        fireRepository.savedBooks.value.firstOrNull { it.googleBookId == id }
+    }
+
     val uiState: StateFlow<AddBookUiState>
         field: MutableStateFlow<AddBookUiState> = MutableStateFlow(
             AddBookUiState(
+                isEditing = args.editBookId != null,
                 checkBeforeSaving = args.fromCover,
                 coverLines = args.coverLines,
                 findingMatches = args.fromCover,
-                title = args.title.limitTo(TextLimits.TITLE),
-                authors = args.authors.toAuthorNames(),
-                pages = args.pageCount?.takeIf { it in 1..StoredBook.MAX_PAGE }?.toString().orEmpty(),
+                title = (editing?.title ?: args.title).limitTo(TextLimits.TITLE),
+                authors = editing?.authors?.map { it.trim() }?.filter { it.isNotEmpty() }
+                    ?: args.authors.toAuthorNames(),
+                pages = (editing?.pageCount ?: args.pageCount)
+                    ?.takeIf { it in 1..StoredBook.MAX_PAGE }?.toString().orEmpty(),
                 finishedYear = maxFinishedYear(clock),
                 maxFinishedYear = maxFinishedYear(clock)
             )
@@ -292,7 +300,59 @@ class AddBookViewModel @AssistedInject constructor(
         if (saving) return
         val draft = validate() ?: return
         startSaving()
-        save(draft, checkDuplicate = true)
+        if (args.editBookId != null) saveEdit(draft) else save(draft, checkDuplicate = true)
+    }
+
+    /**
+     * Saves the new title, authors and pages onto the book being edited. Nothing else changes: its
+     * id (so its sessions), status, progress, rating and notes stay as they are.
+     */
+    private fun saveEdit(draft: Draft) {
+        val saved = editing
+        val documentId = saved?.id
+        if (saved == null || documentId == null) {
+            stopSaving()
+            showToast(getString(R.string.book_save_error))
+            return
+        }
+        // Fewer pages than the reader has already reached would make their progress impossible.
+        val reached = saved.currentPage
+        if (draft.pageCount != null && reached != null && reached > draft.pageCount) {
+            stopSaving()
+            uiState.update {
+                it.copy(pagesError = getString(R.string.edit_book_pages_below_progress, reached.toString()))
+            }
+            return
+        }
+        val unchanged = draft.title == saved.title.orEmpty() &&
+            draft.authors == saved.authors.orEmpty() &&
+            draft.pageCount == saved.pageCount
+        if (unchanged) {
+            showToast(getString(R.string.update_no_changes_made))
+            navigateBack()
+            return
+        }
+        viewModelScope.launch {
+            // A blank value removes the optional field (see FireRepository.updateBook).
+            val updates = mapOf(
+                StoredBook.TITLE to draft.title,
+                StoredBook.AUTHORS to draft.authors.takeIf { it.isNotEmpty() },
+                StoredBook.PAGE_COUNT to draft.pageCount
+            )
+            val result = try {
+                fireRepository.updateBook(documentId, updates)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Error", "saveEdit: Error updating book", e)
+                stopSaving()
+                showToast(getString(R.string.update_book_error))
+                return@launch
+            }
+            showWriteToast(result, savedRes = R.string.update_book_success)
+            // Leaving this screen: `saving` stays set so nothing saves twice.
+            navigateBack()
+        }
     }
 
     /** Checks the form and shows what's wrong under each field. Null if something is. */
