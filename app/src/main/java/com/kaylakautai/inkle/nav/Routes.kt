@@ -10,9 +10,6 @@ import kotlinx.serialization.Serializable
  */
 
 @Serializable
-data object Splash : NavKey
-
-@Serializable
 data object Login : NavKey
 
 /** Home, Session, Search and Profile are tabs inside this one destination. */

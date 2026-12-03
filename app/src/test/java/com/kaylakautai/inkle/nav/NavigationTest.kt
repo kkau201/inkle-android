@@ -17,21 +17,21 @@ class NavigationTest {
 
     @Test
     fun navigateTo_opensTheScreenOnTop() {
-        val backStack = stack(Splash, Dashboard)
+        val backStack = stack(Login, Dashboard)
 
         val exit = backStack.applyNavigation(NavigateTo(Details("gb-emma")))
 
         assertFalse(exit)
-        assertEquals(listOf(Splash, Dashboard, Details("gb-emma")), backStack)
+        assertEquals(listOf(Login, Dashboard, Details("gb-emma")), backStack)
     }
 
     @Test
     fun navigateTo_popCurrent_replacesTheScreenShowing() {
-        val backStack = stack(Splash)
+        val backStack = stack(Login)
 
-        backStack.applyNavigation(NavigateTo(Login, popCurrent = true))
+        backStack.applyNavigation(NavigateTo(Dashboard, popCurrent = true))
 
-        assertEquals(listOf<NavKey>(Login), backStack)
+        assertEquals(listOf<NavKey>(Dashboard), backStack)
     }
 
     @Test

@@ -13,12 +13,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.kaylakautai.inkle.ui.addbook.AddBookScreen
 import com.kaylakautai.inkle.ui.dashboard.DashboardScreen
 import com.kaylakautai.inkle.ui.details.DetailsScreen
 import com.kaylakautai.inkle.ui.details.update.UpdateScreen
 import com.kaylakautai.inkle.ui.login.LoginScreen
-import com.kaylakautai.inkle.ui.splash.SplashScreen
 import com.kaylakautai.inkle.ui.user.update.UpdateUserScreen
 import kotlinx.coroutines.flow.Flow
 
@@ -30,8 +31,9 @@ private const val SlideMillis = 700
  */
 @Composable
 fun InkleNavHost(events: Flow<NavigationEvent>) {
+    val initialRoute = if (Firebase.auth.currentUser != null) Dashboard else Login
     // Saved with the instance state, so the screens come back after the process is killed.
-    val backStack = rememberNavBackStack(Splash)
+    val backStack = rememberNavBackStack(initialRoute)
     val activity = LocalActivity.current
 
     LaunchedEffect(events) {
@@ -50,7 +52,6 @@ fun InkleNavHost(events: Flow<NavigationEvent>) {
             rememberViewModelStoreNavEntryDecorator()
         ),
         entryProvider = entryProvider {
-            entry<Splash> { SplashScreen() }
             entry<Login> { LoginScreen() }
             entry<Dashboard> { DashboardScreen() }
             entry<Details> { key -> DetailsScreen(key) }
