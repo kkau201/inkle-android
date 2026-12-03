@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -296,8 +297,8 @@ private fun MatchPreview(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        // No half-open state: it opens as tall as its content (up to the screen), so the buttons
-        // at the bottom are always on screen instead of below the fold.
+        // No half-open state: it opens as tall as its (capped) content, so the buttons at the
+        // bottom are on screen instead of below the fold.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background
     ) {
@@ -309,11 +310,12 @@ private fun MatchPreview(
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp)
         ) {
-            // The details scroll if they're long; the buttons below stay put.
+            // The details scroll within a capped height, so the sheet stays compact however long
+            // the description is, and the buttons below are always in view.
             MatchPreviewDetails(
                 match = match,
                 modifier = Modifier
-                    .weight(1f, fill = false)
+                    .heightIn(max = 300.dp)
                     .verticalScroll(rememberScrollState())
             )
             if (match.onShelf) {
