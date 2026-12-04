@@ -75,10 +75,6 @@ fun UserContent(
             onEditClick = onUpdateClick,
             modifier = Modifier.padding(horizontal = pagePadding)
         )
-        WeeklyReadingRow(
-            sessions = sessions,
-            modifier = Modifier.padding(horizontal = pagePadding)
-        )
         EmailVerificationCard(
             card = when {
                 emailJustVerified -> VerifyCard.Verified
@@ -109,6 +105,7 @@ fun UserContent(
             )
             ReadingSummary(
                 books = books,
+                sessions = sessions,
                 modifier = Modifier.padding(horizontal = pagePadding)
             )
         }

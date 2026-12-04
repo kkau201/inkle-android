@@ -1,28 +1,47 @@
 package com.kaylakautai.inkle.ui.user
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.BookStatus
+import com.kaylakautai.inkle.ui.session.WeeklyDayStatus
+import com.kaylakautai.inkle.ui.session.weeklyReadingStatus
+import com.kaylakautai.inkle.ui.theme.CardBackground
+import com.kaylakautai.inkle.ui.theme.Cover
+import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
+import com.kaylakautai.inkle.ui.theme.OnInk
 
 /** How many books are in each shelf, pages finished, and what's being read now. */
 @Composable
 internal fun ReadingSummary(
     books: List<MBook>,
+    sessions: List<MSession> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val finished = books.count { it.bookStatus == BookStatus.FINISHED }
@@ -44,6 +63,66 @@ internal fun ReadingSummary(
                     count = finished,
                     label = stringResource(R.string.home_filter_finished),
                     modifier = Modifier.weight(1f)
+                )
+            }
+            HorizontalDivider(color = Cover.copy(alpha = 0.5f))
+            WeeklyReadingContent(sessions = sessions)
+        }
+    }
+}
+
+@Composable
+private fun WeeklyReadingContent(sessions: List<MSession>) {
+    val statusList = sessions.weeklyReadingStatus()
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.habit_weekly_activity),
+            color = Muted,
+            style = MaterialTheme.typography.labelMedium
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            statusList.forEach { status ->
+                DayDot(status = status)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayDot(status: WeeklyDayStatus) {
+    val dayLabel = status.dayOfWeek.name.take(1) // M, T, W, T, F, S, S
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = dayLabel,
+            color = if (status.isToday) MaterialTheme.colorScheme.onBackground else Muted,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (status.isToday) FontWeight.Bold else FontWeight.Normal
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(if (status.hasRead) Ink else CardBackground)
+                .border(
+                    width = if (status.hasRead) 0.dp else 1.dp,
+                    color = if (status.isToday) Ink else Cover,
+                    shape = CircleShape
+                )
+        ) {
+            if (status.hasRead) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = OnInk,
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
