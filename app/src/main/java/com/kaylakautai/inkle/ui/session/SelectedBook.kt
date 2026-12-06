@@ -111,14 +111,9 @@ private fun PagesRead(place: Int, total: Int?) {
         contentAlignment = Alignment.Center
     ) {
         when {
-            total != null && place > 0 -> BookProgress(logged = place, total = total)
+            total != null -> BookProgress(logged = place, total = total)
             place > 0 -> Text(
                 text = stringResource(R.string.session_on_page, place),
-                color = Muted,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            total != null -> Text(
-                text = stringResource(R.string.home_pages, total),
                 color = Muted,
                 style = MaterialTheme.typography.bodyLarge
             )
