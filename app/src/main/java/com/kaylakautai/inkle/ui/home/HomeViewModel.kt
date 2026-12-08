@@ -46,7 +46,6 @@ class HomeViewModel @Inject constructor(
                 uiState.update {
                     HomeUiState(
                         displayName = user.displayName,
-                        userAvatar = user.avatar,
                         readingList = books
                     )
                 }
@@ -69,7 +68,7 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             fireRepository.user.filterNotNull().collect { user ->
-                uiState.update { it?.copy(displayName = user.displayName, userAvatar = user.avatar) }
+                uiState.update { it?.copy(displayName = user.displayName) }
             }
         }
         viewModelScope.launch {

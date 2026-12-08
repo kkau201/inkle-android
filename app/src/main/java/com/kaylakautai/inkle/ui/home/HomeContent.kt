@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.shelfKey
-import com.kaylakautai.inkle.ui.model.Avatar
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.ui.theme.AppTheme
 
@@ -31,7 +30,6 @@ import com.kaylakautai.inkle.ui.theme.AppTheme
 fun HomeContent(
     padding: PaddingValues,
     displayName: String?,
-    avatar: Avatar?,
     readingList: List<MBook>,
     currentReadingList: List<MBook>,
     onBookClick: (String) -> Unit
@@ -55,7 +53,6 @@ fun HomeContent(
     ) {
         HomeHeader(
             displayName = displayName,
-            avatar = avatar,
             bookCount = readingList.size
         )
         HomeFilters(

@@ -34,7 +34,6 @@ fun HomeScreen(
             HomeContent(
                 padding = padding,
                 displayName = loadedState.displayName,
-                avatar = loadedState.userAvatar,
                 readingList = loadedState.readingList,
                 currentReadingList = loadedState.currentReadingList,
                 onBookClick = viewModel::onBookClick

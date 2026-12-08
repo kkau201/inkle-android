@@ -14,7 +14,6 @@ import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
-import com.kaylakautai.inkle.ui.model.Avatar
 import com.kaylakautai.inkle.model.MSession
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -72,7 +71,6 @@ class HomeViewModelTest : BaseViewModelTest() {
 
         assertEquals(
             HomeUiState(
-                userAvatar = Avatar.AVATAR_3,
                 displayName = TestData.DISPLAY_NAME,
                 readingList = TestData.books
             ),
