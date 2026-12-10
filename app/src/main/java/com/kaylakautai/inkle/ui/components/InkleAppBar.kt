@@ -3,6 +3,7 @@ package com.kaylakautai.inkle.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -53,7 +54,9 @@ fun InkleAppBarNav(
     navIcon: ImageVector = Icons.Outlined.ArrowBackIosNew,
     navIconTint: Color = Color.White,
     onNavIconClick: () -> Unit = {},
-    actionButtons: List<ActionButton>? = null
+    actionButtons: List<ActionButton>? = null,
+    /** Anything else at the end of the bar, after [actionButtons], such as an overflow menu. */
+    trailingContent: @Composable RowScope.() -> Unit = {}
 ) {
     CenterAlignedTopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor),
@@ -89,6 +92,7 @@ fun InkleAppBarNav(
                     )
                 }
             }
+            trailingContent()
         }
     )
 }

@@ -1,5 +1,6 @@
 package com.kaylakautai.inkle.ui.recap
 
+import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.MBook
@@ -8,6 +9,7 @@ import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
+import com.kaylakautai.inkle.testing.str
 import java.time.Month
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -137,6 +139,33 @@ class RecapViewModelTest : BaseViewModelTest() {
         createViewModel()
 
         assertTrue(state.animate)
+    }
+
+    @Test
+    fun shareFailed_tellsTheReader() = runTest {
+        createViewModel()
+
+        viewModel.onShareFailed()
+
+        assertEquals(str(R.string.recap_share_error), appUi.toastFlow.value)
+    }
+
+    @Test
+    fun saved_tellsTheReader() = runTest {
+        createViewModel()
+
+        viewModel.onSaved()
+
+        assertEquals(str(R.string.recap_saved), appUi.toastFlow.value)
+    }
+
+    @Test
+    fun saveFailed_tellsTheReader() = runTest {
+        createViewModel()
+
+        viewModel.onSaveFailed()
+
+        assertEquals(str(R.string.recap_save_error), appUi.toastFlow.value)
     }
 
     @Test

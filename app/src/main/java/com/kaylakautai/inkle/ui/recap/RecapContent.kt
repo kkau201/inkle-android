@@ -35,6 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +81,8 @@ fun RecapContent(
     onKindChange: (wholeYear: Boolean) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    /** Records the slip as it's drawn, so the screen can turn it into a picture to share. */
+    receiptLayer: GraphicsLayer,
     modifier: Modifier = Modifier
 ) {
     val resources = LocalContext.current.resources
@@ -116,6 +121,7 @@ fun RecapContent(
                     PrintedReceipt(
                         rows = rows,
                         animate = state.animate,
+                        layer = receiptLayer,
                         modifier = Modifier.widthIn(max = 380.dp)
                     )
                 }
@@ -130,7 +136,12 @@ fun RecapContent(
  * layout doesn't change while it prints. Tapping the slip finishes the feed.
  */
 @Composable
-private fun PrintedReceipt(rows: List<ReceiptRow>, animate: Boolean, modifier: Modifier = Modifier) {
+private fun PrintedReceipt(
+    rows: List<ReceiptRow>,
+    animate: Boolean,
+    layer: GraphicsLayer,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -174,7 +185,13 @@ private fun PrintedReceipt(rows: List<ReceiptRow>, animate: Boolean, modifier: M
                 ) { scope.launch { fed.snapTo(1f) } }
         ) {
             ReceiptPaper(
-                modifier = Modifier.graphicsLayer { translationY = -size.height * (1f - fed.value) }
+                // Recorded inside the slide, so the picture is the whole slip however far it has fed.
+                modifier = Modifier
+                    .graphicsLayer { translationY = -size.height * (1f - fed.value) }
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    }
             ) {
                 rows.forEach { row -> ReceiptRowView(row) }
             }

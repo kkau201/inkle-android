@@ -402,6 +402,13 @@
     <string name="recap_year">Year</string>
     <string name="recap_previous">Previous period</string>
     <string name="recap_next">Next period</string>
+    <string name="recap_share">Share receipt</string>
+    <string name="recap_share_title">Share your reading receipt</string>
+    <string name="recap_share_error">Couldn’t share the receipt. Please try again.</string>
+    <string name="recap_more">More options</string>
+    <string name="recap_save">Save image</string>
+    <string name="recap_saved">Saved to your Pictures</string>
+    <string name="recap_save_error">Couldn’t save the receipt. Please try again.</string>
     <string name="recap_animation_turn_off">Turn off print animation</string>
     <string name="recap_animation_turn_on">Turn on print animation</string>
     <string name="receipt_store">INKLE READING CO.</string>

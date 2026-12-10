@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the cover photo the camera app writes while scanning a cover. It is deleted after reading. -->
+<!--
+    The cover photo the camera app writes while scanning a cover (deleted after reading), and the
+    reading receipt picture handed to the share sheet (replaced on the next share).
+-->
 <paths>
     <cache-path
         name="cover"
         path="cover/" />
+    <cache-path
+        name="receipt"
+        path="receipt/" />
 </paths>

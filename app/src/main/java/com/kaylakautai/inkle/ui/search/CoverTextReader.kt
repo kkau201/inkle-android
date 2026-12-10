@@ -60,7 +60,8 @@ class MlKitCoverTextReader @Inject constructor(
 internal object CoverPhotos {
     private const val DIRECTORY = "cover"
 
-    private fun authority(context: Context) = "${context.packageName}.fileprovider"
+    /** The app's FileProvider authority; the reading receipt is shared through it too. */
+    internal fun authority(context: Context) = "${context.packageName}.fileprovider"
 
     /** An empty file for the camera app to write into. Photos left behind by earlier scans are removed. */
     fun newPhotoUri(context: Context): Uri {

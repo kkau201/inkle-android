@@ -2,6 +2,7 @@ package com.kaylakautai.inkle.ui.recap
 
 import android.util.Log
 import androidx.lifecycle.viewModelScope
+import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.BaseViewModel
 import com.kaylakautai.inkle.common.LoadingState
@@ -76,6 +77,19 @@ class RecapViewModel @AssistedInject constructor(
             val now = YearMonth.now(clock)
             RecapPeriod(current.year, if (current.year == now.year) now.monthValue else 12)
         }
+    }
+
+    /** The receipt picture couldn't be made or handed to the share sheet. */
+    fun onShareFailed() {
+        showToast(getString(R.string.recap_share_error))
+    }
+
+    fun onSaved() {
+        showToast(getString(R.string.recap_saved))
+    }
+
+    fun onSaveFailed() {
+        showToast(getString(R.string.recap_save_error))
     }
 
     fun onToggleAnimation() {

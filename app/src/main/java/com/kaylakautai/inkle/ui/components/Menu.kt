@@ -41,18 +41,23 @@ fun InkleDropdownMenu(
     )
 }
 
-/** An item for [InkleDropdownMenu]: an optional icon and a label in the app's ink colour. */
+/**
+ * An item for [InkleDropdownMenu]: an optional icon and a label in the app's ink colour, faded
+ * when it's not [enabled].
+ */
 @Composable
 fun InkleMenuItem(
     text: String,
     onClick: () -> Unit,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    enabled: Boolean = true
 ) {
+    val color = if (enabled) Ink else Ink.copy(alpha = 0.38f)
     DropdownMenuItem(
         text = {
             Text(
                 text = text,
-                color = Ink,
+                color = color,
                 style = MaterialTheme.typography.bodyLarge
             )
         },
@@ -62,10 +67,11 @@ fun InkleMenuItem(
                     imageVector = it,
                     // Decorative: the label says it.
                     contentDescription = null,
-                    tint = Ink
+                    tint = color
                 )
             }
         },
+        enabled = enabled,
         onClick = onClick
     )
 }
