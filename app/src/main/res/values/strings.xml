@@ -153,6 +153,7 @@
     <string name="profile_version">Version %1$s</string>
     <string name="profile_section_reading">Your reading</string>
     <string name="profile_books_error">We couldn’t load your books, so your stats aren’t shown. Check your connection and try again.</string>
+    <string name="profile_recap_link">See your reading receipt</string>
     <string name="profile_stamp_progress">%1$d of %2$d stamps</string>
     <plurals name="profile_stamp_more">
         <item quantity="one">Plus %d more book past your goal</item>
@@ -394,5 +395,44 @@
         <item quantity="one">%1$d page · to page %2$d</item>
         <item quantity="other">%1$d pages · to page %2$d</item>
     </plurals>
+
+    <!-- Reading receipt. The slip itself is printed in capitals, like a till receipt. -->
+    <string name="recap_title">Reading receipt</string>
+    <string name="recap_month">Month</string>
+    <string name="recap_year">Year</string>
+    <string name="recap_previous">Previous period</string>
+    <string name="recap_next">Next period</string>
+    <string name="recap_animation_turn_off">Turn off print animation</string>
+    <string name="recap_animation_turn_on">Turn on print animation</string>
+    <string name="receipt_store">INKLE READING CO.</string>
+    <string name="receipt_order">ORDER #%1$s</string>
+    <string name="receipt_printed">PRINTED %1$s</string>
+    <string name="receipt_col_qty">QTY</string>
+    <string name="receipt_col_item">ITEM</string>
+    <string name="receipt_col_pages">PAGES</string>
+    <string name="receipt_by">by %1$s</string>
+    <string name="receipt_untitled">Untitled</string>
+    <plurals name="receipt_more_items">
+        <item quantity="one">+ %d MORE ITEM</item>
+        <item quantity="other">+ %d MORE ITEMS</item>
+    </plurals>
+    <string name="receipt_empty_month">NOTHING PURCHASED THIS MONTH</string>
+    <string name="receipt_empty_year">NOTHING PURCHASED THIS YEAR</string>
+    <string name="receipt_books_finished">BOOKS FINISHED</string>
+    <string name="receipt_book_pages">BOOK PAGES</string>
+    <string name="receipt_pages_logged">PAGES LOGGED</string>
+    <string name="receipt_days_read">DAYS READ</string>
+    <string name="receipt_longest_streak">LONGEST STREAK</string>
+    <plurals name="receipt_streak_days">
+        <item quantity="one">%d DAY</item>
+        <item quantity="other">%d DAYS</item>
+    </plurals>
+    <string name="receipt_avg_rating">AVG RATING</string>
+    <string name="receipt_total">TOTAL</string>
+    <plurals name="receipt_total_books">
+        <item quantity="one">%d BOOK</item>
+        <item quantity="other">%d BOOKS</item>
+    </plurals>
+    <string name="receipt_thanks">THANK YOU FOR READING!</string>
 
 </resources>

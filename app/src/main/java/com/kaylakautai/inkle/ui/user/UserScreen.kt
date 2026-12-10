@@ -50,6 +50,7 @@ fun UserScreen(
             reward = uiState.user?.rewardFor(uiState.year),
             onSaveGoalAndReward = viewModel::onSaveGoalAndReward,
             onUpdateClick = viewModel::navigateToUpdateUser,
+            onRecapClick = viewModel::navigateToRecap,
             onLogoutClick = viewModel::onLogoutClick,
             onDeleteAccountClick = viewModel::onDeleteAccountClick,
             unverifiedEmail = uiState.unverifiedEmail,

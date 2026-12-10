@@ -44,3 +44,7 @@ data class AddBook(
 
 @Serializable
 data object UpdateUser : NavKey
+
+/** The reading receipt for a month ([month] 1 to 12) of [year], or the whole year when null. */
+@Serializable
+data class Recap(val year: Int, val month: Int? = null) : NavKey

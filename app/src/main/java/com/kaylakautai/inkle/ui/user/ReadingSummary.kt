@@ -2,6 +2,7 @@ package com.kaylakautai.inkle.ui.user
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -42,6 +44,7 @@ import com.kaylakautai.inkle.ui.theme.OnInk
 internal fun ReadingSummary(
     books: List<MBook>,
     sessions: List<MSession> = emptyList(),
+    onRecapClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val finished = books.count { it.bookStatus == BookStatus.FINISHED }
@@ -67,6 +70,27 @@ internal fun ReadingSummary(
             }
             HorizontalDivider(color = Cover.copy(alpha = 0.5f))
             WeeklyReadingContent(sessions = sessions)
+            HorizontalDivider(color = Cover.copy(alpha = 0.5f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .clickable(onClick = onRecapClick)
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_recap_link),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = Muted
+                )
+            }
         }
     }
 }

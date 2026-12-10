@@ -50,6 +50,7 @@ fun UserContent(
     reward: String? = null,
     onSaveGoalAndReward: (goal: Int, reward: String) -> Unit = { _, _ -> },
     onUpdateClick: () -> Unit,
+    onRecapClick: () -> Unit = {},
     onLogoutClick: () -> Unit,
     onDeleteAccountClick: () -> Unit = {},
     unverifiedEmail: String? = null,
@@ -106,6 +107,7 @@ fun UserContent(
             ReadingSummary(
                 books = books,
                 sessions = sessions,
+                onRecapClick = onRecapClick,
                 modifier = Modifier.padding(horizontal = pagePadding)
             )
         }

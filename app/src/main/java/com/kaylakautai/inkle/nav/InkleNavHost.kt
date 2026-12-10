@@ -20,6 +20,7 @@ import com.kaylakautai.inkle.ui.dashboard.DashboardScreen
 import com.kaylakautai.inkle.ui.details.DetailsScreen
 import com.kaylakautai.inkle.ui.details.update.UpdateScreen
 import com.kaylakautai.inkle.ui.login.LoginScreen
+import com.kaylakautai.inkle.ui.recap.RecapScreen
 import com.kaylakautai.inkle.ui.user.update.UpdateUserScreen
 import kotlinx.coroutines.flow.Flow
 
@@ -58,6 +59,7 @@ fun InkleNavHost(events: Flow<NavigationEvent>) {
             entry<UpdateBook> { key -> UpdateScreen(key) }
             entry<AddBook> { key -> AddBookScreen(key) }
             entry<UpdateUser> { UpdateUserScreen() }
+            entry<Recap> { key -> RecapScreen(key) }
         },
         transitionSpec = {
             slideInHorizontally(tween(SlideMillis)) { it } togetherWith

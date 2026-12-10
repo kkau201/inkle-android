@@ -28,6 +28,7 @@ import com.kaylakautai.inkle.model.asReadingGoal
 import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.Recap
 import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.getProfileOrThrow
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -120,6 +122,12 @@ class UserViewModel @Inject constructor(
 
     fun navigateToUpdateUser() {
         navigate(NavigateTo(UpdateUser))
+    }
+
+    /** Opens the reading receipt on the current month. */
+    fun navigateToRecap() {
+        val today = LocalDate.now(clock)
+        navigate(NavigateTo(Recap(year = today.year, month = today.monthValue)))
     }
 
     /** Saves the year's goal and reward from the back of the stamp card. A blank reward removes it. */

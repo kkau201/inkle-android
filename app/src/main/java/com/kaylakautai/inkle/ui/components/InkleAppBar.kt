@@ -73,24 +73,33 @@ fun InkleAppBarNav(
         },
         actions = {
             actionButtons?.forEach { button ->
-                Text(
-                    text = button.label,
-                    color = button.tint,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier
-                        .clickable(enabled = button.isEnabled, onClick = button.onClick)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
+                if (button.icon != null) {
+                    // The label is what a screen reader says for the icon.
+                    IconButton(onClick = button.onClick, enabled = button.isEnabled) {
+                        Icon(imageVector = button.icon, contentDescription = button.label, tint = button.tint)
+                    }
+                } else {
+                    Text(
+                        text = button.label,
+                        color = button.tint,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .clickable(enabled = button.isEnabled, onClick = button.onClick)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
             }
         }
     )
 }
 
+/** A button in the app bar: its [label] as text, or as an icon when [icon] is set. */
 data class ActionButton(
     val label: String,
     val tint: Color = Color.Black,
     val isEnabled: Boolean = true,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    val icon: ImageVector? = null
 )
 
 @Preview(name = "Inkle App Bar Preview")
