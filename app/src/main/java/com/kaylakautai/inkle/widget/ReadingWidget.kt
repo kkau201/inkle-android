@@ -3,10 +3,13 @@ package com.kaylakautai.inkle.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -15,13 +18,15 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -89,11 +94,33 @@ class ReadingWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(WidgetSizes)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = ReadingWidgetStore(context).load()
-        val today = LocalDate.now()
+        val store = ReadingWidgetStore(context)
         provideContent {
+            // Read here, keyed on the revision, and not once above: after a draw Glance keeps its
+            // session for about 45 seconds and doesn't run provideGlance again for a redraw in that
+            // time, so data loaded outside would be stale (signing out left the old week showing).
+            // A redraw changes the revision (see [refreshReadingWidgets]), which recomposes this.
+            val revision = currentState<Preferences>()[RevisionKey]
+            val snapshot = remember(revision) { store.load() }
+            val today = remember(revision) { LocalDate.now() }
             ReadingWidgetContent(context, snapshot, today)
         }
+    }
+}
+
+/** Counts redraws. Changing it is what makes an open Glance session draw the widget again. */
+private val RevisionKey = longPreferencesKey("revision")
+
+/**
+ * Redraws every placed copy of the widget from the latest [ReadingWidgetStore], including when
+ * Glance still has a session open for it. Prefer this to `updateAll`, which then redraws with the
+ * old data.
+ */
+suspend fun refreshReadingWidgets(context: Context) {
+    val widget = ReadingWidget()
+    GlanceAppWidgetManager(context).getGlanceIds(ReadingWidget::class.java).forEach { id ->
+        updateAppWidgetState(context, id) { prefs -> prefs[RevisionKey] = (prefs[RevisionKey] ?: 0L) + 1 }
+        widget.update(context, id)
     }
 }
 
@@ -248,7 +275,7 @@ class ReadingWidgetReceiver : GlanceAppWidgetReceiver() {
             val pending = goAsync()
             CoroutineScope(Dispatchers.Default).launch {
                 try {
-                    glanceAppWidget.updateAll(context)
+                    refreshReadingWidgets(context)
                 } finally {
                     pending.finish()
                 }

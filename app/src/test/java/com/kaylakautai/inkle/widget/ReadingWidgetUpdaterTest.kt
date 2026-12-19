@@ -9,10 +9,13 @@ import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.testing.MainDispatcherRule
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestDispatcherProvider
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDate
 import java.time.Month
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -32,6 +35,8 @@ class ReadingWidgetUpdaterTest {
     private val fireRepository = mockk<FireRepository>().also {
         every { it.user } returns user
         every { it.sessions } returns sessions
+        // By default the sessions are asked for and answered at once; tests that care hold it back.
+        coEvery { it.fetchSessions(any()) } returns emptyList()
     }
     private val store = ReadingWidgetStore(FakeSharedPreferences())
     private var redraws = 0
@@ -112,6 +117,84 @@ class ReadingWidgetUpdaterTest {
         sessions.value = listOf(sessionOn(2026, Month.DECEMBER, 16))
 
         assertEquals(before + 1, redraws)
+    }
+
+    @Test
+    fun theUserArrivingBeforeTheirSessions_writesNothingUntilTheyAreAsked() {
+        val answer = CompletableDeferred<List<MSession>>()
+        coEvery { fireRepository.fetchSessions(any()) } coAnswers { answer.await() }
+        startUpdater()
+
+        user.value = TestData.profile
+
+        // No days yet: a week of nothing would be wrong, so nothing is written.
+        assertEquals(WidgetSnapshot.SignedOut, store.load())
+        assertEquals(0, redraws)
+
+        sessions.value = listOf(sessionOn(2026, Month.DECEMBER, 16))
+        answer.complete(sessions.value)
+
+        assertEquals(setOf(today), store.load().readDays)
+    }
+
+    @Test
+    fun daysAlreadyOnTheWidget_areNotWipedWhileTheUsersSessionsLoad() {
+        store.save(WidgetSnapshot(signedIn = true, readDays = setOf(today)), today)
+        val answer = CompletableDeferred<List<MSession>>()
+        coEvery { fireRepository.fetchSessions(any()) } coAnswers { answer.await() }
+        startUpdater()
+
+        // A cold start: the user loads first and the sessions list is still empty.
+        user.value = TestData.profile
+
+        assertEquals(setOf(today), store.load().readDays)
+        assertEquals(0, redraws)
+    }
+
+    @Test
+    fun aUserWithNoSessionsAtAll_isShownOnceTheyHaveBeenAsked() {
+        user.value = TestData.profile
+        startUpdater()
+
+        assertEquals(WidgetSnapshot(signedIn = true, readDays = emptySet()), store.load())
+    }
+
+    @Test
+    fun ifAskingForSessionsFails_theWidgetStillShowsWhatTheListenerHas() {
+        coEvery { fireRepository.fetchSessions(any()) } throws RuntimeException("offline")
+        sessions.value = listOf(sessionOn(2026, Month.DECEMBER, 16))
+        user.value = TestData.profile
+
+        startUpdater()
+
+        assertEquals(setOf(today), store.load().readDays)
+    }
+
+    @Test
+    fun theSessionsAreAskedForOncePerUser() {
+        user.value = TestData.profile
+        startUpdater()
+
+        user.value = TestData.profile.copy(displayName = "Renamed")
+
+        coVerify(exactly = 1) { fireRepository.fetchSessions(TestData.UID) }
+    }
+
+    @Test
+    fun signingInAgainAsTheSameUser_waitsForTheirSessionsAgain() {
+        user.value = TestData.profile
+        startUpdater()
+        user.value = null
+        sessions.value = emptyList()
+        val answer = CompletableDeferred<List<MSession>>()
+        coEvery { fireRepository.fetchSessions(any()) } coAnswers { answer.await() }
+
+        user.value = TestData.profile
+
+        // Signed out, and not yet back with their days: nothing says they have read nothing.
+        assertEquals(WidgetSnapshot.SignedOut, store.load())
+        answer.complete(emptyList())
+        assertEquals(true, store.load().signedIn)
     }
 
     @Test

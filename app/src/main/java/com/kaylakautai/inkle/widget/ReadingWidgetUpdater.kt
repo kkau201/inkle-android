@@ -1,14 +1,17 @@
 package com.kaylakautai.inkle.widget
 
 import android.content.Context
-import androidx.glance.appwidget.updateAll
+import android.util.Log
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.repo.FireRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Instant
@@ -42,21 +45,50 @@ class ReadingWidgetUpdater internal constructor(
         clock: Clock,
         dispatchers: CoroutineDispatcherProvider,
         @ApplicationContext context: Context
-    ) : this(fireRepository, store, clock, dispatchers, { ReadingWidget().updateAll(context) })
+    ) : this(fireRepository, store, clock, dispatchers, { refreshReadingWidgets(context) })
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.getDefault())
     private var started = false
 
+    /** The user whose sessions have been asked for: from then on, an empty list means none read. */
+    private val sessionsLoadedFor = MutableStateFlow<String?>(null)
+
     fun start() {
         if (started) return
         started = true
+        // The user is known before their sessions: the repository's listener delivers those a
+        // moment later, and until then an empty list means nothing. Writing the week in that gap
+        // showed a signed-in widget with no days ticked (and on a cold start wiped the days it
+        // already had). So ask for them once per user, as the Session tab does, and wait.
+        scope.launch {
+            fireRepository.user.map { it?.userId }.distinctUntilChanged().collect { userId ->
+                if (userId == null) {
+                    sessionsLoadedFor.value = null
+                    return@collect
+                }
+                try {
+                    fireRepository.fetchSessions(userId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The listener's data is still used, if it arrives.
+                    Log.d(TAG, "Fetching sessions for the widget failed: $e")
+                }
+                sessionsLoadedFor.value = userId
+            }
+        }
         scope.launch {
             var hadUser = false
-            combine(fireRepository.user, fireRepository.sessions) { user, sessions ->
+            combine(fireRepository.user, fireRepository.sessions, sessionsLoadedFor) { user, sessions, loadedFor ->
                 when {
                     user != null -> {
                         hadUser = true
-                        WidgetSnapshot(signedIn = true, readDays = sessions.readDays())
+                        // Sessions that exist are proof they've arrived; an empty list only once asked for.
+                        if (loadedFor == user.userId || sessions.isNotEmpty()) {
+                            WidgetSnapshot(signedIn = true, readDays = sessions.readDays())
+                        } else {
+                            null
+                        }
                     }
                     // Gone after having been here: signed out. Not here yet: still loading.
                     hadUser -> WidgetSnapshot.SignedOut
@@ -76,4 +108,8 @@ class ReadingWidgetUpdater internal constructor(
         mapNotNull { session ->
             session.readAt?.let { Instant.ofEpochSecond(it.seconds).atZone(clock.zone).toLocalDate() }
         }.toSet()
+
+    private companion object {
+        const val TAG = "ReadingWidgetUpdater"
+    }
 }
