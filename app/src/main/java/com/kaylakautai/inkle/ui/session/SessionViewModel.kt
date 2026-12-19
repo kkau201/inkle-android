@@ -60,7 +60,9 @@ class SessionViewModel @Inject constructor(
                 val books = fireRepository.fetchSavedBooksByUser(userId).getOrThrow()
                 val sessions = fireRepository.fetchSessions(userId)
                 uiState.update { state ->
-                    state.withShelf(books).copy(booksLoaded = true, sessions = sessions, loadFailed = false)
+                    // The sessions first: the books are ordered by when each was last read.
+                    state.copy(sessions = sessions).withShelf(books)
+                        .copy(booksLoaded = true, loadFailed = false)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -82,7 +84,10 @@ class SessionViewModel @Inject constructor(
         }
         viewModelScope.launch {
             fireRepository.sessions.collect { sessions ->
-                uiState.update { if (it.booksLoaded) it.copy(sessions = sessions) else it }
+                // Reading a book moves it to the front, so the order follows the sessions.
+                uiState.update {
+                    if (it.booksLoaded) it.copy(sessions = sessions, books = it.books.byLastRead(sessions)) else it
+                }
             }
         }
     }
@@ -390,11 +395,14 @@ private fun SessionUiState.withUsableLogBy(): SessionUiState {
     return if (book?.pageCount?.takeIf { it > 0 } != null) this else copy(logBy = SessionLogBy.PAGES)
 }
 
-/** Offers the books being read from [shelf], keeping the selection if it's still one of them. */
+/**
+ * Offers the books being read from [shelf], the one read most recently first (see [byLastRead]),
+ * keeping the selection if it's still one of them.
+ */
 private fun SessionUiState.withShelf(shelf: List<MBook>): SessionUiState {
     val books = shelf
         .filter { it.bookStatus == BookStatus.READING }
-        .sortedBy { it.title.orEmpty() }
+        .byLastRead(sessions)
     val selected = selectedBookId?.takeIf { id -> books.any { it.shelfId() == id } }
         ?: books.firstOrNull()?.shelfId()
     return copy(books = books, selectedBookId = selected)

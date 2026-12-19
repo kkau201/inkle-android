@@ -14,6 +14,23 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
+/**
+ * These books with the one read most recently first, going by when each book's newest session
+ * was read. Books with nothing read yet (just started, or sessions saved before their time was
+ * kept) come after those, by title, as do books read at exactly the same moment.
+ */
+internal fun List<MBook>.byLastRead(sessions: List<MSession>): List<MBook> {
+    val lastRead = sessions
+        .mapNotNull { session -> session.readAt?.let { session.googleBookId to it } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, times) -> times.max() }
+    return sortedWith(
+        compareBy<MBook> { lastRead[it.shelfId()] == null }
+            .thenByDescending { lastRead[it.shelfId()] }
+            .thenBy { it.title.orEmpty() }
+    )
+}
+
 /** The sessions logged for one day: [readOn] is the day as stored, null for none recorded. */
 internal data class SessionDay(val readOn: String?, val sessions: List<MSession>)
 

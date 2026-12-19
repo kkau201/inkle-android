@@ -149,13 +149,70 @@ class SessionViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun onLoad_showsOnlyReadingBooksSortedByTitleAndSelectsFirst() = runTest {
+    fun onLoad_showsOnlyReadingBooks_andWithNothingReadYetSortsThemByTitle() = runTest {
         viewModel.onLoad()
 
         assertEquals(listOf(TestData.otherReadingBook, TestData.readingBook), state.books)
         assertTrue(state.booksLoaded)
         assertEquals(listOf(TestData.session), state.sessions)
         assertEquals(TestData.otherReadingBook.googleBookId, state.selectedBookId)
+    }
+
+    /** A session for [book], read on [day] of March 2026. */
+    private fun readOn(book: MBook, day: Int) = TestData.session.copy(
+        id = "read-${book.googleBookId}-$day",
+        googleBookId = book.googleBookId,
+        readAt = FakeClock.timestampAt(2026, java.time.Month.MARCH, day)
+    )
+
+    @Test
+    fun onLoad_showsTheBookReadMostRecentlyFirst_andSelectsIt() = runTest {
+        // Mansfield Park sorts first by title, but Persuasion was read more recently.
+        givenSessions(listOf(readOn(TestData.otherReadingBook, 2), readOn(TestData.readingBook, 5)))
+
+        viewModel.onLoad()
+
+        assertEquals(listOf(TestData.readingBook, TestData.otherReadingBook), state.books)
+        assertEquals(TestData.readingBook.googleBookId, state.selectedBookId)
+    }
+
+    @Test
+    fun readingAnotherBook_movesItToTheFront_withoutChangingTheSelection() = runTest {
+        givenSessions(listOf(readOn(TestData.otherReadingBook, 2), readOn(TestData.readingBook, 5)))
+        viewModel.onLoad()
+        viewModel.onBookSelected(TestData.otherReadingBook.googleBookId!!)
+
+        // The other book is read again, later, and the listener sends the new session.
+        liveSessions.value = listOf(
+            readOn(TestData.otherReadingBook, 9),
+            readOn(TestData.otherReadingBook, 2),
+            readOn(TestData.readingBook, 5)
+        )
+
+        assertEquals(listOf(TestData.otherReadingBook, TestData.readingBook), state.books)
+        assertEquals(TestData.otherReadingBook.googleBookId, state.selectedBookId)
+    }
+
+    @Test
+    fun aBookNotReadYet_comesAfterTheOnesThatHave() = runTest {
+        // Mansfield Park sorts first by title but has nothing read.
+        givenSessions(listOf(readOn(TestData.readingBook, 5)))
+
+        viewModel.onLoad()
+
+        assertEquals(listOf(TestData.readingBook, TestData.otherReadingBook), state.books)
+    }
+
+    @Test
+    fun onStartLog_offersTheBookReadMostRecentlyFirst() = runTest {
+        givenSessions(listOf(readOn(TestData.otherReadingBook, 2), readOn(TestData.readingBook, 5)))
+        viewModel.onLoad()
+        // Nothing chosen by hand: the form starts on the book last read.
+        viewModel.onBookSelected("nothing-selected")
+
+        viewModel.onStartLog()
+
+        assertEquals(TestData.readingBook.googleBookId, state.selectedBookId)
     }
 
     @Test
