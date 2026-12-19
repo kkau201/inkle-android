@@ -12,6 +12,8 @@ import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -20,7 +22,47 @@ class DashboardViewModelTest : BaseViewModelTest() {
     private val authRepository = FakeAuthRepository()
     private val fireRepository = mockk<FireRepository>(relaxed = true)
 
-    private fun viewModel() = DashboardViewModel(fireRepository, authRepository, services())
+    private val pendingTab = PendingDashboardTab()
+
+    private fun viewModel() = DashboardViewModel(fireRepository, authRepository, pendingTab, services())
+
+    // region Opening a tab from outside the app (the home screen widget)
+
+    @Test
+    fun startsOnHome_withNothingRequested() = runTest {
+        assertEquals(DashboardTab.Home, viewModel().uiState.value.currentTab)
+    }
+
+    @Test
+    fun requestedTab_madeBeforeTheDashboardExists_isShown() = runTest {
+        // The app was started by the widget: the request is waiting when the screen is created.
+        pendingTab.request(DashboardTab.Session)
+
+        assertEquals(DashboardTab.Session, viewModel().uiState.value.currentTab)
+    }
+
+    @Test
+    fun requestedTab_madeWhileTheDashboardIsOpen_isShown() = runTest {
+        val viewModel = viewModel()
+        viewModel.onTabClick(DashboardTab.Profile)
+
+        pendingTab.request(DashboardTab.Session)
+
+        assertEquals(DashboardTab.Session, viewModel.uiState.value.currentTab)
+    }
+
+    @Test
+    fun requestedTab_isTakenOnce_soTheReaderCanMoveOn() = runTest {
+        pendingTab.request(DashboardTab.Session)
+        val viewModel = viewModel()
+
+        viewModel.onTabClick(DashboardTab.Search)
+
+        assertEquals(DashboardTab.Search, viewModel.uiState.value.currentTab)
+        assertNull(pendingTab.requested.value)
+    }
+
+    // endregion
 
     @Test
     fun onLoad_startsListeningThenMigratesDataForSignedInUser() = runTest {

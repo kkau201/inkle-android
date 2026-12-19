@@ -188,11 +188,18 @@ internal fun List<MSession>.weeklyReadingStatus(
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault()
 ): List<WeeklyDayStatus> {
-    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     val readDates = mapNotNull { session ->
         session.readAt?.let { Instant.ofEpochSecond(it.seconds).atZone(zone).toLocalDate() }
     }.toSet()
+    return weeklyStatusFor(readDates, today)
+}
 
+/**
+ * The same week from just the days something was read, for callers that don't have the sessions
+ * (the home screen widget keeps only the days).
+ */
+internal fun weeklyStatusFor(readDates: Set<LocalDate>, today: LocalDate): List<WeeklyDayStatus> {
+    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
     return (0..6).map { offset ->
         val date = monday.plusDays(offset.toLong())
         WeeklyDayStatus(

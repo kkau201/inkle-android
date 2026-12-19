@@ -12,6 +12,7 @@ import com.kaylakautai.inkle.repo.getProfileOrThrow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -21,11 +22,23 @@ import kotlin.coroutines.cancellation.CancellationException
 class DashboardViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
+    private val pendingTab: PendingDashboardTab,
     services: ViewModelServices
 ) : BaseViewModel(services), DefaultLifecycleObserver {
 
     val uiState: StateFlow<DashboardUiState>
         field: MutableStateFlow<DashboardUiState> = MutableStateFlow(DashboardUiState())
+
+    init {
+        // A request from outside the app, such as the home screen widget, to open a tab. Taken
+        // once: the reader is free to move to another tab afterwards.
+        viewModelScope.launch {
+            pendingTab.requested.filterNotNull().collect { tab ->
+                uiState.update { it.copy(currentTab = tab) }
+                pendingTab.clear()
+            }
+        }
+    }
 
     fun onLoad() {
         // Every tab then updates by itself when the user's data changes, even on another device.

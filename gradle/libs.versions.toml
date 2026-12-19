@@ -15,6 +15,7 @@ androidxHilt = "1.4.0"
 navigation3 = "1.2.2"
 lifecycleViewmodelNavigation3 = "2.11.1"
 kotlinxSerialization = "1.13.0"
+glance = "1.2.0"
 
 # Dependency injection
 hilt = "2.60.1" # https://github.com/google/dagger/releases
@@ -63,6 +64,9 @@ androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigat
 androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3" }
 androidx-lifecycle-viewmodel-navigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "lifecycleViewmodelNavigation3" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+# Home screen widget
+androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 
 # Hilt
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }

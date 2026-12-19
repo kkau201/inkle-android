@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A filled circle with a check cut out of it (even-odd), so the widget's background shows
+     through the check and tinting the drawable keeps it readable in light and dark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M12,1 A11,11 0 1,0 12,23 A11,11 0 1,0 12,1 Z M6.5,12.5 L8,11 L10.5,13.5 L16,8 L17.5,9.5 L10.5,16.5 Z" />
+</vector>

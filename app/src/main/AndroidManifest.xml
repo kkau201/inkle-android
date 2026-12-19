@@ -33,6 +33,22 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- The weekly reading streak home screen widget (see widget/ReadingWidget.kt). It also
+             redraws when the date or time zone changes, so a new day shows up straight away. -->
+        <receiver
+            android:name=".widget.ReadingWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/reading_widget_info" />
+        </receiver>
+
         <!-- singleTask: opening the app from a link brings back the existing screen
              (e.g. Profile) instead of starting a second copy of the app. -->
         <activity

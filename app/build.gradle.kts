@@ -160,6 +160,9 @@ dependencies {
     // Lottie
     implementation(libs.lottie.compose)
 
+    // Home screen widget (the weekly reading streak)
+    implementation(libs.androidx.glance.appwidget)
+
     // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
