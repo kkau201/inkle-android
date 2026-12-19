@@ -8,6 +8,7 @@ import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.Settings
 import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
@@ -374,5 +375,15 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         viewModel.navigateToUpdateUser()
 
         assertEquals(listOf<NavigationEvent?>(NavigateTo(UpdateUser)), events)
+    }
+
+    @Test
+    fun navigateToSettings_opensSettings() = runTest {
+        val events = mutableListOf<NavigationEvent?>()
+        collectNavigation(appUi, into = events)
+
+        viewModel.navigateToSettings()
+
+        assertEquals(listOf<NavigationEvent?>(NavigateTo(Settings)), events)
     }
 }

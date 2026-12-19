@@ -31,6 +31,7 @@ import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Recap
+import com.kaylakautai.inkle.nav.Settings
 import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.getProfileOrThrow
@@ -125,6 +126,10 @@ class UserViewModel @Inject constructor(
 
     fun navigateToUpdateUser() {
         navigate(NavigateTo(UpdateUser))
+    }
+
+    fun navigateToSettings() {
+        navigate(NavigateTo(Settings))
     }
 
     /**

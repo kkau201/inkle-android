@@ -39,6 +39,7 @@ import com.kaylakautai.inkle.ui.components.InputForm
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
 import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.theme.Muted
+import com.kaylakautai.inkle.ui.theme.isAppInDarkTheme
 
 @Composable
 fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
@@ -61,7 +62,11 @@ fun LoginScreen(viewModel: LoginViewModel = hiltViewModel()) {
             .padding(top = 36.dp, bottom = 24.dp)
     ) {
         Image(
-            painter = painterResource(id = R.drawable.inkle_logo_blot_dot),
+            // Fixed-colour copies, picked by the app's theme: the original's colours follow the
+            // phone's night mode, which Settings > Appearance can differ from.
+            painter = painterResource(
+                id = if (isAppInDarkTheme()) R.drawable.inkle_logo_blot_dot_dark else R.drawable.inkle_logo_blot_dot_light
+            ),
             contentDescription = stringResource(R.string.cont_desc_logo),
             contentScale = ContentScale.Fit,
             modifier = Modifier

@@ -51,6 +51,7 @@ fun UserScreen(
             onSaveGoalAndReward = viewModel::onSaveGoalAndReward,
             onUpdateClick = viewModel::navigateToUpdateUser,
             onRecapClick = viewModel::navigateToRecap,
+            onSettingsClick = viewModel::navigateToSettings,
             onResetDebugFlag = viewModel::onResetDebugFlag,
             onLogoutClick = viewModel::onLogoutClick,
             onDeleteAccountClick = viewModel::onDeleteAccountClick,

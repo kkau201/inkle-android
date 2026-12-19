@@ -162,6 +162,14 @@
     <string name="profile_section_reading">Your reading</string>
     <string name="profile_books_error">We couldn’t load your books, so your stats aren’t shown. Check your connection and try again.</string>
     <string name="profile_recap_link">See your reading receipt</string>
+    <string name="profile_settings">Settings</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">Match my phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
     <string name="profile_stamp_progress">%1$d of %2$d stamps</string>
     <plurals name="profile_stamp_more">
         <item quantity="one">Plus %d more book past your goal</item>

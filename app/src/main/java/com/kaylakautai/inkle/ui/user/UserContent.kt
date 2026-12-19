@@ -6,12 +6,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +41,7 @@ import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
 import com.kaylakautai.inkle.ui.components.InkleMenuItem
 import com.kaylakautai.inkle.ui.model.Avatar
 import com.kaylakautai.inkle.ui.theme.AppTheme
+import com.kaylakautai.inkle.ui.theme.CardBackground
 import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 import com.kaylakautai.inkle.ui.theme.OnInk
@@ -61,6 +67,7 @@ fun UserContent(
     onSaveGoalAndReward: (goal: Int, reward: String) -> Unit = { _, _ -> },
     onUpdateClick: () -> Unit,
     onRecapClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
     onResetDebugFlag: (DebugFlag?) -> Unit = {},
     onLogoutClick: () -> Unit,
     onDeleteAccountClick: () -> Unit = {},
@@ -122,6 +129,10 @@ fun UserContent(
                 modifier = Modifier.padding(horizontal = pagePadding)
             )
         }
+        SettingsRow(
+            onClick = onSettingsClick,
+            modifier = Modifier.padding(horizontal = pagePadding)
+        )
         AccountActions(
             onLogoutClick = onLogoutClick,
             onDeleteAccountClick = onDeleteAccountClick,
@@ -130,6 +141,31 @@ fun UserContent(
                 .padding(horizontal = pagePadding)
                 .padding(top = 24.dp)
         )
+    }
+}
+
+/** A row that opens the app's settings. */
+@Composable
+private fun SettingsRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(ProfileCardShape)
+            .background(CardBackground)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(imageVector = Icons.Outlined.Settings, contentDescription = null, tint = Ink)
+        Text(
+            text = stringResource(R.string.profile_settings),
+            color = Ink,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp)
+        )
+        Icon(imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Muted)
     }
 }
 
