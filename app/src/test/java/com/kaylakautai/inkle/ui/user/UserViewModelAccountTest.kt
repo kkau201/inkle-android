@@ -2,6 +2,7 @@ package com.kaylakautai.inkle.ui.user
 
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.common.DebugFlagReset
 import com.kaylakautai.inkle.auth.AuthException
 import com.kaylakautai.inkle.auth.AuthFailure
 import com.kaylakautai.inkle.auth.EmailVerificationStatus
@@ -48,6 +49,7 @@ class UserViewModelAccountTest : BaseViewModelTest() {
             authRepository,
             tokenProvider,
             FakeClock(),
+            DebugFlagReset(emptyMap()),
             services()
         )
     }

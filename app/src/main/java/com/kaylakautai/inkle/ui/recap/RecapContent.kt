@@ -56,11 +56,13 @@ import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.Month
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.random.Random
+
+/** The date printed on the receipt, day first: 19/12/26. */
+private val PrintedDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
 
 /** How long the paper takes to feed out: a little per line, within bounds so long years aren't slow. */
 private const val FeedMillisPerRow = 80
@@ -285,7 +287,7 @@ internal fun receiptRows(resources: Resources, stats: RecapStats, today: LocalDa
             ReceiptRow.Heading(
                 resources.getString(
                     R.string.receipt_printed,
-                    today.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT))
+                    today.format(PrintedDateFormat)
                 ),
                 faded = true
             )

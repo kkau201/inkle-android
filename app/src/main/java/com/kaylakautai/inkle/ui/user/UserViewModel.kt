@@ -15,6 +15,8 @@ import com.kaylakautai.inkle.auth.NoGoogleAccountException
 import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.auth.ReauthMethod
 import com.kaylakautai.inkle.common.BaseViewModel
+import com.kaylakautai.inkle.common.DebugFlag
+import com.kaylakautai.inkle.common.DebugFlagReset
 import com.kaylakautai.inkle.common.currentYear
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.ErrorType
@@ -50,6 +52,7 @@ class UserViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val googleIdTokenProvider: GoogleIdTokenProvider,
     private val clock: Clock,
+    private val debugFlags: DebugFlagReset,
     services: ViewModelServices
 ) : BaseViewModel(services), DefaultLifecycleObserver {
     val uiState: StateFlow<UserUiState>
@@ -122,6 +125,23 @@ class UserViewModel @Inject constructor(
 
     fun navigateToUpdateUser() {
         navigate(NavigateTo(UpdateUser))
+    }
+
+    /**
+     * Debug builds only, from the developer menu on the version: forgets what the app remembers
+     * having shown, so first-time experiences can be retested (see [DebugFlagReset]). Just [flag],
+     * or every flag when it's null. Does nothing in a release build.
+     */
+    fun onResetDebugFlag(flag: DebugFlag?) {
+        val done = if (flag == null) debugFlags.resetAll() else debugFlags.reset(flag)
+        if (!done) return
+        showToast(
+            if (flag == null) {
+                getString(R.string.debug_reset_all_done)
+            } else {
+                getString(R.string.debug_reset_one_done, getString(flag.label))
+            }
+        )
     }
 
     /** Opens the reading receipt on the current month. */

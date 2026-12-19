@@ -8,8 +8,12 @@ import com.kaylakautai.inkle.model.MUser
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
+import com.kaylakautai.inkle.nav.Recap
+import com.kaylakautai.inkle.ui.recap.RecapPromptDismissals
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.testing.BaseViewModelTest
+import com.kaylakautai.inkle.testing.FakeClock
+import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.collectNavigation
@@ -19,6 +23,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Month
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -39,13 +44,18 @@ class HomeViewModelTest : BaseViewModelTest() {
         every { repo.savedBooks } returns liveBooks
         every { repo.sessions } returns liveSessions
     }
+    private val clock = FakeClock()
+    private val dismissals = RecapPromptDismissals(FakeSharedPreferences())
     private lateinit var viewModel: HomeViewModel
 
     @Before
     fun setUp() {
+        clock.set(2026, Month.JUNE, 15)
         viewModel = HomeViewModel(
             fireRepository,
             authRepository,
+            clock,
+            dismissals,
             services()
         )
     }
@@ -205,6 +215,101 @@ class HomeViewModelTest : BaseViewModelTest() {
         val event = events.filterIsInstance<NavigateTo>().single()
         assertEquals(Details(TestData.readingBook.id!!), event.to)
     }
+
+    // region Year receipt prompt
+
+    /** Finished during 2026, so a 2026 receipt has something on it. */
+    private val finishedIn2026 = TestData.finishedBook.copy(
+        startedReading = FakeClock.timestampAt(2026, Month.MARCH, 1),
+        finishedReading = FakeClock.timestampAt(2026, Month.MARCH, 20)
+    )
+
+    private fun loadOn(year: Int, month: Month, day: Int, books: List<MBook> = listOf(finishedIn2026)) {
+        clock.set(year, month, day)
+        givenUserFetch(TestData.profile)
+        givenBooksFetch(books)
+        viewModel.onLoad()
+    }
+
+    @Test
+    fun recapPrompt_lateDecemberWithReading_offersThisYear() = runTest {
+        loadOn(2026, Month.DECEMBER, 22)
+
+        assertEquals(2026, viewModel.uiState.value?.recapPromptYear)
+    }
+
+    @Test
+    fun recapPrompt_earlyJanuary_offersTheYearThatJustEnded() = runTest {
+        loadOn(2027, Month.JANUARY, 3)
+
+        assertEquals(2026, viewModel.uiState.value?.recapPromptYear)
+    }
+
+    @Test
+    fun recapPrompt_outsideTheWindow_isNotOffered() = runTest {
+        loadOn(2026, Month.NOVEMBER, 30)
+        assertNull(viewModel.uiState.value?.recapPromptYear)
+
+        loadOn(2027, Month.JANUARY, 8)
+        assertNull(viewModel.uiState.value?.recapPromptYear)
+    }
+
+    @Test
+    fun recapPrompt_aYearWithNothingToPrint_isNotOffered() = runTest {
+        loadOn(2026, Month.DECEMBER, 22, books = emptyList())
+
+        assertNull(viewModel.uiState.value?.recapPromptYear)
+    }
+
+    @Test
+    fun recapPrompt_dismissed_goesAwayAndStaysAway() = runTest {
+        loadOn(2026, Month.DECEMBER, 22)
+
+        viewModel.onRecapPromptDismiss()
+        assertNull(viewModel.uiState.value?.recapPromptYear)
+
+        viewModel.onLoad()
+        assertNull(viewModel.uiState.value?.recapPromptYear)
+        assertTrue(dismissals.isDismissed(2026))
+    }
+
+    @Test
+    fun recapPrompt_dismissingOneYear_doesNotHideTheNext() = runTest {
+        loadOn(2026, Month.DECEMBER, 22)
+        viewModel.onRecapPromptDismiss()
+
+        loadOn(2027, Month.DECEMBER, 22, books = listOf(finishedIn2026.copy(
+            finishedReading = FakeClock.timestampAt(2027, Month.MARCH, 20)
+        )))
+
+        assertEquals(2027, viewModel.uiState.value?.recapPromptYear)
+    }
+
+    @Test
+    fun recapPrompt_click_opensTheYearsReceiptAndClosesThePrompt() = runTest {
+        val events = mutableListOf<NavigationEvent?>()
+        collectNavigation(appUi, into = events)
+        loadOn(2026, Month.DECEMBER, 22)
+
+        viewModel.onRecapPromptClick()
+
+        assertEquals(Recap(year = 2026), events.filterIsInstance<NavigateTo>().single().to)
+        assertNull(viewModel.uiState.value?.recapPromptYear)
+        assertTrue(dismissals.isDismissed(2026))
+    }
+
+    @Test
+    fun recapPrompt_clickWithNothingOffered_doesNothing() = runTest {
+        val events = mutableListOf<NavigationEvent?>()
+        collectNavigation(appUi, into = events)
+        loadOn(2026, Month.JUNE, 15)
+
+        viewModel.onRecapPromptClick()
+
+        assertTrue(events.filterIsInstance<NavigateTo>().isEmpty())
+    }
+
+    // endregion
 
     // region HomeUiState
 

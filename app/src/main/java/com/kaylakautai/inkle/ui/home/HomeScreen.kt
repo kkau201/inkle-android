@@ -36,7 +36,10 @@ fun HomeScreen(
                 displayName = loadedState.displayName,
                 readingList = loadedState.readingList,
                 currentReadingList = loadedState.currentReadingList,
-                onBookClick = viewModel::onBookClick
+                onBookClick = viewModel::onBookClick,
+                recapPromptYear = loadedState.recapPromptYear,
+                onRecapPromptClick = viewModel::onRecapPromptClick,
+                onRecapPromptDismiss = viewModel::onRecapPromptDismiss
             )
         }
     }

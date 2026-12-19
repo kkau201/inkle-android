@@ -1,6 +1,9 @@
 package com.kaylakautai.inkle.ui.user
 
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.common.DebugFlag
+import com.kaylakautai.inkle.common.DebugFlagReset
+import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.common.LoadingState
@@ -38,6 +41,11 @@ class UserViewModelProfileTest : BaseViewModelTest() {
     private val firestore = FakeFirestore(currentUserId = { authRepository.currentUserId })
     private val fireRepository = firestore.repository
     private val clock = FakeClock()
+    private val promptStore = FakeSharedPreferences().apply { edit().putBoolean("seen", true).commit() }
+    private val stampStore = FakeSharedPreferences().apply { edit().putBoolean("seen", true).commit() }
+    private val debugFlags = DebugFlagReset(
+        mapOf(DebugFlag.RECAP_PROMPT to listOf(promptStore), DebugFlag.STAMPS to listOf(stampStore))
+    )
     private lateinit var viewModel: UserViewModel
 
     private val state get() = viewModel.uiState.value
@@ -52,9 +60,33 @@ class UserViewModelProfileTest : BaseViewModelTest() {
             authRepository,
             FakeGoogleIdTokenProvider(),
             clock,
+            debugFlags,
             services()
         )
     }
+
+    // region Debug tools
+
+    @Test
+    fun resetDebugFlag_forgetsOnlyThatFlag_andSaysSo() = runTest {
+        viewModel.onResetDebugFlag(DebugFlag.RECAP_PROMPT)
+
+        assertFalse(promptStore.contains("seen"))
+        assertTrue(stampStore.contains("seen"))
+        // The fake context drops format arguments, so this shows which message it was.
+        assertEquals(str(R.string.debug_reset_one_done), appUi.toastFlow.value)
+    }
+
+    @Test
+    fun resetDebugFlag_null_forgetsEverything() = runTest {
+        viewModel.onResetDebugFlag(null)
+
+        assertFalse(promptStore.contains("seen"))
+        assertFalse(stampStore.contains("seen"))
+        assertEquals(str(R.string.debug_reset_all_done), appUi.toastFlow.value)
+    }
+
+    // endregion
 
     // region Loading
 

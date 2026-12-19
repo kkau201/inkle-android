@@ -51,6 +51,7 @@ fun UserScreen(
             onSaveGoalAndReward = viewModel::onSaveGoalAndReward,
             onUpdateClick = viewModel::navigateToUpdateUser,
             onRecapClick = viewModel::navigateToRecap,
+            onResetDebugFlag = viewModel::onResetDebugFlag,
             onLogoutClick = viewModel::onLogoutClick,
             onDeleteAccountClick = viewModel::onDeleteAccountClick,
             unverifiedEmail = uiState.unverifiedEmail,

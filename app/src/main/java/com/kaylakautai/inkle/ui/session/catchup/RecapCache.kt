@@ -73,7 +73,7 @@ internal class PrefsRecapCache(private val prefs: SharedPreferences) : RecapCach
 
     private fun entryKey(key: String) = "reply:$key"
 
-    private companion object {
+    internal companion object {
         const val PREFS_NAME = "recap_cache"
         const val KEY_ORDER = "order"
         const val SEPARATOR = "\n"
@@ -134,7 +134,7 @@ internal class PrefsRecapQuota(
         prefs.edit { clear() }
     }
 
-    private companion object {
+    internal companion object {
         const val PREFS_NAME = "recap_quota"
         const val KEY_DAY = "day"
         const val KEY_USED = "used"

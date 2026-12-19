@@ -32,7 +32,10 @@ fun HomeContent(
     displayName: String?,
     readingList: List<MBook>,
     currentReadingList: List<MBook>,
-    onBookClick: (String) -> Unit
+    onBookClick: (String) -> Unit,
+    recapPromptYear: Int? = null,
+    onRecapPromptClick: () -> Unit = {},
+    onRecapPromptDismiss: () -> Unit = {}
 ) {
     var filterName by rememberSaveable { mutableStateOf(ShelfFilter.All.name) }
     val filter = ShelfFilter.valueOf(filterName)
@@ -55,6 +58,16 @@ fun HomeContent(
             displayName = displayName,
             bookCount = readingList.size
         )
+        recapPromptYear?.let { year ->
+            RecapPromptCard(
+                year = year,
+                onClick = onRecapPromptClick,
+                onDismiss = onRecapPromptDismiss,
+                modifier = Modifier
+                    .padding(horizontal = AppTheme.spacing.mdSpacing)
+                    .padding(top = 20.dp)
+            )
+        }
         HomeFilters(
             selected = filter,
             onSelect = { filterName = it.name },

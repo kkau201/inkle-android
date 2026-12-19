@@ -47,7 +47,7 @@ internal class PrefsRecapAgreement @Inject constructor(
         get() = prefs.getBoolean(KEY_AGREED, false)
         set(value) = prefs.edit { putBoolean(KEY_AGREED, value) }
 
-    private companion object {
+    internal companion object {
         const val PREFS_NAME = "recap_agreement"
         const val KEY_AGREED = "agreed"
     }
