@@ -32,4 +32,23 @@ class FinishDateClockTest {
 
         assertEquals(FinishedParts(year = 2031, month = null, day = ""), currentFinishedParts(clock))
     }
+
+    @Test
+    fun toSessionTimestamp_today_usesTheRealTime() {
+        clock.set(2024, Month.MARCH, 5, hour = 9, minute = 30)
+
+        val stamp = finishedOn(2024, 3, 5).toSessionTimestamp(clock)
+
+        // So sessions logged the same day keep their order.
+        assertEquals(clock.instant().epochSecond, stamp.seconds)
+    }
+
+    @Test
+    fun toSessionTimestamp_anotherDay_isNoonOfThatDay() {
+        clock.set(2024, Month.MARCH, 5, hour = 9)
+
+        val stamp = finishedOn(2024, 3, 2).toSessionTimestamp(clock)
+
+        assertEquals(FakeClock.timestampAt(2024, Month.MARCH, 2, hour = 12).seconds, stamp.seconds)
+    }
 }

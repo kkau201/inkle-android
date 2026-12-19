@@ -1,15 +1,18 @@
 package com.kaylakautai.inkle.ui.session
 
 import com.google.firebase.Timestamp
+import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.model.StoredSession
 import com.kaylakautai.inkle.repo.PageUpdate
+import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.ui.details.update.finishedOn
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.Month
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +20,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Turning progress entries into sittings, and working out where a reader is. */
+/**
+ * The reading rules in SessionReading.kt: turning progress entries into sittings, where a reader
+ * is, when a book is finished, the week's days read, and how sessions and books are grouped and
+ * ordered for the Session tab.
+ */
 class SessionReadingTest {
 
     private fun valid(pages: Int, reached: Int) = ReadingEntry.Valid(pages = pages, pageReached = reached)
@@ -313,6 +320,131 @@ class SessionReadingTest {
         // Friday (Future)
         assertFalse(status[4].hasRead)
         assertTrue(status[4].isFuture)
+    }
+
+    // endregion
+
+    // region sessionsByDay
+
+    private fun daySession(id: String, day: Int) = MSession(
+        id = id,
+        readOn = "%02d/03/2024".format(day),
+        readAt = FakeClock.timestampAt(2024, Month.MARCH, day)
+    )
+
+    private fun SessionDay.ids() = sessions.map { it.id }
+
+    @Test
+    fun sessionsByDay_groupsNeighboursOfTheSameDay_keepingOrder() {
+        val logged = listOf(
+            daySession("a", 5), daySession("b", 5), daySession("c", 4), daySession("d", 2), daySession("e", 2)
+        )
+
+        val days = sessionsByDay(logged)
+
+        assertEquals(listOf("05/03/2024", "04/03/2024", "02/03/2024"), days.map { it.readOn })
+        assertEquals(listOf(listOf("a", "b"), listOf("c"), listOf("d", "e")), days.map { it.ids() })
+    }
+
+    @Test
+    fun sessionsByDay_sessionsWithNoDateShareOneGroup() {
+        val days = sessionsByDay(listOf(MSession(id = "x"), MSession(id = "y", readOn = " ")))
+
+        assertEquals(1, days.size)
+        assertNull(days.single().readOn)
+    }
+
+    @Test
+    fun sessionsByDay_noSessions_noGroups() {
+        assertEquals(emptyList<SessionDay>(), sessionsByDay(emptyList()))
+    }
+
+    // endregion
+
+    // region byLastRead: the order the Session tab offers books in
+
+    private fun shelfBook(id: String, title: String) = MBook(id = "doc-$id", googleBookId = id, title = title)
+
+    private fun readBook(bookId: String, month: Month, day: Int, hour: Int = 12) = MSession(
+        googleBookId = bookId,
+        pages = 10,
+        readAt = FakeClock.timestampAt(2026, month, day, hour)
+    )
+
+    private val apple = shelfBook("a", "Apple")
+    private val berry = shelfBook("b", "Berry")
+    private val cherry = shelfBook("c", "Cherry")
+
+    private fun List<MBook>.googleIds() = map { it.googleBookId }
+
+    @Test
+    fun byLastRead_theBookReadMostRecentlyComesFirst() {
+        val logged = listOf(readBook("a", Month.MARCH, 1), readBook("b", Month.MARCH, 9), readBook("c", Month.MARCH, 5))
+
+        assertEquals(listOf("b", "c", "a"), listOf(apple, berry, cherry).byLastRead(logged).googleIds())
+    }
+
+    @Test
+    fun byLastRead_aBooksLastReadIsItsNewestSession_notItsFirst() {
+        val logged = listOf(
+            readBook("a", Month.MARCH, 1),
+            readBook("a", Month.MARCH, 20),
+            readBook("b", Month.MARCH, 10)
+        )
+
+        assertEquals(listOf("a", "b"), listOf(apple, berry).byLastRead(logged).googleIds())
+    }
+
+    @Test
+    fun byLastRead_sessionsAreReadWhateverOrderTheyAreListedIn() {
+        val logged = listOf(readBook("a", Month.MARCH, 1), readBook("b", Month.MARCH, 9))
+
+        assertEquals(listOf("b", "a"), listOf(apple, berry).byLastRead(logged).googleIds())
+        assertEquals(listOf("b", "a"), listOf(apple, berry).byLastRead(logged.reversed()).googleIds())
+    }
+
+    @Test
+    fun byLastRead_twoSessionsOnTheSameDay_theLaterOneCounts() {
+        val logged = listOf(readBook("a", Month.MARCH, 5, hour = 21), readBook("b", Month.MARCH, 5, hour = 8))
+
+        assertEquals(listOf("a", "b"), listOf(apple, berry).byLastRead(logged).googleIds())
+    }
+
+    @Test
+    fun byLastRead_booksNotReadYet_comeAfterTheOnesThatHave_byTitle() {
+        val logged = listOf(readBook("c", Month.MARCH, 5))
+
+        assertEquals(listOf("c", "a", "b"), listOf(berry, cherry, apple).byLastRead(logged).googleIds())
+    }
+
+    @Test
+    fun byLastRead_withNothingReadAtAll_theOrderIsByTitle() {
+        assertEquals(listOf("a", "b", "c"), listOf(cherry, apple, berry).byLastRead(emptyList()).googleIds())
+    }
+
+    @Test
+    fun byLastRead_aSessionWithoutATime_doesNotCountAsReading() {
+        // Saved before the time was kept: there's no telling when it was.
+        val untimed = MSession(googleBookId = "b", pages = 10, readAt = null)
+        val logged = listOf(untimed, readBook("a", Month.MARCH, 1))
+
+        assertEquals(listOf("a", "b"), listOf(berry, apple).byLastRead(logged).googleIds())
+    }
+
+    @Test
+    fun byLastRead_sessionsForOtherBooks_areIgnored() {
+        val logged = listOf(readBook("zzz", Month.MARCH, 9), readBook("a", Month.MARCH, 1))
+
+        assertEquals(listOf("a", "b"), listOf(berry, apple).byLastRead(logged).googleIds())
+    }
+
+    @Test
+    fun byLastRead_aBookWithNoGoogleId_isMatchedByItsDocumentId() {
+        // shelfId() falls back to the document id for a book without a Google id.
+        val manual = MBook(id = "doc-m", googleBookId = null, title = "Zeta")
+        val logged = listOf(MSession(googleBookId = "doc-m", readAt = FakeClock.timestampAt(2026, Month.MARCH, 9)))
+
+        assertEquals(listOf("Zeta", "Apple"), listOf(apple, manual).byLastRead(logged).map { it.title })
     }
 
     // endregion

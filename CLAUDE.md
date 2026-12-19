@@ -56,6 +56,7 @@ CI (`.github/workflows/unit-tests.yml`) runs `:app:testDebugUnitTest` and then `
 
 - Unit tests are JVM-only (`unitTests.isReturnDefaultValues = true`), using JUnit4, coroutines-test, MockK, MockWebServer.
 - ViewModel tests extend `testing/BaseViewModelTest`, which provides `MainDispatcherRule`, a real `appUi`, `services()` (what ViewModels are constructed with), `collectNavigation`, `dialog()`, and `assertErrorDialog`.
+- One test class per source file, named after it, in the matching package (`SessionReading.kt` → `SessionReadingTest`, `model/MSession.kt` → `model/MSessionTest`); add to the existing class rather than starting another. A ViewModel whose tests grow past what's easy to scan is split by concern over an abstract base holding the shared fixtures, as `SessionViewModel` is (`SessionViewModelTestBase`, then `…LoadTest`, `…LogFormTest`, `…SaveTest`, `…FinishTest`, `…RemoveTest`) and `UserViewModel` is (`…AccountTest`, `…ProfileTest`). `--tests "*SessionViewModel*Test"` runs them all.
 - Firestore is faked with `testing/FakeFirestore` + `ImmediateTask`; auth with `auth/FakeAuthRepository` / `FakeGoogleIdTokenProvider`; also `FakeConnectivityObserver`, `FakeSharedPreferences`, `TestContext`, and `TestData` fixtures. Reuse these instead of new mocks.
 
 ## Working rules
