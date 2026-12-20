@@ -475,11 +475,12 @@
     <string name="session_note">Note</string>
     <string name="session_note_hint">Optional</string>
     <string name="session_empty_title">Nothing logged yet</string>
-    <plurals name="session_journal_count">
-        <item quantity="one">%1$d session</item>
-        <item quantity="other">%1$d sessions</item>
-    </plurals>
+    <string name="session_empty_body">Log a sitting to start this book’s reading journal.</string>
     <string name="session_journal_open">Open the journal</string>
+    <string name="session_journal_stat_sessions">Sessions</string>
+    <string name="session_journal_stat_pages">Pages</string>
+    <string name="session_journal_stat_days">Days</string>
+    <string name="session_journal_to_page">to p. %1$d</string>
     <string name="session_no_books_title">Dive into your next read</string>
     <string name="session_no_books">Mark a book as reading, then log a session.</string>
     <string name="session_saved">Session saved</string>
@@ -505,10 +506,6 @@
     <plurals name="session_pages_read">
         <item quantity="one">%d page</item>
         <item quantity="other">%d pages</item>
-    </plurals>
-    <plurals name="session_pages_read_to">
-        <item quantity="one">%1$d page · to page %2$d</item>
-        <item quantity="other">%1$d pages · to page %2$d</item>
     </plurals>
 
     <!-- Home screen widget: the weekly reading streak -->

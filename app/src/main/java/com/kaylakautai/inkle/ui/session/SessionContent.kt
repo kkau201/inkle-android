@@ -25,6 +25,8 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
+import com.kaylakautai.inkle.ui.components.shelfKey
+import com.kaylakautai.inkle.ui.components.shelfSwatches
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Muted
 
@@ -115,8 +117,16 @@ fun SessionContent(
             }
         }
         if (journalOpen && selected != null) {
+            val swatches = shelfSwatches(state.books.map { it.shelfKey() })
+            val selectedIndex = state.books.indexOfFirst { it.shelfId() == selected.shelfId() }.coerceAtLeast(0)
             JournalSheet(
+                book = selected,
+                cloth = swatches[selectedIndex].cloth,
                 sessions = state.sessions.filter { it.googleBookId == selected.shelfId() },
+                onLogSession = {
+                    journalOpen = false
+                    onStartLog()
+                },
                 onRemove = onRemove,
                 onDismiss = { journalOpen = false }
             )
