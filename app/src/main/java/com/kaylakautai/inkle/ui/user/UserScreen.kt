@@ -39,7 +39,6 @@ fun UserScreen(
             modifier = Modifier.padding(padding),
             userDisplayName = uiState.user?.displayName.orEmpty(),
             userBio = uiState.user?.quote.orEmpty(),
-            userAvatar = uiState.user?.avatar,
             books = uiState.books,
             sessions = uiState.sessions,
             weekStart = uiState.weekStart,
@@ -50,7 +49,7 @@ fun UserScreen(
             year = uiState.year,
             reward = uiState.user?.rewardFor(uiState.year),
             onSaveGoalAndReward = viewModel::onSaveGoalAndReward,
-            onUpdateClick = viewModel::navigateToUpdateUser,
+            onEditProfileClick = viewModel::onStartProfileEdit,
             onRecapClick = viewModel::navigateToRecap,
             onSettingsClick = viewModel::navigateToSettings,
             unverifiedEmail = uiState.unverifiedEmail,
@@ -59,6 +58,16 @@ fun UserScreen(
             onDismissVerification = viewModel::onDismissVerificationClick,
             emailJustVerified = uiState.emailJustVerified,
             onEmailVerifiedShown = viewModel::onEmailVerifiedShown
+        )
+    }
+
+    uiState.profileEdit?.let { edit ->
+        EditProfileDialog(
+            state = edit,
+            onDisplayNameChange = viewModel::onDisplayNameInputChange,
+            onBioChange = viewModel::onBioInputChange,
+            onSave = viewModel::onSaveProfileEdit,
+            onDismiss = viewModel::onCancelProfileEdit
         )
     }
 }

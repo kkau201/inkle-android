@@ -22,5 +22,16 @@ data class UserUiState(
     /** True once a verification email has been resent from the card, to avoid repeat sends. */
     val verificationResent: Boolean = false,
     /** True briefly after the app notices the email was just verified, to say thanks. */
-    val emailJustVerified: Boolean = false
+    val emailJustVerified: Boolean = false,
+    /** Non-null while the Edit profile dialog is open. */
+    val profileEdit: ProfileEditState? = null
+)
+
+/** State for the Edit profile dialog shown over the Profile screen. */
+data class ProfileEditState(
+    val displayNameInput: String = "",
+    /** Set when Save is tapped with a blank name; cleared when the name is edited. */
+    val displayNameError: Boolean = false,
+    val bioInput: String = "",
+    val saving: Boolean = false
 )

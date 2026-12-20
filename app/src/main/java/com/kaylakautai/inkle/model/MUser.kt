@@ -1,10 +1,10 @@
 package com.kaylakautai.inkle.model
 
-import com.kaylakautai.inkle.ui.model.Avatar
 import com.google.firebase.firestore.DocumentSnapshot
 
 const val USER_ID = "user_id"
 const val DISPLAY_NAME = "display_name"
+/** Kept on stored user documents (empty string) to match firestore.rules. */
 const val AVATAR_URL = "avatar_url"
 const val QUOTE = "quote"
 const val READING_GOAL = "reading_goal"
@@ -39,9 +39,6 @@ data class MUser(
             READING_GOAL to this.readingGoal.asReadingGoal(),
         )
     }
-
-    val avatar: Avatar
-        get() = Avatar.entries.find { it.id == avatarUrl } ?: Avatar.AVATAR_1
 }
 
 fun DocumentSnapshot.toModel(): MUser {

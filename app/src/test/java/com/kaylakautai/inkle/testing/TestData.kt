@@ -4,7 +4,6 @@ import com.kaylakautai.inkle.auth.AuthUser
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.MUser
-import com.kaylakautai.inkle.ui.model.Avatar
 import com.google.firebase.Timestamp
 import io.mockk.mockk
 import java.util.Calendar
@@ -26,7 +25,7 @@ object TestData {
     val authUser = AuthUser(uid = UID, displayName = DISPLAY_NAME, email = EMAIL)
 
     /** Jane's Firestore profile (users/{uid}). */
-    val profile = MUser(userId = UID, displayName = DISPLAY_NAME, avatarUrl = Avatar.AVATAR_3.id)
+    val profile = MUser(userId = UID, displayName = DISPLAY_NAME)
 
     /** Saved but not started. */
     val libraryBook = MBook(id = "library", googleBookId = "gb-emma", title = "Emma", userId = UID)

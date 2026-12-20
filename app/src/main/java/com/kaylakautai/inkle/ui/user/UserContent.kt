@@ -27,7 +27,6 @@ import com.kaylakautai.inkle.model.DEFAULT_READING_GOAL
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.settings.WeekStart
-import com.kaylakautai.inkle.ui.model.Avatar
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.CardBackground
 import com.kaylakautai.inkle.ui.theme.Ink
@@ -43,7 +42,6 @@ fun UserContent(
     userDisplayName: String,
     userBio: String,
     year: Int,
-    userAvatar: Avatar? = null,
     books: List<MBook> = emptyList(),
     sessions: List<MSession> = emptyList(),
     weekStart: WeekStart = WeekStart.MONDAY,
@@ -53,7 +51,7 @@ fun UserContent(
     readingGoal: Int = DEFAULT_READING_GOAL,
     reward: String? = null,
     onSaveGoalAndReward: (goal: Int, reward: String) -> Unit = { _, _ -> },
-    onUpdateClick: () -> Unit,
+    onEditProfileClick: () -> Unit = {},
     onRecapClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     unverifiedEmail: String? = null,
@@ -75,8 +73,7 @@ fun UserContent(
         ProfileHeader(
             name = name,
             bio = userBio.asProfileText(),
-            avatar = userAvatar,
-            onEditClick = onUpdateClick,
+            onEditClick = onEditProfileClick,
             modifier = Modifier.padding(horizontal = pagePadding)
         )
         EmailVerificationCard(

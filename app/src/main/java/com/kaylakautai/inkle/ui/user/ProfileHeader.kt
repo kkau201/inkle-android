@@ -1,14 +1,10 @@
 package com.kaylakautai.inkle.ui.user
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
@@ -18,109 +14,68 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
-import com.kaylakautai.inkle.ui.model.Avatar
-import com.kaylakautai.inkle.ui.theme.Cover
+import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Muted
-import com.kaylakautai.inkle.ui.theme.PaperBase
 
-/** The user's name (with an edit button), bio and avatar. */
+/** The user's name (with a right-aligned edit button) and bio. */
 @Composable
 internal fun ProfileHeader(
     name: String?,
     bio: String?,
-    avatar: Avatar?,
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+        Text(
+            text = stringResource(R.string.profile_title),
+            color = Muted,
+            style = MaterialTheme.typography.labelLarge
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = stringResource(R.string.profile_title),
-                color = Muted,
-                style = MaterialTheme.typography.labelLarge
+            LibraryPageTitle(
+                text = name ?: stringResource(R.string.profile_title),
+                modifier = Modifier.weight(1f)
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LibraryPageTitle(
-                    text = name ?: stringResource(R.string.profile_title),
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                IconButton(onClick = onEditClick) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = stringResource(R.string.profile_update),
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-            }
-            if (bio != null) {
-                Text(
-                    text = bio,
-                    color = Muted,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(top = 4.dp)
+            IconButton(onClick = onEditClick) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = stringResource(R.string.profile_update),
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
         }
-        ProfileAvatar(
-            avatar = avatar,
-            name = name.orEmpty(),
-            modifier = Modifier.padding(start = 16.dp)
-        )
+        if (bio != null) {
+            Text(
+                text = bio,
+                color = Muted,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
     }
 }
 
-/** The chosen avatar, or the name's first letter in a circle when there isn't one. */
+@Preview(showBackground = true, backgroundColor = 0xFFF7F4EF)
 @Composable
-private fun ProfileAvatar(
-    avatar: Avatar?,
-    name: String,
-    modifier: Modifier = Modifier
-) {
-    if (avatar != null) {
-        Image(
-            painter = painterResource(avatar.img),
-            contentDescription = stringResource(R.string.cont_desc_profile_image),
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                // Avatars are black line drawings on transparent: keep them on paper in dark theme.
-                .background(PaperBase)
+private fun ProfileHeaderPreview() {
+    AppTheme {
+        ProfileHeader(
+            name = "Jane Austen",
+            bio = "I declare after all there is no enjoyment like reading.",
+            onEditClick = {},
+            modifier = Modifier.padding(16.dp)
         )
-    } else {
-        val initial = name.trim().firstOrNull()?.uppercase().orEmpty()
-        Column(
-            modifier = modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(Cover),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = initial,
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Clip
-            )
-        }
     }
 }

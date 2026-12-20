@@ -5,7 +5,6 @@ import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Settings
-import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
@@ -15,7 +14,9 @@ import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.collectNavigation
 import com.kaylakautai.inkle.testing.fakeContext
 import com.google.firebase.firestore.FieldValue
+import com.kaylakautai.inkle.model.DISPLAY_NAME
 import com.kaylakautai.inkle.model.MAX_READING_GOAL
+import com.kaylakautai.inkle.model.QUOTE
 import com.kaylakautai.inkle.model.READING_GOAL
 import com.kaylakautai.inkle.model.REWARD
 import com.kaylakautai.inkle.model.REWARD_YEAR
@@ -347,15 +348,102 @@ class UserViewModelProfileTest : BaseViewModelTest() {
 
     // endregion
 
+    // region Inline profile editing
+
     @Test
-    fun editProfile_navigatesToUpdateUser() = runTest {
-        val events = mutableListOf<NavigationEvent?>()
-        collectNavigation(appUi, into = events)
+    fun startProfileEdit_prefillsAndTrimsLongLegacyValues() = runTest {
+        firestore.profile = TestData.profile.copy(
+            displayName = "n".repeat(TextLimits.DISPLAY_NAME + 4),
+            quote = "q".repeat(TextLimits.QUOTE + 10)
+        )
+        viewModel.loadUser()
 
-        viewModel.navigateToUpdateUser()
+        viewModel.onStartProfileEdit()
 
-        assertEquals(listOf<NavigationEvent?>(NavigateTo(UpdateUser)), events)
+        val edit = state.profileEdit!!
+        assertEquals(TextLimits.DISPLAY_NAME, edit.displayNameInput.length)
+        assertEquals(TextLimits.QUOTE, edit.bioInput.length)
+        assertFalse(edit.displayNameError)
     }
+
+    @Test
+    fun profileEdit_limitsInputsAndClearsBlankNameError() = runTest {
+        viewModel.loadUser()
+        viewModel.onStartProfileEdit()
+
+        viewModel.onDisplayNameInputChange("   ")
+        viewModel.onSaveProfileEdit()
+        assertTrue(state.profileEdit!!.displayNameError)
+        assertTrue(firestore.userUpdates.isEmpty())
+
+        viewModel.onDisplayNameInputChange("x".repeat(TextLimits.DISPLAY_NAME + 5))
+        viewModel.onBioInputChange("y".repeat(TextLimits.QUOTE + 5))
+
+        assertEquals(TextLimits.DISPLAY_NAME, state.profileEdit!!.displayNameInput.length)
+        assertFalse(state.profileEdit!!.displayNameError)
+        assertEquals(TextLimits.QUOTE, state.profileEdit!!.bioInput.length)
+    }
+
+    @Test
+    fun profileEdit_saveWritesTrimmedNameAndBio_closesEditorAndUpdatesHeader() = runTest {
+        fireRepository.startListening(UID)
+        viewModel.loadUser()
+        viewModel.onStartProfileEdit()
+        viewModel.onDisplayNameInputChange("  ${TestData.EDITED_DISPLAY_NAME}  ")
+        viewModel.onBioInputChange("Know your own happiness.")
+
+        viewModel.onSaveProfileEdit()
+
+        assertEquals(
+            mapOf(
+                DISPLAY_NAME to TestData.EDITED_DISPLAY_NAME,
+                QUOTE to "Know your own happiness."
+            ),
+            firestore.userUpdates.single()
+        )
+        assertNull(state.profileEdit)
+        assertEquals(str(R.string.update_user_saved), appUi.toastFlow.value)
+        assertEquals(TestData.EDITED_DISPLAY_NAME, state.user?.displayName)
+        assertEquals("Know your own happiness.", state.user?.quote)
+    }
+
+    @Test
+    fun profileEdit_saveFailure_keepsEditsOpenAndToastsError() = runTest {
+        viewModel.loadUser()
+        viewModel.onStartProfileEdit()
+        viewModel.onDisplayNameInputChange(TestData.EDITED_DISPLAY_NAME)
+        firestore.userWriteError = FakeFirestore.unavailable()
+
+        viewModel.onSaveProfileEdit()
+
+        assertEquals(TestData.EDITED_DISPLAY_NAME, state.profileEdit?.displayNameInput)
+        assertFalse(state.profileEdit!!.saving)
+        assertEquals(str(R.string.update_user_error), appUi.toastFlow.value)
+    }
+
+    @Test
+    fun profileEdit_cancelDiscardsEditsAndResumingMidEditKeepsThem() = runTest {
+        viewModel.loadUser()
+        viewModel.onStartProfileEdit()
+        viewModel.onDisplayNameInputChange(TestData.EDITED_DISPLAY_NAME)
+
+        viewModel.loadUser()
+        assertEquals(TestData.EDITED_DISPLAY_NAME, state.profileEdit?.displayNameInput)
+
+        viewModel.onCancelProfileEdit()
+        assertNull(state.profileEdit)
+    }
+
+    @Test
+    fun displayNameForSave_trimsSpacesAndRejectsBlank() {
+        assertNull(displayNameForSave(""))
+        assertNull(displayNameForSave("   "))
+        assertNull(displayNameForSave("\n\t"))
+        assertEquals(TestData.DISPLAY_NAME, displayNameForSave(TestData.DISPLAY_NAME))
+        assertEquals(TestData.DISPLAY_NAME, displayNameForSave("  ${TestData.DISPLAY_NAME} "))
+    }
+
+    // endregion
 
     @Test
     fun navigateToSettings_opensSettings() = runTest {

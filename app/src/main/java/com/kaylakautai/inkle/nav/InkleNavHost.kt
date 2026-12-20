@@ -26,7 +26,6 @@ import com.kaylakautai.inkle.ui.login.LoginScreen
 import com.kaylakautai.inkle.ui.onboarding.OnboardingScreen
 import com.kaylakautai.inkle.ui.recap.RecapScreen
 import com.kaylakautai.inkle.ui.settings.SettingsScreen
-import com.kaylakautai.inkle.ui.user.update.UpdateUserScreen
 import kotlinx.coroutines.flow.Flow
 
 private const val SlideMillis = 700
@@ -64,7 +63,6 @@ fun InkleNavHost(events: Flow<NavigationEvent>) {
             entry<Details> { key -> DetailsScreen(key) }
             entry<UpdateBook> { key -> UpdateScreen(key) }
             entry<AddBook> { key -> AddBookScreen(key) }
-            entry<UpdateUser> { UpdateUserScreen() }
             entry<Recap> { key -> RecapScreen(key) }
             entry<Settings> { SettingsScreen() }
             entry<Account> { AccountScreen() }

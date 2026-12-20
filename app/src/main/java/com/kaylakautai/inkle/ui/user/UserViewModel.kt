@@ -11,6 +11,8 @@ import com.kaylakautai.inkle.common.currentYear
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
+import com.kaylakautai.inkle.model.DISPLAY_NAME
+import com.kaylakautai.inkle.model.QUOTE
 import com.kaylakautai.inkle.model.READING_GOAL
 import com.kaylakautai.inkle.model.REWARD
 import com.kaylakautai.inkle.model.REWARD_YEAR
@@ -20,7 +22,6 @@ import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Recap
 import com.kaylakautai.inkle.nav.Settings
-import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.getProfileOrThrow
 import com.kaylakautai.inkle.settings.AppSettings
@@ -120,8 +121,76 @@ class UserViewModel @Inject constructor(
         uiState.update { it.copy(booksFailed = failed, booksLoaded = it.booksLoaded || !failed) }
     }
 
-    fun navigateToUpdateUser() {
-        navigate(NavigateTo(UpdateUser))
+    /** Opens the in-place name and bio editor, prefilled from the loaded profile. */
+    fun onStartProfileEdit() {
+        val user = uiState.value.user ?: return
+        uiState.update {
+            it.copy(
+                profileEdit = ProfileEditState(
+                    // Trim values stored under older, longer limits so a save isn't rejected by rules.
+                    displayNameInput = user.displayName.limitTo(TextLimits.DISPLAY_NAME),
+                    bioInput = user.quote.limitTo(TextLimits.QUOTE)
+                )
+            )
+        }
+    }
+
+    fun onDisplayNameInputChange(input: String) {
+        uiState.update { state ->
+            val edit = state.profileEdit ?: return@update state
+            state.copy(
+                profileEdit = edit.copy(
+                    displayNameInput = input.limitTo(TextLimits.DISPLAY_NAME),
+                    displayNameError = false
+                )
+            )
+        }
+    }
+
+    fun onBioInputChange(input: String) {
+        uiState.update { state ->
+            val edit = state.profileEdit ?: return@update state
+            state.copy(profileEdit = edit.copy(bioInput = input.limitTo(TextLimits.QUOTE)))
+        }
+    }
+
+    fun onCancelProfileEdit() {
+        if (uiState.value.profileEdit?.saving == true) return
+        uiState.update { it.copy(profileEdit = null) }
+    }
+
+    fun onSaveProfileEdit() {
+        val edit = uiState.value.profileEdit ?: return
+        if (edit.saving) return
+        val displayName = displayNameForSave(edit.displayNameInput)
+        if (displayName == null) {
+            uiState.update { it.copy(profileEdit = edit.copy(displayNameError = true)) }
+            return
+        }
+        val userId = uiState.value.user?.id ?: authRepository.currentUserId ?: return
+        viewModelScope.launch {
+            uiState.update { it.copy(profileEdit = edit.copy(saving = true)) }
+            val result = try {
+                fireRepository.updateUser(
+                    userId = userId,
+                    userUpdates = mapOf(
+                        DISPLAY_NAME to displayName,
+                        QUOTE to edit.bioInput
+                    )
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.d(TAG, "Saving profile failed: $e")
+                uiState.update { state ->
+                    state.copy(profileEdit = state.profileEdit?.copy(saving = false))
+                }
+                showToast(getString(R.string.update_user_error))
+                return@launch
+            }
+            uiState.update { it.copy(profileEdit = null) }
+            showWriteToast(result, savedRes = R.string.update_user_saved)
+        }
     }
 
     fun navigateToSettings() {
@@ -200,6 +269,12 @@ class UserViewModel @Inject constructor(
         const val TAG = "UserViewModel"
     }
 }
+
+/**
+ * The display name to save: the input with surrounding spaces removed, or null if nothing is
+ * left (a name is required, and firestore.rules rejects an empty one).
+ */
+internal fun displayNameForSave(input: String): String? = input.trim().takeIf { it.isNotEmpty() }
 
 /**
  * The reward fields to save: the reward for this year, or both removed (null) when it's left

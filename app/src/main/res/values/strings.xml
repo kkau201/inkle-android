@@ -286,7 +286,6 @@
     <string name="stamp_card_action_stamps">Show stamps</string>
     <string name="stamp_card_saved">Goal and reward updated</string>
     <string name="stamp_card_save_error">Couldn’t save your goal and reward. Try again.</string>
-    <string name="cont_desc_profile_image">Profile image</string>
     <string name="cont_desc_star_number">Star number %d</string>
     <string name="cont_desc_filled_star_icon">Filled star icon</string>
     <string name="cont_desc_half_filled_star_icon">Half filled star icon</string>
@@ -410,7 +409,6 @@
     <string name="update_user_name_label">Name</string>
     <string name="update_user_name_error">Enter a name</string>
     <string name="update_user_bio_label">Bio</string>
-    <string name="update_user_avatar_label">Avatar</string>
     <string name="update_user_saved">Profile updated</string>
     <string name="update_user_error">Couldn’t update your profile</string>
     <string name="cont_desc_decrease_goal">Fewer books</string>

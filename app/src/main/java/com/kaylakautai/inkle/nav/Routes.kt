@@ -50,9 +50,6 @@ data class AddBook(
     val coverLines: List<String> = emptyList()
 ) : NavKey
 
-@Serializable
-data object UpdateUser : NavKey
-
 /** The app's settings, opened from Profile. */
 @Serializable
 data object Settings : NavKey
