@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,13 +16,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
 import com.kaylakautai.inkle.ui.theme.AppTheme
+import com.kaylakautai.inkle.ui.theme.Muted
 
 /**
  * The Session screen: the books being read in a carousel, the selected one's progress and
@@ -57,8 +63,8 @@ fun SessionContent(
         state.books.find { it.shelfId() == state.selectedBookId } ?: state.books.firstOrNull()
     var journalOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
-        LibraryPageTitle(
-            text = stringResource(R.string.session_title),
+        SessionHeader(
+            bookCount = state.books.size.takeIf { state.booksLoaded && it > 0 },
             modifier = Modifier
                 .padding(top = 24.dp)
                 .padding(horizontal = AppTheme.spacing.mdSpacing)
@@ -90,6 +96,7 @@ fun SessionContent(
             } else {
                 ReadingCarousel(
                     books = state.books,
+                    sessions = state.sessions,
                     selectedBookId = state.selectedBookId,
                     onBookSelected = onBookSelected,
                     onSelectedBookClick = { journalOpen = true }
@@ -139,5 +146,99 @@ fun SessionContent(
                 onConfirm = onConfirmFinish
             )
         }
+    }
+}
+
+@Composable
+private fun SessionHeader(
+    bookCount: Int?,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.session_eyebrow),
+            color = Muted,
+            style = MaterialTheme.typography.labelLarge
+        )
+        LibraryPageTitle(
+            text = stringResource(R.string.session_title),
+            modifier = Modifier.padding(top = 2.dp)
+        )
+        if (bookCount != null) {
+            val count = pluralStringResource(R.plurals.home_book_count, bookCount, bookCount)
+            Text(
+                text = stringResource(R.string.session_header_subtitle, count),
+                color = Muted,
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF7F4EF, heightDp = 760)
+@Composable
+private fun SessionContentPreview() {
+    val started = Timestamp(1_735_689_600, 0)
+    val books = listOf(
+        MBook(
+            id = "1",
+            googleBookId = "gb-1",
+            title = "Pride and Prejudice",
+            authors = listOf("Jane Austen"),
+            pageCount = 282,
+            currentPage = 120,
+            startedReading = started
+        ),
+        MBook(
+            id = "2",
+            googleBookId = "gb-2",
+            title = "Piranesi",
+            authors = listOf("Susanna Clarke"),
+            pageCount = 245,
+            currentPage = 64,
+            startedReading = started
+        ),
+        MBook(
+            id = "3",
+            googleBookId = "gb-3",
+            title = "Dune",
+            authors = listOf("Frank Herbert"),
+            pageCount = 688,
+            currentPage = 210,
+            startedReading = started
+        )
+    )
+    AppTheme {
+        SessionContent(
+            state = SessionUiState(
+                books = books,
+                booksLoaded = true,
+                selectedBookId = "gb-1"
+            ),
+            onBookSelected = {},
+            onLogByChanged = {},
+            onPagesChanged = {},
+            onNoteChanged = {},
+            onYearChanged = {},
+            onMonthChanged = {},
+            onDayChanged = {},
+            onStartLog = {},
+            onCancelLog = {},
+            onChangeDay = {},
+            onUseToday = {},
+            onSave = {},
+            onRemove = {},
+            onRetry = {},
+            onMarkFinished = {},
+            catchUpEnabled = true,
+            onCatchUpClick = { _, _ -> },
+            onFinishRatingChanged = {},
+            onFinishNoteChanged = {},
+            onCancelFinish = {},
+            onConfirmFinish = {}
+        )
     }
 }

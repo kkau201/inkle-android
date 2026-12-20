@@ -434,7 +434,9 @@
     <string name="cont_desc_decrease_goal">Fewer books</string>
     <string name="cont_desc_increase_goal">More books</string>
 
+    <string name="session_eyebrow">Currently reading</string>
     <string name="session_title">Sessions</string>
+    <string name="session_header_subtitle">%1$s · Tap a cover for journal</string>
     <string name="session_progress">%1$.2f%%</string>
     <string name="session_progress_of">%1$d of %2$d pages</string>
     <string name="session_log">Log a session</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,14 +22,15 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
-import androidx.compose.ui.tooling.preview.Preview
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.InkBase
@@ -39,7 +41,8 @@ val PulledHeight = 206.dp
 
 /**
  * A book pulled off the shelf, showing its cover. The Library shelf uses the default size; a
- * screen that gives it more room (the Session carousel) passes a bigger [width] and [height].
+ * screen that gives it more room (the Session carousel) passes a bigger [width] and [height],
+ * and optionally a [footer] rendered at the foot of the cover in the cover's ink colour.
  */
 @Composable
 fun PulledBook(
@@ -49,8 +52,12 @@ fun PulledBook(
     modifier: Modifier = Modifier,
     width: Dp = PulledWidth,
     height: Dp = PulledHeight,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
+    titleStyle: TextStyle = MaterialTheme.typography.headlineSmall,
+    authorStyle: TextStyle = MaterialTheme.typography.bodySmall,
     /** What a screen reader says a tap does, when "click" alone isn't enough. */
-    onClickLabel: String? = null
+    onClickLabel: String? = null,
+    footer: (@Composable (ink: Color) -> Unit)? = null
 ) {
     val ink = cloth.onCloth()
     val statusLabel = stringResource(
@@ -74,19 +81,27 @@ fun PulledBook(
             .clip(RoundedCornerShape(6.dp))
             .background(cloth)
             .clickable(onClickLabel = onClickLabel, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+            .padding(contentPadding),
+        verticalArrangement = if (footer == null) Arrangement.SpaceBetween else Arrangement.Top
     ) {
         Text(
             text = statusLabel.uppercase(),
             color = ink.copy(alpha = 0.72f),
             style = MaterialTheme.typography.labelSmall
         )
-        Column {
+        Column(
+            modifier = if (footer != null) {
+                Modifier
+                    .weight(1f)
+                    .padding(top = 16.dp, bottom = 12.dp)
+            } else {
+                Modifier
+            }
+        ) {
             Text(
                 text = book.title.orEmpty(),
                 color = ink,
-                style = MaterialTheme.typography.headlineSmall,
+                style = titleStyle,
                 maxLines = 5,
                 overflow = TextOverflow.Ellipsis
             )
@@ -94,13 +109,14 @@ fun PulledBook(
                 Text(
                     text = author,
                     color = ink.copy(alpha = 0.75f),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = authorStyle,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp)
                 )
             }
         }
+        footer?.invoke(ink)
     }
 }
 
