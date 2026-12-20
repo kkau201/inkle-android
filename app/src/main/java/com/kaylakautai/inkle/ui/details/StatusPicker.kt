@@ -83,7 +83,8 @@ internal class StatusPicker(
                 choices = listOf(
                     choice(BookStatus.LIBRARY, R.string.home_filter_want_to_read, selected),
                     choice(BookStatus.READING, R.string.home_filter_reading, selected),
-                    choice(BookStatus.FINISHED, R.string.home_filter_finished, selected)
+                    choice(BookStatus.FINISHED, R.string.home_filter_finished, selected),
+                    choice(BookStatus.DID_NOT_FINISH, R.string.home_filter_dnf, selected)
                 ),
                 finishedDate = if (pickingFinished) finishedDateField() else null,
                 startPage = if (pickingReading) startPageField() else null,
@@ -120,8 +121,8 @@ internal class StatusPicker(
             when (status) {
                 BookStatus.FINISHED -> selectFinished()
                 BookStatus.READING -> selectReading()
-                // Nothing more to ask: Want to read is picked as soon as it's chosen.
-                BookStatus.LIBRARY -> pick(StatusPick(status))
+                // Nothing more to ask: picked as soon as it's chosen.
+                BookStatus.LIBRARY, BookStatus.DID_NOT_FINISH -> pick(StatusPick(status))
             }
         }
     )

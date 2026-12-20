@@ -53,10 +53,16 @@ fun HomeContent(
     var selectedYear by rememberSaveable { mutableStateOf<Int?>(null) }
     var topRatedOnly by rememberSaveable { mutableStateOf(false) }
 
-    val filter = ShelfFilter.valueOf(filterName)
+    val rawFilter = ShelfFilter.valueOf(filterName)
     val sort = ShelfSort.valueOf(sortName)
     val years = remember(readingList) { finishedYears(readingList) }
     val showTopRated = remember(readingList) { hasTopRatedFinished(readingList) }
+    val showDidNotFinish = remember(readingList) { hasDidNotFinish(readingList) }
+    val filter = if (rawFilter == ShelfFilter.DidNotFinish && !showDidNotFinish) {
+        ShelfFilter.All
+    } else {
+        rawFilter
+    }
     val effectiveYear = selectedYear?.takeIf { it in years }
     val effectiveTopRated = topRatedOnly && showTopRated
 
@@ -129,6 +135,7 @@ fun HomeContent(
                     topRatedOnly = false
                 }
             },
+            showDidNotFinish = showDidNotFinish,
             modifier = Modifier.padding(top = 22.dp)
         )
         AnimatedVisibility(visible = hasFinishedSubFilters) {

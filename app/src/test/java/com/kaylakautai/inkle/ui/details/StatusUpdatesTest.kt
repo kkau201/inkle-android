@@ -75,5 +75,20 @@ class StatusUpdatesTest {
 
         assertTrue(StoredBook.FINISHED_ON in updates)
         assertNull(updates[StoredBook.FINISHED_ON])
+        assertTrue(StoredBook.DID_NOT_FINISH in updates)
+        assertNull(updates[StoredBook.DID_NOT_FINISH])
+    }
+
+    @Test
+    fun didNotFinish_setsFlag_clearsFinishAndRating_andLeavesProgressAlone() {
+        val updates = statusUpdates(BookStatus.DID_NOT_FINISH, started, null, null, startPage = null)
+
+        assertEquals(true, updates[StoredBook.DID_NOT_FINISH])
+        assertEquals(started, updates[StoredBook.STARTED_READING])
+        assertNull(updates[StoredBook.FINISHED_READING])
+        assertNull(updates[StoredBook.FINISHED_ON])
+        assertTrue(StoredBook.RATING in updates)
+        assertNull(updates[StoredBook.RATING])
+        assertFalse(StoredBook.CURRENT_PAGE in updates)
     }
 }

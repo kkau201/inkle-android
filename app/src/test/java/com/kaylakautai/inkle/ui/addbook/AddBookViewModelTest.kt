@@ -295,7 +295,8 @@ class AddBookViewModelTest : BaseViewModelTest() {
             listOf(
                 str(R.string.home_filter_want_to_read),
                 str(R.string.home_filter_reading),
-                str(R.string.home_filter_finished)
+                str(R.string.home_filter_finished),
+                str(R.string.home_filter_dnf)
             ),
             dialog().choices.map { it.text }
         )

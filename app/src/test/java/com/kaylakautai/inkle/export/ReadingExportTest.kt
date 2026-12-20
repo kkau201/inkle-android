@@ -111,6 +111,15 @@ class ReadingExportTest {
     }
 
     @Test
+    fun books_didNotFinishExportsStatusLabelAndKeepsProgress() {
+        val dnf = book(started = true).copy(pageCount = 400, currentPage = 95, didNotFinish = true)
+
+        val row = rows(booksCsv(listOf(dnf), zone)).single()
+
+        assertEquals("Persuasion,Jane Austen,Did not finish,400,95,,2026-03-01,,,gb-Persuasion", row)
+    }
+
+    @Test
     fun books_statusIsInPlainWords() {
         val csv = booksCsv(
             listOf(book("A"), book("B", started = true), book("C", finished = true)),

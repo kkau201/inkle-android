@@ -128,6 +128,7 @@ private fun BookStatus.exportLabel(): String = when (this) {
     BookStatus.LIBRARY -> "Want to read"
     BookStatus.READING -> "Reading"
     BookStatus.FINISHED -> "Finished"
+    BookStatus.DID_NOT_FINISH -> "Did not finish"
 }
 
 /** 4 for 4.0, 4.5 as it is. */

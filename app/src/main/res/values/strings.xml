@@ -52,6 +52,7 @@
     <string name="home_filter_want_to_read">Want to read</string>
     <string name="home_filter_reading">Reading</string>
     <string name="home_filter_finished">Finished</string>
+    <string name="home_filter_dnf">Did not finish</string>
     <string name="home_filter_top_rated">★ 4+</string>
     <string name="home_filter_year">Year</string>
     <string name="home_filter_all_years">All years</string>

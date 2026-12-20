@@ -739,6 +739,21 @@ class UpdateViewModelTest : BaseViewModelTest() {
     // endregion
 
     @Test
+    fun save_markingReadingAsDidNotFinish_setsFlagAndKeepsProgress() = runTest {
+        firestore.repository.startListening(TestData.UID)
+        open(readingBook.googleBookId!!)
+        viewModel.onStatusChanged(BookStatus.DID_NOT_FINISH)
+
+        viewModel.onSaveClick()
+
+        val updates = lastUpdate()
+        assertEquals(true, updates[StoredBook.DID_NOT_FINISH])
+        assertNull(updates[StoredBook.FINISHED_READING])
+        val shelfCopy = firestore.repository.savedBooks.value.single { it.id == readingBook.id }
+        assertEquals(BookStatus.DID_NOT_FINISH, shelfCopy.bookStatus)
+    }
+
+    @Test
     fun cancel_goesBack() = runTest {
         collectNavigation()
         createViewModel(readingBook.googleBookId!!)

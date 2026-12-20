@@ -171,7 +171,8 @@ class AddBookViewModel @AssistedInject constructor(
                 currentPage = pick.startPage,
                 startedReading = started,
                 finishedReading = finished,
-                finishedOn = pick.finishedOn?.display
+                finishedOn = pick.finishedOn?.display,
+                didNotFinish = pick.status == BookStatus.DID_NOT_FINISH
             )
             if (!addToShelf(book, pick.status, finished)) return@launch
             // Leaving this screen: `saving` stays set so nothing saves twice.
@@ -384,7 +385,8 @@ class AddBookViewModel @AssistedInject constructor(
                 currentPage = draft.currentPage,
                 startedReading = started,
                 finishedReading = finished,
-                finishedOn = draft.finishedOn?.display
+                finishedOn = draft.finishedOn?.display,
+                didNotFinish = draft.status == BookStatus.DID_NOT_FINISH
             )
             if (!addToShelf(book, draft.status, finished)) return@launch
             // Leaving this screen: `saving` stays set so nothing saves twice.

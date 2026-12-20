@@ -352,4 +352,5 @@ private fun BookStatus.shelfLabel(): String = when (this) {
     BookStatus.LIBRARY -> stringResource(R.string.home_filter_want_to_read)
     BookStatus.READING -> stringResource(R.string.home_filter_reading)
     BookStatus.FINISHED -> stringResource(R.string.home_filter_finished)
+    BookStatus.DID_NOT_FINISH -> stringResource(R.string.home_filter_dnf)
 }

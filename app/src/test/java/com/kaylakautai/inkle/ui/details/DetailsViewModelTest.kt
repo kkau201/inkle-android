@@ -258,8 +258,12 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
         assertEquals(str(R.string.details_add_shelf), dialog().title)
         assertEquals(
-            listOf(R.string.home_filter_want_to_read, R.string.home_filter_reading, R.string.home_filter_finished)
-                .map(::str),
+            listOf(
+                R.string.home_filter_want_to_read,
+                R.string.home_filter_reading,
+                R.string.home_filter_finished,
+                R.string.home_filter_dnf
+            ).map(::str),
             dialog().choices.map { it.text }
         )
         assertNull(selectedChoice())
@@ -746,6 +750,22 @@ class DetailsViewModelTest : BaseViewModelTest() {
             assertEquals(3, month)
             assertEquals("5", day)
         }
+    }
+
+    @Test
+    fun chooseStatus_readingToDidNotFinish_setsFlagKeepsStartAndClearsFinish() = runTest {
+        open(TestData.readingBook.googleBookId!!)
+        viewModel.onChooseStatus()
+
+        choose(R.string.home_filter_dnf)
+
+        val (id, updates) = firestore.bookUpdates.single()
+        assertEquals(TestData.readingBook.id, id)
+        assertEquals(true, updates[StoredBook.DID_NOT_FINISH])
+        assertSame(TestData.readingBook.startedReading, updates[StoredBook.STARTED_READING])
+        assertNull(updates[StoredBook.FINISHED_READING])
+        assertNull(updates[StoredBook.FINISHED_ON])
+        assertEquals(BookStatus.DID_NOT_FINISH, state.savedBook?.bookStatus)
     }
 
     @Test

@@ -14,6 +14,7 @@ internal object StoredBook {
     const val STARTED_READING = "started_reading"
     const val FINISHED_READING = "finished_reading"
     const val FINISHED_ON = "finished_on"
+    const val DID_NOT_FINISH = "did_not_finish"
     const val USER_ID = "user_id"
     const val GOOGLE_BOOK_ID = "google_book_id"
 
@@ -33,6 +34,7 @@ internal object StoredBook {
         STARTED_READING,
         FINISHED_READING,
         FINISHED_ON,
+        DID_NOT_FINISH,
         USER_ID,
         GOOGLE_BOOK_ID
     )
@@ -53,6 +55,7 @@ internal fun MBook.toStoredDocument(): Map<String, Any> = buildMap {
     startedReading?.let { put(StoredBook.STARTED_READING, it) }
     finishedReading?.let { put(StoredBook.FINISHED_READING, it) }
     putText(StoredBook.FINISHED_ON, finishedOn)
+    if (didNotFinish) put(StoredBook.DID_NOT_FINISH, true)
     putText(StoredBook.NOTES, notes)
     rating?.takeIf { it in 1.0..5.0 }?.let { put(StoredBook.RATING, it) }
 }
@@ -83,5 +86,6 @@ private fun isUnusedOrPlaceholder(key: String, value: Any?): Boolean = when {
     key == StoredBook.RATING -> (value as? Number)?.toDouble()?.let { it !in 1.0..5.0 } ?: true
     key == StoredBook.PAGE_COUNT || key == StoredBook.CURRENT_PAGE ->
         (value as? Number)?.toLong()?.let { it !in 1..StoredBook.MAX_PAGE.toLong() } ?: true
+    key == StoredBook.DID_NOT_FINISH -> value != true
     else -> false
 }

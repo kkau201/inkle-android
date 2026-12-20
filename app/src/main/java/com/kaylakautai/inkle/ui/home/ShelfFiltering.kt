@@ -8,7 +8,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 internal enum class ShelfFilter {
-    All, WantToRead, Reading, Finished
+    All, WantToRead, Reading, Finished, DidNotFinish
 }
 
 internal enum class ShelfSort {
@@ -40,6 +40,10 @@ internal fun finishedYears(
 internal fun hasTopRatedFinished(books: List<MBook>): Boolean =
     books.any { it.bookStatus == BookStatus.FINISHED && (it.rating ?: 0.0) >= TOP_RATED_MIN_RATING }
 
+/** True when the shelf has at least one book marked Did not finish. */
+internal fun hasDidNotFinish(books: List<MBook>): Boolean =
+    books.any { it.bookStatus == BookStatus.DID_NOT_FINISH }
+
 /** Applies status, optional Finished sub-filters, live title/author search, and sort order. */
 internal fun filterAndSortShelf(
     books: List<MBook>,
@@ -59,6 +63,7 @@ internal fun filterAndSortShelf(
                 (finishedYear == null || book.finishedYear(zone) == finishedYear) &&
                 (!topRatedOnly || (book.rating ?: 0.0) >= TOP_RATED_MIN_RATING)
         }
+        ShelfFilter.DidNotFinish -> books.filter { it.bookStatus == BookStatus.DID_NOT_FINISH }
     }
 
     val needle = query.trim()

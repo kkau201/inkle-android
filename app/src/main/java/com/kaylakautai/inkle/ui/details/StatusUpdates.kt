@@ -22,11 +22,15 @@ internal fun statusUpdates(
     val updates = mutableMapOf<String, Any?>(
         StoredBook.STARTED_READING to started,
         StoredBook.FINISHED_READING to finished,
-        StoredBook.FINISHED_ON to finishedOn?.display
+        StoredBook.FINISHED_ON to finishedOn?.display,
+        StoredBook.DID_NOT_FINISH to true.takeIf { status == BookStatus.DID_NOT_FINISH }
     )
     if (status == BookStatus.LIBRARY) {
         // Back to Want to read: no progress, and no rating.
         updates[StoredBook.CURRENT_PAGE] = null
+        updates[StoredBook.RATING] = null
+    } else if (status == BookStatus.DID_NOT_FINISH) {
+        // Keep the page reached, but ratings are for finished books only.
         updates[StoredBook.RATING] = null
     } else if (startPage != null) {
         updates[StoredBook.CURRENT_PAGE] = startPage

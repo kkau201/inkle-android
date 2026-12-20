@@ -230,8 +230,9 @@ class DetailsViewModel @AssistedInject constructor(
         val saved = uiState.value.savedBook
         when {
             saved == null -> saveBook(pick.status, pick.finishedOn, pick.startPage)
-            // Choosing Want to read when it already is changes nothing.
-            pick.status == BookStatus.LIBRARY && saved.bookStatus == BookStatus.LIBRARY -> Unit
+            // Choosing Want to read or Did not finish when it already is changes nothing.
+            (pick.status == BookStatus.LIBRARY || pick.status == BookStatus.DID_NOT_FINISH) &&
+                saved.bookStatus == pick.status -> Unit
             else -> updateStatus(saved, pick.status, pick.finishedOn, pick.startPage)
         }
     }
@@ -258,6 +259,7 @@ class DetailsViewModel @AssistedInject constructor(
             startedReading = started,
             finishedReading = finished,
             finishedOn = finishedOn?.display,
+            didNotFinish = status == BookStatus.DID_NOT_FINISH,
             currentPage = startPage,
             rating = null,
             notes = null

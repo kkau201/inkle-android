@@ -33,6 +33,7 @@ rules_version = '2';
 //   - started_reading: timestamp (optional)
 //   - finished_reading: timestamp (optional)
 //   - finished_on: string (optional, display date, 1-50 chars)
+//   - did_not_finish: bool (optional, true when stopped without finishing)
 //   Optional fields are removed (not set to null) when cleared.
 //
 // Collection: sessions (create / read / delete only, never updated)
@@ -126,7 +127,8 @@ service cloud.firestore {
       return data.keys().hasAll(['user_id', 'google_book_id']) &&
         data.keys().hasOnly([
           'user_id', 'google_book_id', 'title', 'authors', 'page_count', 'current_page',
-          'notes', 'rating', 'started_reading', 'finished_reading', 'finished_on'
+          'notes', 'rating', 'started_reading', 'finished_reading', 'finished_on',
+          'did_not_finish'
         ]) &&
         data.user_id == request.auth.uid &&
         data.google_book_id is string &&
@@ -139,7 +141,8 @@ service cloud.firestore {
         (!('rating' in data) || (data.rating is number && data.rating >= 1 && data.rating <= 5)) &&
         optionalTimestamp(data, 'started_reading') &&
         optionalTimestamp(data, 'finished_reading') &&
-        optionalString(data, 'finished_on', 1, 50);
+        optionalString(data, 'finished_on', 1, 50) &&
+        (!('did_not_finish' in data) || data.did_not_finish is bool);
     }
 
     function isValidSession(data) {

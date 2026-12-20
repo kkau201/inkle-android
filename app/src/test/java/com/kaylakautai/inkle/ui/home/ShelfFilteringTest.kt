@@ -197,4 +197,23 @@ class ShelfFilteringTest {
             longest
         )
     }
+
+    @Test
+    fun didNotFinish_isDetectedAndFilteredSeparatelyFromReadingAndFinished() {
+        val dnf = MBook(
+            id = "6",
+            title = "Infinite Jest",
+            authors = listOf("David Foster Wallace"),
+            startedReading = ts("2026-03-01T12:00:00Z"),
+            currentPage = 140,
+            didNotFinish = true
+        )
+        val booksWithDnf = allBooks + dnf
+
+        assertFalse(hasDidNotFinish(allBooks))
+        assertTrue(hasDidNotFinish(booksWithDnf))
+        assertEquals(listOf(dnf), filterAndSortShelf(booksWithDnf, ShelfFilter.DidNotFinish))
+        assertEquals(listOf(reading), filterAndSortShelf(booksWithDnf, ShelfFilter.Reading))
+        assertFalse(dnf in filterAndSortShelf(booksWithDnf, ShelfFilter.Finished))
+    }
 }

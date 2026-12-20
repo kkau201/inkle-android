@@ -116,4 +116,24 @@ class ReadingTimesTest {
     }
 
     // endregion
+
+    // region Did not finish
+
+    @Test
+    fun didNotFinish_keepsSavedStartAndClearsFinish() {
+        val (started, finished) = readingTimes(BookStatus.DID_NOT_FINISH, savedStart, savedFinish, chosen, now)
+
+        assertSame(savedStart, started)
+        assertNull(finished)
+    }
+
+    @Test
+    fun didNotFinish_withoutSavedStart_startsNowWithNoFinish() {
+        val (started, finished) = readingTimes(BookStatus.DID_NOT_FINISH, null, null, null, now)
+
+        assertEquals(now, started)
+        assertNull(finished)
+    }
+
+    // endregion
 }

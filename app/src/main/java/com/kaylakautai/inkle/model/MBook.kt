@@ -32,12 +32,17 @@ data class MBook(
     val currentPage: Int? = null,
     val finishedReading: Timestamp? = null,
     /** The finished date as picked: "yyyy", "MM/yyyy" or "dd/MM/yyyy". */
-    val finishedOn: String? = null
+    val finishedOn: String? = null,
+    /** True when the reader stopped reading this book without finishing it. */
+    val didNotFinish: Boolean = false
 ) {
     val bookStatus: BookStatus
-        get() = if (startedReading == null) BookStatus.LIBRARY
-        else if (finishedReading == null) BookStatus.READING
-        else BookStatus.FINISHED
+        get() = when {
+            didNotFinish -> BookStatus.DID_NOT_FINISH
+            startedReading == null -> BookStatus.LIBRARY
+            finishedReading == null -> BookStatus.READING
+            else -> BookStatus.FINISHED
+        }
 }
 
 fun List<Item>.toModels(): List<MBook> {

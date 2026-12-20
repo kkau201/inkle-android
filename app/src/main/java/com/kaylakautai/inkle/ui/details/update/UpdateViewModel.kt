@@ -204,7 +204,7 @@ class UpdateViewModel @AssistedInject constructor(
             val reachedPage = when (selectedStatus) {
                 BookStatus.READING -> uiState.value.currentPageInput.toPageOrNull(StoredBook.MAX_PAGE)
                 BookStatus.LIBRARY -> null
-                BookStatus.FINISHED -> book.currentPage
+                BookStatus.FINISHED, BookStatus.DID_NOT_FINISH -> book.currentPage
             }
             val detailsUpdates = if (uiState.value.isManual) detailsUpdates(book, reachedPage) else emptyMap()
             if (detailsUpdates != null) updates = updates.plus(detailsUpdates)
@@ -250,6 +250,10 @@ class UpdateViewModel @AssistedInject constructor(
             }
             if (finished?.display != book.finishedOn) {
                 updates = updates.plus(StoredBook.FINISHED_ON to finished?.display)
+            }
+            val isDidNotFinish = selectedStatus == BookStatus.DID_NOT_FINISH
+            if (isDidNotFinish != book.didNotFinish) {
+                updates = updates.plus(StoredBook.DID_NOT_FINISH to true.takeIf { isDidNotFinish })
             }
 
             // If book is not finished then ensure the rating is removed (so its reset if prev. set)

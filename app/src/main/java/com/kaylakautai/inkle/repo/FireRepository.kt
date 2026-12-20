@@ -272,6 +272,7 @@ class FireRepository @Inject constructor(
             startedReading = getTimestamp(StoredBook.STARTED_READING),
             finishedReading = getTimestamp(StoredBook.FINISHED_READING),
             finishedOn = getString(StoredBook.FINISHED_ON),
+            didNotFinish = getBoolean(StoredBook.DID_NOT_FINISH) == true,
             userId = getString(StoredBook.USER_ID),
             googleBookId = getString(StoredBook.GOOGLE_BOOK_ID)
         )

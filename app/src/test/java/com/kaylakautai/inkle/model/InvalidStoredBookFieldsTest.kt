@@ -71,4 +71,13 @@ class InvalidStoredBookFieldsTest {
 
         assertTrue(invalidStoredBookFields(blankRequired).isEmpty())
     }
+
+    @Test
+    fun didNotFinish_trueIsValid_falseIsRemoved() {
+        assertTrue(invalidStoredBookFields(valid + (StoredBook.DID_NOT_FINISH to true)).isEmpty())
+        assertEquals(
+            listOf(StoredBook.DID_NOT_FINISH),
+            invalidStoredBookFields(valid + (StoredBook.DID_NOT_FINISH to false))
+        )
+    }
 }

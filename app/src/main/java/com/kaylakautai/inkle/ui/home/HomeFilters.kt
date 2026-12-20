@@ -51,20 +51,26 @@ import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 import com.kaylakautai.inkle.ui.theme.OnInk
 
-/** The All / Want to read / Reading / Finished chips above the shelf. */
+/** The All / Want to read / Reading / Finished (and Did not finish, when any) chips above the shelf. */
 @Composable
 internal fun HomeFilters(
     selected: ShelfFilter,
     onSelect: (ShelfFilter) -> Unit,
+    showDidNotFinish: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val filters = if (showDidNotFinish) {
+        ShelfFilter.entries
+    } else {
+        ShelfFilter.entries.filterNot { it == ShelfFilter.DidNotFinish }
+    }
     Row(
         modifier = modifier
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = AppTheme.spacing.mdSpacing),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ShelfFilter.entries.forEach { filter ->
+        filters.forEach { filter ->
             val isSelected = filter == selected
             Text(
                 text = filter.label(),
@@ -345,6 +351,7 @@ private fun ShelfFilter.label(): String = when (this) {
     ShelfFilter.WantToRead -> stringResource(R.string.home_filter_want_to_read)
     ShelfFilter.Reading -> stringResource(R.string.home_filter_reading)
     ShelfFilter.Finished -> stringResource(R.string.home_filter_finished)
+    ShelfFilter.DidNotFinish -> stringResource(R.string.home_filter_dnf)
 }
 
 @Composable

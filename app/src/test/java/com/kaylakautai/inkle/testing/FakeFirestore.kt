@@ -303,7 +303,8 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
             googleBookId = this[StoredBook.GOOGLE_BOOK_ID] as String?,
             startedReading = this[StoredBook.STARTED_READING] as Timestamp?,
             finishedReading = this[StoredBook.FINISHED_READING] as Timestamp?,
-            finishedOn = this[StoredBook.FINISHED_ON] as String?
+            finishedOn = this[StoredBook.FINISHED_ON] as String?,
+            didNotFinish = this[StoredBook.DID_NOT_FINISH] == true
         )
 
         /** Applies only the fields sent; like FireRepository.updateBook, null or blank clears. */
@@ -319,7 +320,12 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
                 rating = field(StoredBook.RATING, rating),
                 startedReading = field(StoredBook.STARTED_READING, startedReading),
                 finishedReading = field(StoredBook.FINISHED_READING, finishedReading),
-                finishedOn = field(StoredBook.FINISHED_ON, finishedOn)
+                finishedOn = field(StoredBook.FINISHED_ON, finishedOn),
+                didNotFinish = if (StoredBook.DID_NOT_FINISH in updates) {
+                    updates[StoredBook.DID_NOT_FINISH] == true
+                } else {
+                    didNotFinish
+                }
             )
         }
 
@@ -379,6 +385,7 @@ class FakeFirestore(currentUserId: () -> String? = { TestData.UID }) {
                 every { doc.getDouble(StoredBook.RATING) } returns book.rating
                 every { doc.getTimestamp(StoredBook.STARTED_READING) } returns book.startedReading
                 every { doc.getTimestamp(StoredBook.FINISHED_READING) } returns book.finishedReading
+                every { doc.getBoolean(StoredBook.DID_NOT_FINISH) } returns true.takeIf { book.didNotFinish }
             }
     }
 }
