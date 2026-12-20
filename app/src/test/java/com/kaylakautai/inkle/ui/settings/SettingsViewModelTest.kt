@@ -220,6 +220,13 @@ class SettingsViewModelTest : BaseViewModelTest() {
         assertEquals(listOf<NavigationEvent?>(NavigateBack), events)
     }
 
+    @Test
+    fun privacyPolicy_whenBrowserCantOpen_showsAToast() = runTest {
+        viewModel().onPrivacyPolicyFailed()
+
+        assertEquals(str(R.string.settings_privacy_error), appUi.toastFlow.value)
+    }
+
     // endregion
 
     // region Export: the choice

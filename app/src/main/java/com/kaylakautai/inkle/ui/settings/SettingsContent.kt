@@ -46,6 +46,7 @@ fun SettingsContent(
     onReminderTimeClick: () -> Unit,
     onExportClick: () -> Unit,
     onAccountClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
     onResetDebugFlag: (DebugFlag?) -> Unit,
     onDebugReminderInOneMinute: () -> Unit,
     modifier: Modifier = Modifier
@@ -97,6 +98,13 @@ fun SettingsContent(
                 title = stringResource(R.string.settings_account_title),
                 supporting = stringResource(R.string.settings_account_summary),
                 onClick = onAccountClick
+            )
+        }
+        SettingsSection(title = stringResource(R.string.settings_about)) {
+            SettingsRow(
+                title = stringResource(R.string.settings_privacy_title),
+                supporting = stringResource(R.string.settings_privacy_summary),
+                onClick = onPrivacyPolicyClick
             )
         }
         VersionText(
@@ -181,6 +189,7 @@ private fun SettingsContentPreview() {
             onReminderTimeClick = {},
             onExportClick = {},
             onAccountClick = {},
+            onPrivacyPolicyClick = {},
             onResetDebugFlag = {},
             onDebugReminderInOneMinute = {}
         )

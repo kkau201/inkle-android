@@ -124,6 +124,11 @@ class SettingsViewModel @Inject constructor(
 
     fun onAccountClick() = navigate(NavigateTo(Account))
 
+    /** Opening the privacy policy link failed (for example, no browser is installed). */
+    fun onPrivacyPolicyFailed() {
+        showToast(getString(R.string.settings_privacy_error))
+    }
+
     /**
      * Starts an export. Where it can be saved ([canSaveToDownloads]) the reader is asked whether
      * to share the files or save them to Downloads; where it can't, there's nothing to ask and

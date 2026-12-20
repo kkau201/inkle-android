@@ -26,9 +26,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.config.Constants
 import com.kaylakautai.inkle.export.ExportShare
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
 import com.kaylakautai.inkle.ui.theme.Ink
@@ -156,12 +158,21 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             // Saving to Downloads needs no permission from Android 10; older versions only get Share.
             onExportClick = { viewModel.onExportClick(canSaveToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) },
             onAccountClick = viewModel::onAccountClick,
+            onPrivacyPolicyClick = {
+                if (!openPrivacyPolicy(context)) viewModel.onPrivacyPolicyFailed()
+            },
             onResetDebugFlag = viewModel::onResetDebugFlag,
             onDebugReminderInOneMinute = ::onDebugReminderInOneMinute,
             modifier = Modifier.padding(padding)
         )
     }
 }
+
+/** Opens the hosted privacy policy in the reader's browser; returns false if none can handle it. */
+private fun openPrivacyPolicy(context: Context): Boolean =
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Constants.PRIVACY_POLICY_URL.toUri()))
+    }.isSuccess
 
 /** Opens Android's notification settings for Inkle, falling back to app details if unavailable. */
 private fun openAppNotificationSettings(context: Context) {

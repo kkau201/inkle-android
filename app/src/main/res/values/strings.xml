@@ -204,6 +204,10 @@
     <string name="settings_account">Account</string>
     <string name="settings_account_title">Manage your account</string>
     <string name="settings_account_summary">Email, password, log out and delete your account</string>
+    <string name="settings_about">About</string>
+    <string name="settings_privacy_title">Privacy policy</string>
+    <string name="settings_privacy_summary">How inkle handles your reading data</string>
+    <string name="settings_privacy_error">Couldn’t open the privacy policy.</string>
 
     <!-- Account -->
     <string name="account_title">Account</string>

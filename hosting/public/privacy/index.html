@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · inkle</title>
+  <style>
+    :root {
+      --bg: #F7F4EF;
+      --card: #FFFFFF;
+      --ink: #1C1917;
+      --muted: #8A8175;
+      --border: #E7E1D6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #171412;
+        --card: #26221F;
+        --ink: #F7F4EF;
+        --muted: #A59D92;
+        --border: #3B3532;
+      }
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 40rem;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 4rem;
+    }
+    h1, h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: normal;
+      line-height: 1.25;
+    }
+    h1 {
+      font-size: 2rem;
+      margin: 0 0 0.5rem;
+    }
+    .updated {
+      margin: 0 0 2rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 2rem 0 0.5rem;
+    }
+    p, ul {
+      margin: 0 0 1rem;
+      color: var(--ink);
+    }
+    ul {
+      padding-left: 1.25rem;
+    }
+    li {
+      margin-bottom: 0.4rem;
+    }
+    .note {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0;
+    }
+    .note p:last-child {
+      margin-bottom: 0;
+    }
+    a {
+      color: var(--ink);
+    }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated: 20 December 2026</p>
+
+    <div class="note">
+      <p><strong>The short version:</strong> inkle stores only what is needed to keep your library and reading journal synced to your account. We do not show ads, do not track you across apps, and never sell your data.</p>
+    </div>
+
+    <h2>1. Information you save in inkle</h2>
+    <p>When you create an account and use inkle, we store the following information in your Firebase account so your shelf stays synced across sign-ins:</p>
+    <ul>
+      <li><strong>Account details:</strong> Your email address and sign-in credentials (email and password, or Google Sign-In), handled by Firebase Authentication.</li>
+      <li><strong>Profile details:</strong> Your display name, bio, chosen avatar, yearly reading goal, and reward note.</li>
+      <li><strong>Reading data:</strong> Books on your shelf (titles, authors, status, page counts, start and finish dates, ratings, and notes) and your logged reading sessions (dates, pages read, end pages, and notes).</li>
+    </ul>
+
+    <h2>2. Information kept only on your device</h2>
+    <p>Some preferences and helpers never leave your phone and are excluded from Android cloud and device-to-device backups:</p>
+    <ul>
+      <li><strong>App settings:</strong> Your theme choice (light, dark, or match phone) and your daily reading reminder toggle and time.</li>
+      <li><strong>Home screen widget and reminder data:</strong> A local list of recent days you logged reading, used to draw the weekly widget and skip reminders on days you have already read.</li>
+      <li><strong>Exports and reading receipts:</strong> CSV exports and reading receipt images are generated on your device and are only shared or saved when you choose to do so.</li>
+    </ul>
+
+    <h2>3. Services inkle connects to</h2>
+    <ul>
+      <li><strong>Firebase (Google):</strong> Used for authentication, storing your profile, books, and sessions in Cloud Firestore, and Firebase App Check (Play Integrity) to protect backend services from abuse.</li>
+      <li><strong>Google Books API:</strong> Receives the title, author, or ISBN you search for (or scan) so inkle can show book details and covers.</li>
+      <li><strong>AI chapter summaries (optional):</strong> If you choose to request a chapter summary and accept the in-app notice, inkle sends only the book’s title, authors, publisher description, the chapter you entered, and your reading progress percentage to Google’s Gemini API via Firebase AI Logic. Your personal notes, email, and other books are never sent.</li>
+      <li><strong>Barcode and cover scanning (optional):</strong> Barcode scanning and cover text recognition run on your device through Google Play services. Cover photos taken with the camera are stored temporarily in the app cache and deleted right after the text is read.</li>
+    </ul>
+
+    <h2>4. Exporting and deleting your data</h2>
+    <ul>
+      <li><strong>Export anytime:</strong> Go to <strong>Settings &rarr; Your data &rarr; Export your reading</strong> to download or share all of your books and reading sessions as CSV files.</li>
+      <li><strong>Delete your account:</strong> Go to <strong>Settings &rarr; Account &rarr; Delete account</strong> to permanently delete your account, profile, saved books, and reading sessions. This cannot be undone.</li>
+    </ul>
+
+    <h2>5. Changes to this policy</h2>
+    <p>If inkle’s data practices change in a future update, this page will be updated with a new date at the top.</p>
+
+    <h2>6. Contact</h2>
+    <p>If you have any questions about this privacy policy or your data, email <a href="mailto:hello@kaylakautai.com">hello@kaylakautai.com</a>.</p>
+
+    <footer>
+      <p>inkle &middot; Reading journal for Android</p>
+    </footer>
+  </main>
+</body>
+</html>
