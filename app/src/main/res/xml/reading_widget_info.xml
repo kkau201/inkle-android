@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The weekly reading streak widget (see widget/ReadingWidget.kt). It has three layouts by height:
-     one row high is the smallest. The system refreshes it every 30 minutes, the shortest it
-     allows; the receiver also redraws it when the date changes. -->
+<!-- The weekly reading streak widget (see widget/ReadingWidget.kt). Defaults to 4x2 and adapts
+     down to a 2x2 streak tile or 4x1 bar. The system refreshes it every 30 minutes, the shortest
+     it allows; the receiver also redraws it when the date changes. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/widget_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="250dp"
     android:minHeight="110dp"
-    android:minResizeWidth="250dp"
+    android:minResizeWidth="110dp"
     android:minResizeHeight="70dp"
     android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    tools:targetApi="s" />

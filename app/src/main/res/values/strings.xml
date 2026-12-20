@@ -524,8 +524,14 @@
     </plurals>
     <string name="widget_no_streak">Read today to start a streak</string>
     <string name="widget_keep_streak">Read today to keep your streak</string>
-    <string name="widget_read_today">You’ve read today</string>
+    <string name="widget_read_today_week">Read today · %1$d of 7 days this week</string>
+    <string name="widget_keep_streak_week">Keep your streak · %1$d of 7 days this week</string>
+    <string name="widget_week_progress">%1$d of 7 days this week · Read today</string>
+    <string name="widget_day_streak_label">day streak</string>
+    <string name="widget_compact_read_today">Read today ✓</string>
+    <string name="widget_compact_log_reading">Log reading</string>
     <string name="widget_signed_out">Open Inkle and sign in to see your reading week</string>
+    <string name="widget_signed_out_short">Sign in to see your streak</string>
     <string name="widget_day_read">%1$s: read</string>
     <string name="widget_day_unread">%1$s: not read</string>
 

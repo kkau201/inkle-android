@@ -88,6 +88,16 @@ class ReadingWidgetDataTest {
         assertEquals(listOf(false, false, false, true, false, false, false), week.map { it.isToday })
     }
 
+    @Test
+    fun daysReadThisWeek_countsOnlyDaysInCurrentWeekRespectingStartOfWeek() {
+        val sunday = LocalDate.of(2026, 12, 13)
+        val monday = LocalDate.of(2026, 12, 14)
+        val s = snapshot(sunday, monday, today, today.minusDays(10))
+
+        assertEquals(2, s.daysReadThisWeek(today, firstDayOfWeek = DayOfWeek.MONDAY))
+        assertEquals(3, s.daysReadThisWeek(today, firstDayOfWeek = DayOfWeek.SUNDAY))
+    }
+
     // endregion
 
     // region Store

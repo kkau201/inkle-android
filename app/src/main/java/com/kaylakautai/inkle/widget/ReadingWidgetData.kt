@@ -28,6 +28,12 @@ data class WidgetSnapshot(
         firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY
     ): List<WeeklyDayStatus> = weeklyStatusFor(readDays, today, firstDayOfWeek)
 
+    /** How many days in the week containing [today] have at least one reading session. */
+    internal fun daysReadThisWeek(
+        today: LocalDate,
+        firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY
+    ): Int = week(today, firstDayOfWeek).count { it.hasRead }
+
     /**
      * Days read in a row. Today counts when it's been read; if it hasn't yet, the streak is still
      * alive through yesterday, so it isn't shown as broken before the day is over.
