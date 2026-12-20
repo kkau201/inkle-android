@@ -52,6 +52,8 @@ fun SessionContent(
     onSave: () -> Unit,
     onRemove: (MSession) -> Unit,
     onRetry: () -> Unit,
+    onStartBook: (MBook) -> Unit = {},
+    onFindBooks: () -> Unit = {},
     onMarkFinished: () -> Unit,
     catchUpEnabled: Boolean,
     onCatchUpClick: (MBook, Int) -> Unit,
@@ -64,6 +66,7 @@ fun SessionContent(
     val selected =
         state.books.find { it.shelfId() == state.selectedBookId } ?: state.books.firstOrNull()
     var journalOpen by rememberSaveable { mutableStateOf(false) }
+    var startBookOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
         SessionHeader(
             bookCount = state.books.size.takeIf { state.booksLoaded && it > 0 },
@@ -91,6 +94,9 @@ fun SessionContent(
                 }
             } else if (state.books.isEmpty()) {
                 NoReadingBooks(
+                    hasWantToRead = state.wantToReadBooks.isNotEmpty(),
+                    onStartBook = { startBookOpen = true },
+                    onFindBooks = onFindBooks,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppTheme.spacing.mdSpacing)
@@ -145,6 +151,16 @@ fun SessionContent(
                 onUseToday = onUseToday,
                 onCancel = onCancelLog,
                 onSave = onSave
+            )
+        }
+        if (startBookOpen && state.wantToReadBooks.isNotEmpty()) {
+            StartBookSheet(
+                books = state.wantToReadBooks,
+                onPick = { book ->
+                    startBookOpen = false
+                    onStartBook(book)
+                },
+                onDismiss = { startBookOpen = false }
             )
         }
         state.finishing?.let { pending ->

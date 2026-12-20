@@ -5,6 +5,8 @@ import com.kaylakautai.inkle.model.MSession
 
 data class SessionUiState(
     val books: List<MBook> = emptyList(),
+    /** Books on the Want to read shelf, offered on the empty state to start right away. */
+    val wantToReadBooks: List<MBook> = emptyList(),
     /**
      * False until the reading books have loaded once, so an empty [books] list while loading
      * isn't mistaken for "no books" (which would flash the empty state).

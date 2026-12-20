@@ -486,6 +486,10 @@
     <string name="session_journal_to_page">to p. %1$d</string>
     <string name="session_no_books_title">Dive into your next read</string>
     <string name="session_no_books">Mark a book as reading, then log a session.</string>
+    <string name="session_no_books_start">Start a book</string>
+    <string name="session_no_books_find">Find a book</string>
+    <string name="session_start_book_body">Pick your next read to start logging sessions.</string>
+    <string name="session_started_book">Moved to Reading</string>
     <string name="session_saved">Session saved</string>
     <string name="session_finish_title">You’ve reached the last page</string>
     <string name="session_finish_message">You’ve logged every page of %1$s. Mark it as finished?</string>

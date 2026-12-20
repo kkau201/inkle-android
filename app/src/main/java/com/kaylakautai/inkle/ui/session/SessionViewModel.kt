@@ -18,7 +18,11 @@ import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.ui.components.DialogState
 import com.kaylakautai.inkle.ui.components.shelfKey
+import com.kaylakautai.inkle.ui.dashboard.DashboardTab
+import com.kaylakautai.inkle.ui.dashboard.PendingDashboardTab
+import com.kaylakautai.inkle.ui.details.statusUpdates
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
+import com.kaylakautai.inkle.common.timestamp
 import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.ui.details.update.FinishedParts
 import com.kaylakautai.inkle.ui.details.update.MIN_FINISHED_YEAR
@@ -43,6 +47,7 @@ class SessionViewModel @Inject constructor(
     private val celebrations: StampCelebrations,
     private val clock: Clock,
     private val pendingSessionLog: PendingSessionLog,
+    private val pendingTab: PendingDashboardTab,
     services: ViewModelServices
 ) : BaseViewModel(services), DefaultLifecycleObserver {
 
@@ -77,6 +82,36 @@ class SessionViewModel @Inject constructor(
     }
 
     fun onRetryClick() = onLoad()
+
+    fun onFindBooksClick() = pendingTab.request(DashboardTab.Search)
+
+    /** Marks a Want to read book as Reading so it appears in the carousel right away. */
+    fun onStartBook(book: MBook) {
+        val bookId = book.id ?: return
+        if (uiState.value.saving) return
+        val updates = statusUpdates(
+            status = BookStatus.READING,
+            started = clock.timestamp(),
+            finished = null,
+            finishedOn = null,
+            startPage = null
+        )
+        uiState.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            val result = try {
+                fireRepository.updateBook(bookId, updates)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Error", "onStartBook: Error starting book", e)
+                uiState.update { it.copy(saving = false) }
+                showToast(getString(R.string.update_book_error))
+                return@launch
+            }
+            uiState.update { it.copy(saving = false, selectedBookId = book.shelfId()) }
+            showWriteToast(result, savedRes = R.string.session_started_book)
+        }
+    }
 
     /** Once loaded, keeps the journal and the books to pick from current as they change. */
     private fun watchForChanges() {
@@ -420,9 +455,10 @@ private fun SessionUiState.withShelf(shelf: List<MBook>): SessionUiState {
     val books = shelf
         .filter { it.bookStatus == BookStatus.READING }
         .byLastRead(sessions)
+    val wantToRead = shelf.filter { it.bookStatus == BookStatus.LIBRARY }
     val selected = selectedBookId?.takeIf { id -> books.any { it.shelfId() == id } }
         ?: books.firstOrNull()?.shelfId()
-    return copy(books = books, selectedBookId = selected)
+    return copy(books = books, wantToReadBooks = wantToRead, selectedBookId = selected)
 }
 
 private fun SessionUiState.withToday(clock: Clock): SessionUiState {

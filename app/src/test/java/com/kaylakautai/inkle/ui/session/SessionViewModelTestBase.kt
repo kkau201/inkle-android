@@ -10,6 +10,7 @@ import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
+import com.kaylakautai.inkle.ui.dashboard.PendingDashboardTab
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import io.mockk.CapturingSlot
 import io.mockk.coEvery
@@ -41,6 +42,7 @@ abstract class SessionViewModelTestBase : BaseViewModelTest() {
     protected val clock = FakeClock()
     protected val celebrations = StampCelebrations(clock)
     protected val pendingSessionLog = PendingSessionLog()
+    protected val pendingTab = PendingDashboardTab()
     protected lateinit var viewModel: SessionViewModel
 
     protected val state get() = viewModel.uiState.value
@@ -68,6 +70,7 @@ abstract class SessionViewModelTestBase : BaseViewModelTest() {
             celebrations,
             clock,
             pendingSessionLog,
+            pendingTab,
             services()
         )
     }

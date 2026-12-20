@@ -1,9 +1,13 @@
 package com.kaylakautai.inkle.ui.session
 
+import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
+import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
+import com.kaylakautai.inkle.testing.str
+import com.kaylakautai.inkle.ui.dashboard.DashboardTab
 import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.test.runTest
@@ -263,6 +267,45 @@ class SessionViewModelLoadTest : SessionViewModelTestBase() {
         assertEquals(TestData.otherReadingBook.googleBookId, state.selectedBookId)
         assertTrue(state.logging)
         assertNull(pendingSessionLog.requestedBookId.value)
+    }
+
+    @Test
+    fun emptyState_listsWantToReadBooksAndCanStartOneOrFindMore() = runTest {
+        givenSavedBooks(listOf(TestData.libraryBook, TestData.finishedBook))
+        viewModel.onLoad()
+
+        assertTrue(state.books.isEmpty())
+        assertEquals(listOf(TestData.libraryBook), state.wantToReadBooks)
+
+        viewModel.onStartBook(TestData.libraryBook)
+
+        coVerify {
+            fireRepository.updateBook(
+                TestData.libraryBook.id!!,
+                match {
+                    it[StoredBook.STARTED_READING] != null &&
+                        it[StoredBook.FINISHED_READING] == null &&
+                        it[StoredBook.DID_NOT_FINISH] == null
+                }
+            )
+        }
+        assertEquals(TestData.libraryBook.googleBookId, state.selectedBookId)
+        assertEquals(str(R.string.session_started_book), appUi.toastFlow.value)
+
+        viewModel.onFindBooksClick()
+        assertEquals(DashboardTab.Search, pendingTab.requested.value)
+    }
+
+    @Test
+    fun onStartBook_failure_showsErrorToastAndClearsSaving() = runTest {
+        coEvery { fireRepository.updateBook(any(), any()) } throws IllegalStateException("offline")
+        givenSavedBooks(listOf(TestData.libraryBook))
+        viewModel.onLoad()
+
+        viewModel.onStartBook(TestData.libraryBook)
+
+        assertFalse(state.saving)
+        assertEquals(str(R.string.update_book_error), appUi.toastFlow.value)
     }
 
     // endregion

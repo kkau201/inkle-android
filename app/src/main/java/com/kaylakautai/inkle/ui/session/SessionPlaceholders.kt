@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.CardBackground
 import com.kaylakautai.inkle.ui.theme.Ink
@@ -75,18 +76,32 @@ private fun LoadErrorCardPreview() {
     LoadErrorCard(onRetry = {}, modifier = Modifier.padding(24.dp))
 }
 
-/** Empty state when no book is marked as reading: the peeking illustration plus a hint. */
+/** Empty state when no book is marked as reading: the peeking illustration plus next steps. */
 @Composable
-internal fun NoReadingBooks(modifier: Modifier = Modifier) {
+internal fun NoReadingBooks(
+    hasWantToRead: Boolean,
+    onStartBook: () -> Unit,
+    onFindBooks: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     // Fade in when first shown, so it eases in after loading instead of popping in.
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     AnimatedVisibility(visibleState = visible, enter = fadeIn(), modifier = modifier) {
-        NoReadingBooksContent()
+        NoReadingBooksContent(
+            hasWantToRead = hasWantToRead,
+            onStartBook = onStartBook,
+            onFindBooks = onFindBooks
+        )
     }
 }
 
 @Composable
-private fun NoReadingBooksContent(modifier: Modifier = Modifier) {
+private fun NoReadingBooksContent(
+    hasWantToRead: Boolean,
+    onStartBook: () -> Unit,
+    onFindBooks: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -116,6 +131,35 @@ private fun NoReadingBooksContent(modifier: Modifier = Modifier) {
                 .widthIn(max = 320.dp)
                 .padding(top = 8.dp)
         )
+        if (hasWantToRead) {
+            InkleButton(
+                text = stringResource(R.string.session_no_books_start),
+                onClick = onStartBook,
+                modifier = Modifier
+                    .widthIn(max = 260.dp)
+                    .fillMaxWidth()
+                    .padding(top = 24.dp)
+            )
+            Text(
+                text = stringResource(R.string.session_no_books_find),
+                color = Muted,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onFindBooks)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        } else {
+            InkleButton(
+                text = stringResource(R.string.session_no_books_find),
+                onClick = onFindBooks,
+                modifier = Modifier
+                    .widthIn(max = 260.dp)
+                    .fillMaxWidth()
+                    .padding(top = 24.dp)
+            )
+        }
     }
 }
 
@@ -125,6 +169,9 @@ private fun NoReadingBooksContent(modifier: Modifier = Modifier) {
 private fun NoReadingBooksPreview() {
     AppTheme {
         NoReadingBooksContent(
+            hasWantToRead = true,
+            onStartBook = {},
+            onFindBooks = {},
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
