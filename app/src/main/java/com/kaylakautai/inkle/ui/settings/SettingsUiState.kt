@@ -1,10 +1,17 @@
 package com.kaylakautai.inkle.ui.settings
 
 import com.kaylakautai.inkle.export.ReadingExport
+import com.kaylakautai.inkle.reminder.ReminderSetting
 import com.kaylakautai.inkle.settings.ThemePreference
 
 data class SettingsUiState(
     val theme: ThemePreference = ThemePreference.SYSTEM,
+    /** The daily reading reminder switch and time. */
+    val reminder: ReminderSetting = ReminderSetting(),
+    /** Whether the time picker dialog for the reminder is open. */
+    val showReminderTimePicker: Boolean = false,
+    /** Set when the reader asks to open the phone's notification settings for Inkle. */
+    val openNotificationSettings: Boolean = false,
     /** The reader's books and sessions are being gathered for an export. */
     val exporting: Boolean = false,
     /** An export that's ready and waiting for the screen to share or save it. */

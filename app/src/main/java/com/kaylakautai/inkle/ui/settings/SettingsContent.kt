@@ -1,5 +1,6 @@
 package com.kaylakautai.inkle.ui.settings
 
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.BuildConfig
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.DebugFlag
+import com.kaylakautai.inkle.reminder.ReminderSetting
+import com.kaylakautai.inkle.reminder.formatReminderTime
 import com.kaylakautai.inkle.settings.ThemePreference
 import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
 import com.kaylakautai.inkle.ui.components.InkleMenuItem
@@ -38,11 +42,14 @@ import com.kaylakautai.inkle.ui.theme.Muted
 fun SettingsContent(
     state: SettingsUiState,
     onThemeSelected: (ThemePreference) -> Unit,
+    onReminderToggle: (Boolean) -> Unit,
+    onReminderTimeClick: () -> Unit,
     onExportClick: () -> Unit,
     onAccountClick: () -> Unit,
     onResetDebugFlag: (DebugFlag?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -56,6 +63,21 @@ fun SettingsContent(
                     label = stringResource(option.labelRes()),
                     selected = state.theme == option,
                     onClick = { onThemeSelected(option) }
+                )
+            }
+        }
+        SettingsSection(title = stringResource(R.string.settings_reminder)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_reminder_title),
+                supporting = stringResource(R.string.settings_reminder_summary),
+                checked = state.reminder.enabled,
+                onCheckedChange = onReminderToggle
+            )
+            if (state.reminder.enabled) {
+                SettingsRow(
+                    title = stringResource(R.string.settings_reminder_time_title),
+                    supporting = formatReminderTime(state.reminder.hour, state.reminder.minute, is24Hour),
+                    onClick = onReminderTimeClick
                 )
             }
         }
@@ -136,8 +158,13 @@ private fun VersionText(onResetDebugFlag: (DebugFlag?) -> Unit) {
 private fun SettingsContentPreview() {
     AppTheme {
         SettingsContent(
-            state = SettingsUiState(theme = ThemePreference.DARK),
+            state = SettingsUiState(
+                theme = ThemePreference.DARK,
+                reminder = ReminderSetting(enabled = true, hour = 20, minute = 0)
+            ),
             onThemeSelected = {},
+            onReminderToggle = {},
+            onReminderTimeClick = {},
             onExportClick = {},
             onAccountClick = {},
             onResetDebugFlag = {}

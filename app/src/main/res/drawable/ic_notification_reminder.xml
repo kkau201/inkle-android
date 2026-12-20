@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Small monochrome status bar icon for the daily reading reminder (Blot and book silhouette
+    from ic_launcher_monochrome, sized to fill a 24dp frame).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="340"
+    android:viewportHeight="340">
+    <group
+        android:translateX="105"
+        android:translateY="29">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M39,240L39,186L4,186L4,94L122,94L122,294L39,294Z" />
+        <group
+            android:scaleX="0.7"
+            android:scaleY="0.7"
+            android:translateX="-5.3"
+            android:translateY="-32.8">
+            <path
+                android:fillColor="#FFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M60,60C70,34 110,30 128,44C146,34 172,48 168,74C188,86 186,120 166,132C170,156 146,172 122,164C104,180 72,176 64,156C40,152 30,126 42,108C26,92 38,64 60,60Z M72,100a16,18 0,1 0,32 0a16,18 0,1 0,-32 0Z M104,100a16,18 0,1 0,32 0a16,18 0,1 0,-32 0Z M86.5,97a8.5,8.5 0,1 0,17 0a8.5,8.5 0,1 0,-17 0Z M118.5,97a8.5,8.5 0,1 0,17 0a8.5,8.5 0,1 0,-17 0Z" />
+        </group>
+    </group>
+</vector>

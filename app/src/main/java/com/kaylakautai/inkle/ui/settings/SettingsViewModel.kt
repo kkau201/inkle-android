@@ -11,6 +11,7 @@ import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.export.buildReadingExport
 import com.kaylakautai.inkle.nav.Account
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.reminder.ReadingReminderScheduler
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.settings.ThemePreference
@@ -28,6 +29,7 @@ import kotlin.coroutines.cancellation.CancellationException
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val appSettings: AppSettings,
+    private val reminderScheduler: ReadingReminderScheduler,
     private val debugFlags: DebugFlagReset,
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
@@ -37,7 +39,10 @@ class SettingsViewModel @Inject constructor(
 
     val uiState: StateFlow<SettingsUiState>
         field: MutableStateFlow<SettingsUiState> = MutableStateFlow(
-            SettingsUiState(theme = appSettings.themePreference.value)
+            SettingsUiState(
+                theme = appSettings.themePreference.value,
+                reminder = appSettings.reminder.value
+            )
         )
 
     init {
@@ -45,11 +50,74 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             appSettings.themePreference.collect { theme -> uiState.update { it.copy(theme = theme) } }
         }
+        viewModelScope.launch {
+            appSettings.reminder.collect { reminder -> uiState.update { it.copy(reminder = reminder) } }
+        }
     }
 
     /** Takes effect straight away across the app; the choice is kept for next time. */
     fun onThemeSelected(preference: ThemePreference) {
         appSettings.setThemePreference(preference)
+    }
+
+    /**
+     * Turns the daily reading reminder on or off. On Android 13+ the screen asks for notification
+     * permission before calling this with `enabled = true`.
+     */
+    fun onReminderToggled(enabled: Boolean) {
+        appSettings.setReminderEnabled(enabled)
+        if (enabled) {
+            val reminder = appSettings.reminder.value
+            reminderScheduler.schedule(reminder.hour, reminder.minute)
+        } else {
+            reminderScheduler.cancel()
+        }
+    }
+
+    /**
+     * The reader declined notification permission (or notifications are turned off in the phone's
+     * settings). Keeps the reminder off and explains how to turn notifications on.
+     */
+    fun onNotificationPermissionDenied() {
+        appSettings.setReminderEnabled(false)
+        reminderScheduler.cancel()
+        showDialog(
+            DialogState(
+                title = getString(R.string.reminder_permission_title),
+                message = getString(R.string.reminder_permission_message),
+                primaryButtonText = getString(R.string.reminder_permission_open_settings),
+                onPrimaryClick = {
+                    dismissDialog()
+                    uiState.update { it.copy(openNotificationSettings = true) }
+                },
+                secondaryButtonText = getString(R.string.reminder_permission_dismiss),
+                onSecondaryClick = { dismissDialog() },
+                onDismissRequest = { dismissDialog() }
+            )
+        )
+    }
+
+    /** The screen has opened the phone's notification settings. */
+    fun onOpenNotificationSettingsHandled() {
+        uiState.update { it.copy(openNotificationSettings = false) }
+    }
+
+    fun onReminderTimeClick() {
+        uiState.update { it.copy(showReminderTimePicker = true) }
+    }
+
+    fun onReminderTimeDismissed() {
+        uiState.update { it.copy(showReminderTimePicker = false) }
+    }
+
+    /** Saves the chosen reminder time and reschedules if reminders are on. */
+    fun onReminderTimeSelected(hour: Int, minute: Int) {
+        appSettings.setReminderTime(hour, minute)
+        uiState.update { it.copy(showReminderTimePicker = false) }
+        val reminder = appSettings.reminder.value
+        if (reminder.enabled) {
+            reminderScheduler.schedule(reminder.hour, reminder.minute)
+        }
     }
 
     fun onAccountClick() = navigate(NavigateTo(Account))

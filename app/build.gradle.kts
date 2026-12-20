@@ -163,6 +163,9 @@ dependencies {
     // Home screen widget (the weekly reading streak)
     implementation(libs.androidx.glance.appwidget)
 
+    // Daily reading reminder (survives reboots)
+    implementation(libs.androidx.work.runtime.ktx)
+
     // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

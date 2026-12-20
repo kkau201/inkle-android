@@ -1,7 +1,16 @@
 package com.kaylakautai.inkle.ui.settings
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import android.text.format.DateFormat
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +21,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
@@ -27,6 +38,44 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.export_share_title)
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.onReminderToggled(true)
+        } else {
+            viewModel.onNotificationPermissionDenied()
+        }
+    }
+
+    fun onReminderToggle(enabled: Boolean) {
+        if (!enabled) {
+            viewModel.onReminderToggled(false)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                viewModel.onReminderToggled(true)
+            } else {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            viewModel.onReminderToggled(true)
+        } else {
+            viewModel.onNotificationPermissionDenied()
+        }
+    }
+
+    LaunchedEffect(uiState.openNotificationSettings) {
+        if (!uiState.openNotificationSettings) return@LaunchedEffect
+        openAppNotificationSettings(context)
+        viewModel.onOpenNotificationSettingsHandled()
+    }
 
     // A finished export is shared or saved, once.
     LaunchedEffect(uiState.exportReady) {
@@ -55,6 +104,16 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         }
     }
 
+    if (uiState.showReminderTimePicker) {
+        ReminderTimeDialog(
+            hour = uiState.reminder.hour,
+            minute = uiState.reminder.minute,
+            is24Hour = DateFormat.is24HourFormat(context),
+            onConfirm = viewModel::onReminderTimeSelected,
+            onDismiss = viewModel::onReminderTimeDismissed
+        )
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -70,11 +129,27 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         SettingsContent(
             state = uiState,
             onThemeSelected = viewModel::onThemeSelected,
+            onReminderToggle = ::onReminderToggle,
+            onReminderTimeClick = viewModel::onReminderTimeClick,
             // Saving to Downloads needs no permission from Android 10; older versions only get Share.
             onExportClick = { viewModel.onExportClick(canSaveToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) },
             onAccountClick = viewModel::onAccountClick,
             onResetDebugFlag = viewModel::onResetDebugFlag,
             modifier = Modifier.padding(padding)
         )
+    }
+}
+
+/** Opens Android's notification settings for Inkle, falling back to app details if unavailable. */
+private fun openAppNotificationSettings(context: Context) {
+    val notificationSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    }
+    val opened = runCatching { context.startActivity(notificationSettings) }.isSuccess
+    if (!opened) {
+        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+        }
+        runCatching { context.startActivity(appDetails) }
     }
 }

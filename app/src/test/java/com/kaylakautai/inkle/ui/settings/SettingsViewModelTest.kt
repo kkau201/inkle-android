@@ -10,6 +10,8 @@ import com.kaylakautai.inkle.nav.Account
 import com.kaylakautai.inkle.nav.NavigateBack
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
+import com.kaylakautai.inkle.reminder.ReadingReminderScheduler
+import com.kaylakautai.inkle.reminder.ReminderSetting
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.settings.ThemePreference
@@ -45,10 +47,11 @@ class SettingsViewModelTest : BaseViewModelTest() {
 
     private val authRepository = FakeAuthRepository().apply { current = TestData.authUser }
     private val fireRepository = mockk<FireRepository>()
+    private val reminderScheduler = FakeReminderScheduler()
     private val clock = FakeClock().apply { set(2026, Month.DECEMBER, 20) }
 
     private fun viewModel() =
-        SettingsViewModel(settings, debugFlags, fireRepository, authRepository, clock, services())
+        SettingsViewModel(settings, reminderScheduler, debugFlags, fireRepository, authRepository, clock, services())
 
     /** Books with real dates, as saved ones have (the shared reading and finished fixtures use mocks). */
     private val savedBooks = listOf(TestData.libraryBook, TestData.datedFinishedBook)
@@ -85,6 +88,112 @@ class SettingsViewModelTest : BaseViewModelTest() {
         settings.setThemePreference(ThemePreference.DARK)
 
         assertEquals(ThemePreference.DARK, viewModel.uiState.value.theme)
+    }
+
+    // endregion
+
+    // region Daily reading reminder
+
+    @Test
+    fun reminder_startsWithWhatIsSaved() {
+        settings.setReminderEnabled(true)
+        settings.setReminderTime(hour = 19, minute = 15)
+
+        assertEquals(ReminderSetting(enabled = true, hour = 19, minute = 15), viewModel().uiState.value.reminder)
+    }
+
+    @Test
+    fun reminder_turningOn_savesAndSchedulesAtTheSavedTime() {
+        settings.setReminderTime(hour = 21, minute = 30)
+        val viewModel = viewModel()
+
+        viewModel.onReminderToggled(true)
+
+        assertTrue(viewModel.uiState.value.reminder.enabled)
+        assertTrue(AppSettings(prefs).reminder.value.enabled)
+        assertEquals(listOf(21 to 30), reminderScheduler.scheduled)
+        assertEquals(0, reminderScheduler.cancellations)
+    }
+
+    @Test
+    fun reminder_turningOff_savesAndCancels() {
+        settings.setReminderEnabled(true)
+        val viewModel = viewModel()
+
+        viewModel.onReminderToggled(false)
+
+        assertFalse(viewModel.uiState.value.reminder.enabled)
+        assertFalse(AppSettings(prefs).reminder.value.enabled)
+        assertEquals(1, reminderScheduler.cancellations)
+    }
+
+    @Test
+    fun reminder_decliningNotificationPermission_keepsItOffAndExplainsHowToEnable() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onNotificationPermissionDenied()
+
+        assertFalse(viewModel.uiState.value.reminder.enabled)
+        assertEquals(1, reminderScheduler.cancellations)
+        assertEquals(str(R.string.reminder_permission_title), dialog().title)
+        assertEquals(str(R.string.reminder_permission_message), dialog().message)
+        assertEquals(str(R.string.reminder_permission_open_settings), dialog().primaryButtonText)
+        assertEquals(str(R.string.reminder_permission_dismiss), dialog().secondaryButtonText)
+
+        dialog().onPrimaryClick!!()
+
+        assertNull(appUi.dialogFlow.value)
+        assertTrue(viewModel.uiState.value.openNotificationSettings)
+
+        viewModel.onOpenNotificationSettingsHandled()
+        assertFalse(viewModel.uiState.value.openNotificationSettings)
+    }
+
+    @Test
+    fun reminder_dismissingPermissionDialog_doesNotOpenSettings() = runTest {
+        val viewModel = viewModel()
+        viewModel.onNotificationPermissionDenied()
+
+        dialog().onSecondaryClick!!()
+
+        assertNull(appUi.dialogFlow.value)
+        assertFalse(viewModel.uiState.value.openNotificationSettings)
+    }
+
+    @Test
+    fun reminder_openingAndDismissingTimePicker_updatesVisibility() {
+        val viewModel = viewModel()
+
+        viewModel.onReminderTimeClick()
+        assertTrue(viewModel.uiState.value.showReminderTimePicker)
+
+        viewModel.onReminderTimeDismissed()
+        assertFalse(viewModel.uiState.value.showReminderTimePicker)
+    }
+
+    @Test
+    fun reminder_pickingATimeWhileOn_savesClosesPickerAndReschedules() {
+        settings.setReminderEnabled(true)
+        val viewModel = viewModel()
+        viewModel.onReminderTimeClick()
+
+        viewModel.onReminderTimeSelected(hour = 18, minute = 45)
+
+        assertFalse(viewModel.uiState.value.showReminderTimePicker)
+        assertEquals(ReminderSetting(enabled = true, hour = 18, minute = 45), viewModel.uiState.value.reminder)
+        assertEquals(listOf(18 to 45), reminderScheduler.scheduled)
+    }
+
+    @Test
+    fun reminder_pickingATimeWhileOff_savesWithoutScheduling() {
+        val viewModel = viewModel()
+        viewModel.onReminderTimeClick()
+
+        viewModel.onReminderTimeSelected(hour = 18, minute = 45)
+
+        assertFalse(viewModel.uiState.value.showReminderTimePicker)
+        assertEquals(ReminderSetting(enabled = false, hour = 18, minute = 45), viewModel.uiState.value.reminder)
+        assertTrue(reminderScheduler.scheduled.isEmpty())
     }
 
     // endregion
@@ -360,4 +469,21 @@ class SettingsViewModelTest : BaseViewModelTest() {
     }
 
     // endregion
+
+    private class FakeReminderScheduler : ReadingReminderScheduler {
+        val scheduled = mutableListOf<Pair<Int, Int>>()
+        var cancellations = 0
+
+        override fun schedule(hour: Int, minute: Int) {
+            scheduled += hour to minute
+        }
+
+        override fun ensureScheduled(hour: Int, minute: Int) {
+            scheduled += hour to minute
+        }
+
+        override fun cancel() {
+            cancellations++
+        }
+    }
 }

@@ -3,6 +3,7 @@ package com.kaylakautai.inkle.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.kaylakautai.inkle.reminder.ReminderSetting
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,13 +47,40 @@ class AppSettings(private val prefs: SharedPreferences) {
     val themePreference: StateFlow<ThemePreference>
         field = MutableStateFlow(ThemePreference.fromKey(prefs.getString(KEY_THEME, null)))
 
+    val reminder: StateFlow<ReminderSetting>
+        field = MutableStateFlow(loadReminder())
+
     fun setThemePreference(preference: ThemePreference) {
         prefs.edit { putString(KEY_THEME, preference.key) }
         themePreference.value = preference
     }
 
+    fun setReminderEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_REMINDER_ENABLED, enabled) }
+        reminder.value = reminder.value.copy(enabled = enabled)
+    }
+
+    fun setReminderTime(hour: Int, minute: Int) {
+        val clampedHour = hour.coerceIn(0, 23)
+        val clampedMinute = minute.coerceIn(0, 59)
+        prefs.edit {
+            putInt(KEY_REMINDER_HOUR, clampedHour)
+            putInt(KEY_REMINDER_MINUTE, clampedMinute)
+        }
+        reminder.value = reminder.value.copy(hour = clampedHour, minute = clampedMinute)
+    }
+
+    private fun loadReminder(): ReminderSetting = ReminderSetting.fromStored(
+        enabled = prefs.getBoolean(KEY_REMINDER_ENABLED, false),
+        hour = prefs.getInt(KEY_REMINDER_HOUR, ReminderSetting.DEFAULT_HOUR),
+        minute = prefs.getInt(KEY_REMINDER_MINUTE, ReminderSetting.DEFAULT_MINUTE)
+    )
+
     private companion object {
         const val PREFS_NAME = "settings"
         const val KEY_THEME = "theme"
+        const val KEY_REMINDER_ENABLED = "reminder_enabled"
+        const val KEY_REMINDER_HOUR = "reminder_hour"
+        const val KEY_REMINDER_MINUTE = "reminder_minute"
     }
 }

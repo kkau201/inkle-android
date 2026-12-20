@@ -1,5 +1,6 @@
 package com.kaylakautai.inkle.settings
 
+import com.kaylakautai.inkle.reminder.ReminderSetting
 import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,6 +71,49 @@ class AppSettingsTest {
     fun noKeyOrAnUnknownOne_isThePhonesChoice() {
         assertEquals(ThemePreference.SYSTEM, ThemePreference.fromKey(null))
         assertEquals(ThemePreference.SYSTEM, ThemePreference.fromKey("sepia"))
+    }
+
+    // endregion
+
+    // region Daily reading reminder
+
+    @Test
+    fun reminder_startsOffAtDefaultEveningTime() {
+        assertEquals(
+            ReminderSetting(enabled = false, hour = ReminderSetting.DEFAULT_HOUR, minute = ReminderSetting.DEFAULT_MINUTE),
+            AppSettings(prefs).reminder.value
+        )
+    }
+
+    @Test
+    fun reminder_toggleAndTime_persistAndEmitThroughTheFlow() {
+        val settings = AppSettings(prefs)
+
+        settings.setReminderEnabled(true)
+        settings.setReminderTime(hour = 19, minute = 30)
+
+        val expected = ReminderSetting(enabled = true, hour = 19, minute = 30)
+        assertEquals(expected, settings.reminder.value)
+        assertEquals(expected, AppSettings(prefs).reminder.value)
+    }
+
+    @Test
+    fun reminder_savedWithInvalidTime_fallsBackToDefaults() {
+        prefs.edit().putBoolean("reminder_enabled", true).putInt("reminder_hour", 99).putInt("reminder_minute", -5).commit()
+
+        assertEquals(
+            ReminderSetting(enabled = true, hour = ReminderSetting.DEFAULT_HOUR, minute = ReminderSetting.DEFAULT_MINUTE),
+            AppSettings(prefs).reminder.value
+        )
+    }
+
+    @Test
+    fun reminder_setTime_clampsOutOfRangeValues() {
+        val settings = AppSettings(prefs)
+
+        settings.setReminderTime(hour = 30, minute = -10)
+
+        assertEquals(ReminderSetting(enabled = false, hour = 23, minute = 0), settings.reminder.value)
     }
 
     // endregion

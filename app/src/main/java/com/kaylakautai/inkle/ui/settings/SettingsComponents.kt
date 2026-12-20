@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -17,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,8 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.ui.theme.CardBackground
+import com.kaylakautai.inkle.ui.theme.Cover
 import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
+import com.kaylakautai.inkle.ui.theme.OnInk
 
 /*
  * The pieces every settings-style screen is built from: titled cards of rows. Shared by Settings
@@ -113,6 +118,44 @@ internal fun SettingsChoiceRow(label: String, selected: Boolean, onClick: () -> 
             selected = selected,
             onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = Ink, unselectedColor = Muted)
+        )
+    }
+}
+
+/** A row with a [title], optional [supporting] line, and a switch. The whole row toggles it. */
+@Composable
+internal fun SettingsSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = title, color = Ink, style = MaterialTheme.typography.bodyLarge)
+            if (supporting != null) {
+                Text(text = supporting, color = Muted, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        // The row handles the toggle, so the switch is only the picture of it.
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = OnInk,
+                checkedTrackColor = Ink,
+                uncheckedThumbColor = Muted,
+                uncheckedTrackColor = CardBackground,
+                uncheckedBorderColor = Cover
+            )
         )
     }
 }
