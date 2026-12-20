@@ -31,13 +31,12 @@ import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.theme.AppTheme
 
 /**
- * The Home screen: a greeting, shelf filters, and the books on the shelf. Each part lives in
- * its own file in this package.
+ * The Home screen: the library header, shelf filters, and the books on the shelf. Each part lives
+ * in its own file in this package.
  */
 @Composable
 fun HomeContent(
     padding: PaddingValues,
-    displayName: String?,
     readingList: List<MBook>,
     onBookClick: (String) -> Unit,
     recapPromptYear: Int? = null,
@@ -89,7 +88,6 @@ fun HomeContent(
             .padding(top = 24.dp, bottom = 20.dp)
     ) {
         HomeHeader(
-            displayName = displayName,
             bookCount = readingList.size,
             showSearchAction = readingList.isNotEmpty(),
             searchOpen = searchOpen,
@@ -225,7 +223,6 @@ private fun HomeContentPreview() {
     AppTheme {
         HomeContent(
             padding = PaddingValues(0.dp),
-            displayName = "Jane",
             readingList = books,
             onBookClick = {}
         )

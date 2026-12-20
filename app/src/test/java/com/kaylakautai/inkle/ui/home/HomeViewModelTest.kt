@@ -4,7 +4,6 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.model.MBook
-import com.kaylakautai.inkle.model.MUser
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
@@ -15,9 +14,7 @@ import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.testing.TestData
-import com.kaylakautai.inkle.testing.TestData.UID
 import com.kaylakautai.inkle.testing.collectNavigation
-import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.model.MSession
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -36,11 +33,9 @@ import kotlin.coroutines.cancellation.CancellationException
 class HomeViewModelTest : BaseViewModelTest() {
 
     private val authRepository = FakeAuthRepository().apply { current = TestData.authUser }
-    private val cachedUser = MutableStateFlow<MUser?>(null)
     private val liveBooks = MutableStateFlow<List<MBook>>(emptyList())
     private val liveSessions = MutableStateFlow<List<MSession>>(emptyList())
     private val fireRepository = mockk<FireRepository>().also { repo ->
-        every { repo.user } returns cachedUser
         every { repo.savedBooks } returns liveBooks
         every { repo.sessions } returns liveSessions
     }
@@ -60,11 +55,6 @@ class HomeViewModelTest : BaseViewModelTest() {
         )
     }
 
-    private fun givenUserFetch(user: MUser?, error: Exception? = null) {
-        coEvery { fireRepository.fetchUser(UID) } returns
-            if (error != null) Result.failure(error) else Result.success(user)
-    }
-
     private fun givenBooksFetch(books: List<MBook>?, error: Exception? = null) {
         coEvery { fireRepository.fetchSavedBooksByUser() } returns
             if (error != null) Result.failure(error) else Result.success(books.orEmpty())
@@ -73,17 +63,13 @@ class HomeViewModelTest : BaseViewModelTest() {
     // region onLoad
 
     @Test
-    fun onLoad_fetchesUserAndBooksIntoUiState() = runTest {
-        givenUserFetch(TestData.profile)
+    fun onLoad_fetchesBooksIntoUiState() = runTest {
         givenBooksFetch(TestData.books)
 
         viewModel.onLoad()
 
         assertEquals(
-            HomeUiState(
-                displayName = TestData.DISPLAY_NAME,
-                readingList = TestData.books
-            ),
+            HomeUiState(readingList = TestData.books),
             viewModel.uiState.value
         )
         assertEquals(LoadingState.Success, appUi.loadingFlow.value)
@@ -91,19 +77,7 @@ class HomeViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun onLoad_userAlreadyCached_doesNotRefetchUser() = runTest {
-        cachedUser.value = TestData.profile
-        givenBooksFetch(TestData.books)
-
-        viewModel.onLoad()
-
-        coVerify(exactly = 0) { fireRepository.fetchUser(any()) }
-        assertEquals(TestData.DISPLAY_NAME, viewModel.uiState.value?.displayName)
-    }
-
-    @Test
     fun onLoad_noBooks_showsEmptyReadingList() = runTest {
-        givenUserFetch(TestData.profile)
         givenBooksFetch(emptyList())
 
         viewModel.onLoad()
@@ -118,7 +92,6 @@ class HomeViewModelTest : BaseViewModelTest() {
 
         viewModel.onLoad()
 
-        coVerify(exactly = 0) { fireRepository.fetchUser(any()) }
         coVerify(exactly = 0) { fireRepository.fetchSavedBooksByUser() }
         assertNull(viewModel.uiState.value)
         assertTrue(appUi.loadingFlow.value is LoadingState.Failed)
@@ -126,20 +99,7 @@ class HomeViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun onLoad_userFetchFails_showsErrorAndSkipsBooks() = runTest {
-        givenUserFetch(null, error = IllegalStateException("Firestore unavailable"))
-
-        viewModel.onLoad()
-
-        coVerify(exactly = 0) { fireRepository.fetchSavedBooksByUser() }
-        assertNull(viewModel.uiState.value)
-        assertEquals(LoadingState.Failed("Firestore unavailable"), appUi.loadingFlow.value)
-        assertErrorDialog(R.string.error_unknown)
-    }
-
-    @Test
     fun onLoad_cancelled_showsNoError() = runTest {
-        givenUserFetch(TestData.profile)
         // e.g. the user leaves the screen mid-load: cancellation isn't a failure.
         coEvery { fireRepository.fetchSavedBooksByUser() } throws CancellationException("left")
 
@@ -151,7 +111,6 @@ class HomeViewModelTest : BaseViewModelTest() {
 
     @Test
     fun onLoad_booksFetchFails_showsErrorAndLeavesStateEmpty() = runTest {
-        givenUserFetch(TestData.profile)
         givenBooksFetch(null, error = IllegalStateException("Firestore unavailable"))
 
         viewModel.onLoad()
@@ -163,7 +122,6 @@ class HomeViewModelTest : BaseViewModelTest() {
 
     @Test
     fun booksChangeAfterLoad_updatesShelf() = runTest {
-        givenUserFetch(TestData.profile)
         givenBooksFetch(TestData.books)
         viewModel.onLoad()
 
@@ -173,19 +131,8 @@ class HomeViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun profileChangeAfterLoad_updatesGreeting() = runTest {
-        givenUserFetch(TestData.profile)
-        givenBooksFetch(TestData.books)
-        viewModel.onLoad()
-
-        cachedUser.value = TestData.profile.copy(displayName = TestData.EDITED_DISPLAY_NAME)
-
-        assertEquals(TestData.EDITED_DISPLAY_NAME, viewModel.uiState.value?.displayName)
-    }
-
-    @Test
     fun booksChangeBeforeLoadSucceeds_staysLoading() = runTest {
-        givenUserFetch(null, error = IllegalStateException("Firestore unavailable"))
+        givenBooksFetch(null, error = IllegalStateException("Firestore unavailable"))
         viewModel.onLoad()
 
         liveBooks.value = TestData.books
@@ -226,7 +173,6 @@ class HomeViewModelTest : BaseViewModelTest() {
 
     private fun loadOn(year: Int, month: Month, day: Int, books: List<MBook> = listOf(finishedIn2026)) {
         clock.set(year, month, day)
-        givenUserFetch(TestData.profile)
         givenBooksFetch(books)
         viewModel.onLoad()
     }

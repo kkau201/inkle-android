@@ -30,38 +30,34 @@ internal fun ProfileHeader(
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Row(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalAlignment = Alignment.Top
     ) {
-        Text(
-            text = stringResource(R.string.profile_title),
-            color = Muted,
-            style = MaterialTheme.typography.labelLarge
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             LibraryPageTitle(
-                text = name ?: stringResource(R.string.profile_title),
-                modifier = Modifier.weight(1f)
+                text = if (name != null) {
+                    stringResource(R.string.profile_greeting, name)
+                } else {
+                    stringResource(R.string.profile_title)
+                }
             )
-            IconButton(onClick = onEditClick) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.profile_update),
-                    tint = MaterialTheme.colorScheme.onBackground
+            if (bio != null) {
+                Text(
+                    text = bio,
+                    color = Muted,
+                    style = MaterialTheme.typography.bodyLarge
                 )
             }
         }
-        if (bio != null) {
-            Text(
-                text = bio,
-                color = Muted,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 4.dp)
+        IconButton(onClick = onEditClick) {
+            Icon(
+                imageVector = Icons.Outlined.Edit,
+                contentDescription = stringResource(R.string.profile_update),
+                tint = MaterialTheme.colorScheme.onBackground
             )
         }
     }

@@ -164,15 +164,7 @@ private fun SessionHeader(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(
-            text = stringResource(R.string.session_eyebrow),
-            color = Muted,
-            style = MaterialTheme.typography.labelLarge
-        )
-        LibraryPageTitle(
-            text = stringResource(R.string.session_title),
-            modifier = Modifier.padding(top = 2.dp)
-        )
+        LibraryPageTitle(text = stringResource(R.string.session_title))
         if (bookCount != null) {
             val count = pluralStringResource(R.plurals.home_book_count, bookCount, bookCount)
             Text(

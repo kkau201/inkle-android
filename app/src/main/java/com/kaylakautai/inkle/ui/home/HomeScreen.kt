@@ -33,7 +33,6 @@ fun HomeScreen(
         uiState.value?.let { loadedState ->
             HomeContent(
                 padding = padding,
-                displayName = loadedState.displayName,
                 readingList = loadedState.readingList,
                 onBookClick = viewModel::onBookClick,
                 recapPromptYear = loadedState.recapPromptYear,

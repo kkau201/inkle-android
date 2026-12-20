@@ -13,7 +13,6 @@ import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Recap
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
-import com.kaylakautai.inkle.repo.getProfileOrThrow
 import com.kaylakautai.inkle.ui.recap.RecapPeriod
 import com.kaylakautai.inkle.ui.recap.RecapPromptDismissals
 import com.kaylakautai.inkle.ui.recap.buildRecap
@@ -22,7 +21,6 @@ import com.kaylakautai.inkle.ui.session.hasReadToday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -50,13 +48,11 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 updateLoadingState(LoadingState.Loading())
-                val currentUserId = authRepository.currentUserId ?: throw ErrorType.UnknownUserException
-                val user = fireRepository.user.value ?: fireRepository.fetchUser(currentUserId).getProfileOrThrow()
+                authRepository.currentUserId ?: throw ErrorType.UnknownUserException
                 val books = fireRepository.fetchSavedBooksByUser().getOrThrow()
 
                 uiState.update {
                     HomeUiState(
-                        displayName = user.displayName,
                         readingList = books,
                         recapPromptYear = recapPromptYearFor(books, fireRepository.sessions.value)
                     )
@@ -71,7 +67,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Once the shelf has loaded, keeps it current as the books or profile change. */
+    /** Once the shelf has loaded, keeps it current as the books or sessions change. */
     private fun watchForChanges() {
         viewModelScope.launch {
             fireRepository.savedBooks.collect { books ->
@@ -81,11 +77,6 @@ class HomeViewModel @Inject constructor(
                         recapPromptYear = recapPromptYearFor(books, fireRepository.sessions.value)
                     )
                 }
-            }
-        }
-        viewModelScope.launch {
-            fireRepository.user.filterNotNull().collect { user ->
-                uiState.update { it?.copy(displayName = user.displayName) }
             }
         }
         viewModelScope.launch {

@@ -45,7 +45,6 @@
     <string name="verify_email_done_title">Email verified</string>
     <string name="verify_email_done_body">Thanks! If you ever forget your password, you can reset it by email.</string>
 
-    <string name="home_greeting">Hello, %1$s</string>
     <string name="home_title">Library</string>
     <string name="home_shelf">Your shelf</string>
     <string name="home_filter_all">All</string>
@@ -171,6 +170,7 @@
     <string name="cont_desc_show_password">Show password</string>
     <string name="cont_desc_add_a_book">Add a book</string>
     <string name="profile_title">Profile</string>
+    <string name="profile_greeting">Hello, %1$s</string>
     <string name="profile_update">Update details</string>
     <string name="profile_logout">Log out</string>
     <string name="profile_version">Version %1$s</string>
@@ -437,7 +437,6 @@
     <string name="cont_desc_decrease_goal">Fewer books</string>
     <string name="cont_desc_increase_goal">More books</string>
 
-    <string name="session_eyebrow">Currently reading</string>
     <string name="session_title">Sessions</string>
     <string name="session_header_subtitle">%1$s · Tap a cover for details</string>
     <string name="session_progress">%1$.2f%%</string>
