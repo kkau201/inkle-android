@@ -148,6 +148,11 @@
     <string name="details_start_page">Starting page</string>
     <string name="details_start_page_hint">Optional</string>
     <string name="details_start_page_error">Enter a page from 1 to 100,000</string>
+    <string name="details_reading_journal">Reading journal</string>
+    <plurals name="details_journal_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
     <string name="update_book_current_page">Page you’re on</string>
 
     <string name="error_title">Error</string>

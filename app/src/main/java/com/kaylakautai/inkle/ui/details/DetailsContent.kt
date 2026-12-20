@@ -20,8 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +36,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -97,8 +101,10 @@ fun DetailsScreenContent(
     onStatusClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLogSessionClick: () -> Unit = {},
+    onOpenJournalClick: () -> Unit = {},
     showingShelfCopy: Boolean = false,
     readingPlace: Int = 0,
+    sessionCount: Int = 0,
     finishedDateLabel: String? = null
 ) {
     val cloth = shelfSwatches(listOf(book.shelfKey())).first().cloth
@@ -121,9 +127,11 @@ fun DetailsScreenContent(
                 cloth = cloth,
                 pageCount = shelf.pageCount?.takeIf { it > 0 } ?: book.pageCount?.takeIf { it > 0 },
                 place = readingPlace,
+                sessionCount = sessionCount,
                 finishedDate = finishedDateLabel,
                 onStatusClick = onStatusClick,
-                onLogSessionClick = onLogSessionClick
+                onLogSessionClick = onLogSessionClick,
+                onOpenJournalClick = onOpenJournalClick
             )
         }
         book.description?.takeIf { it.isNotBlank() }?.let { description ->
@@ -233,9 +241,11 @@ private fun YourShelfCard(
     cloth: Color,
     pageCount: Int?,
     place: Int,
+    sessionCount: Int,
     finishedDate: String?,
     onStatusClick: () -> Unit,
-    onLogSessionClick: () -> Unit
+    onLogSessionClick: () -> Unit,
+    onOpenJournalClick: () -> Unit
 ) {
     val status = book.bookStatus
     val rating = book.shelfRating()
@@ -290,6 +300,13 @@ private fun YourShelfCard(
         if (notes != null) {
             ShelfNote(note = notes, cloth = cloth)
         }
+        if (sessionCount > 0) {
+            HorizontalDivider(color = Cover.copy(alpha = 0.6f))
+            ShelfJournalRow(
+                sessionCount = sessionCount,
+                onClick = onOpenJournalClick
+            )
+        }
         if (status == BookStatus.READING) {
             InkleButton(
                 text = stringResource(R.string.session_log),
@@ -297,6 +314,46 @@ private fun YourShelfCard(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+}
+
+@Composable
+private fun ShelfJournalRow(
+    sessionCount: Int,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.AutoStories,
+            contentDescription = null,
+            tint = Muted,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = stringResource(R.string.details_reading_journal),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = pluralStringResource(R.plurals.details_journal_sessions, sessionCount, sessionCount),
+            color = Muted,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Muted,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -451,9 +508,11 @@ private fun YourShelfCardStatesPreview() {
                 cloth = Color(0xFFEF8E24),
                 pageCount = 160,
                 place = 64,
+                sessionCount = 3,
                 finishedDate = null,
                 onStatusClick = {},
-                onLogSessionClick = {}
+                onLogSessionClick = {},
+                onOpenJournalClick = {}
             )
             YourShelfCard(
                 book = MBook(
@@ -469,9 +528,11 @@ private fun YourShelfCardStatesPreview() {
                 cloth = Color(0xFFCFA5D6),
                 pageCount = 245,
                 place = 245,
+                sessionCount = 5,
                 finishedDate = "14 March 2026",
                 onStatusClick = {},
-                onLogSessionClick = {}
+                onLogSessionClick = {},
+                onOpenJournalClick = {}
             )
             YourShelfCard(
                 book = MBook(
@@ -485,18 +546,22 @@ private fun YourShelfCardStatesPreview() {
                 cloth = Color(0xFF5D8146),
                 pageCount = 1079,
                 place = 140,
+                sessionCount = 2,
                 finishedDate = null,
                 onStatusClick = {},
-                onLogSessionClick = {}
+                onLogSessionClick = {},
+                onOpenJournalClick = {}
             )
             YourShelfCard(
                 book = MBook(id = "4", title = "Dune"),
                 cloth = Color(0xFF5E96CE),
                 pageCount = 688,
                 place = 0,
+                sessionCount = 0,
                 finishedDate = null,
                 onStatusClick = {},
-                onLogSessionClick = {}
+                onLogSessionClick = {},
+                onOpenJournalClick = {}
             )
         }
     }

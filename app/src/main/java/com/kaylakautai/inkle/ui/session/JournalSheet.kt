@@ -63,8 +63,8 @@ internal fun JournalSheet(
     book: MBook,
     cloth: Color,
     sessions: List<MSession>,
-    onLogSession: () -> Unit,
-    onRemove: (MSession) -> Unit,
+    onLogSession: (() -> Unit)? = null,
+    onRemove: ((MSession) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(
@@ -88,8 +88,8 @@ private fun JournalSheetContent(
     book: MBook,
     cloth: Color,
     sessions: List<MSession>,
-    onLogSession: () -> Unit,
-    onRemove: (MSession) -> Unit
+    onLogSession: (() -> Unit)?,
+    onRemove: ((MSession) -> Unit)?
 ) {
     val days = sessionsByDay(sessions)
     Column(
@@ -103,8 +103,7 @@ private fun JournalSheetContent(
     ) {
         JournalHeader(
             book = book,
-            showLogButton = sessions.isNotEmpty(),
-            onLogSession = onLogSession
+            onLogSession = onLogSession.takeIf { sessions.isNotEmpty() }
         )
         if (sessions.isEmpty()) {
             EmptyJournalCard(onLogSession = onLogSession)
@@ -130,8 +129,7 @@ private val AppPadding = 24.dp
 @Composable
 private fun JournalHeader(
     book: MBook,
-    showLogButton: Boolean,
-    onLogSession: () -> Unit
+    onLogSession: (() -> Unit)?
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -164,11 +162,11 @@ private fun JournalHeader(
                 )
             }
         }
-        if (showLogButton) {
+        onLogSession?.let { onLog ->
             InkleIconButton(
                 icon = Icons.Rounded.EditNote,
                 label = stringResource(R.string.session_log),
-                onClick = onLogSession,
+                onClick = onLog,
                 filled = true,
                 size = 44.dp
             )
@@ -234,7 +232,7 @@ private fun JournalStat(
 }
 
 @Composable
-private fun EmptyJournalCard(onLogSession: () -> Unit) {
+private fun EmptyJournalCard(onLogSession: (() -> Unit)?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -263,11 +261,13 @@ private fun EmptyJournalCard(onLogSession: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )
-        InkleButton(
-            text = stringResource(R.string.session_log),
-            onClick = onLogSession,
-            modifier = Modifier.padding(top = 8.dp)
-        )
+        onLogSession?.let { onLog ->
+            InkleButton(
+                text = stringResource(R.string.session_log),
+                onClick = onLog,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
     }
 }
 
@@ -275,7 +275,7 @@ private fun EmptyJournalCard(onLogSession: () -> Unit) {
 private fun JournalDaySection(
     day: SessionDay,
     cloth: Color,
-    onRemove: (MSession) -> Unit
+    onRemove: ((MSession) -> Unit)?
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val date = day.readOn?.let { parseFinishedOn(it)?.readableLabel() } ?: day.readOn
@@ -315,7 +315,7 @@ private fun JournalDaySection(
             SessionCard(
                 session = session,
                 cloth = cloth,
-                onRemove = { onRemove(session) }
+                onRemove = onRemove?.let { remove -> { remove(session) } }
             )
         }
     }
@@ -325,7 +325,7 @@ private fun JournalDaySection(
 private fun SessionCard(
     session: MSession,
     cloth: Color,
-    onRemove: () -> Unit
+    onRemove: (() -> Unit)?
 ) {
     Column(
         modifier = Modifier
@@ -333,7 +333,12 @@ private fun SessionCard(
             .clip(CardShape)
             .border(1.dp, Cover, CardShape)
             .background(CardBackground)
-            .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 14.dp),
+            .padding(
+                start = 18.dp,
+                end = if (onRemove != null) 8.dp else 18.dp,
+                top = if (onRemove != null) 12.dp else 14.dp,
+                bottom = 14.dp
+            ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -362,23 +367,25 @@ private fun SessionCard(
                     )
                 }
             }
-            IconButton(
-                onClick = onRemove,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
-                    contentDescription = stringResource(R.string.session_remove),
-                    tint = Muted,
-                    modifier = Modifier.size(18.dp)
-                )
+            onRemove?.let { remove ->
+                IconButton(
+                    onClick = remove,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = stringResource(R.string.session_remove),
+                        tint = Muted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
         session.note?.takeIf { it.isNotBlank() }?.let { note ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 10.dp)
+                    .padding(end = if (onRemove != null) 10.dp else 0.dp)
                     .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {

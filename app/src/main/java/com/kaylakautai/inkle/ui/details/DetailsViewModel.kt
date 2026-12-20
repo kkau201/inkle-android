@@ -92,14 +92,18 @@ class DetailsViewModel @AssistedInject constructor(
                 fetchShelfSessions()
                 combine(fireRepository.savedBooks, fireRepository.sessions) { allSavedBooks, sessions ->
                     val savedBook = allSavedBooks.find { it.googleBookId == args.bookId }
-                    savedBook to (savedBook?.readingPlace(sessions) ?: 0)
-                }.collect { (savedBook, place) ->
+                    val bookSessions = savedBook?.shelfId()?.let { id ->
+                        sessions.filter { it.googleBookId == id }
+                    }.orEmpty()
+                    Triple(savedBook, savedBook?.readingPlace(sessions) ?: 0, bookSessions)
+                }.collect { (savedBook, place, bookSessions) ->
                     uiState.update { state ->
                         state.copy(
                             bookId = savedBook?.id,
                             savedBook = savedBook,
                             isSaved = savedBook != null,
                             readingPlace = place,
+                            sessions = bookSessions,
                             finishedDateLabel = savedBook?.finishedDateLabel(clock),
                             // A book added by hand has no Google Books copy: its saved copy is the book.
                             book = if (isManual) savedBook ?: state.book else state.book

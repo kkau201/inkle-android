@@ -143,6 +143,19 @@ class DetailsViewModelTest : BaseViewModelTest() {
     }
 
     @Test
+    fun open_finishedBook_exposesOnlyThisBooksLoggedSessionsForJournal() = runTest {
+        val finishedSession = TestData.session.copy(
+            id = "session-finished",
+            googleBookId = datedFinishedBook.googleBookId
+        )
+        firestore.sessions = listOf(TestData.session, finishedSession)
+        open(datedFinishedBook.googleBookId!!)
+
+        viewModel.uiState.first { it.sessions.isNotEmpty() }
+        assertEquals(listOf(finishedSession), state.sessions)
+    }
+
+    @Test
     fun open_infoFails_bookNotOnShelf_showsError() = runTest {
         givenGoogleBooksUnreachable()
         createViewModel(unsavedBook.googleBookId!!)
