@@ -6,12 +6,14 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ErrorType
 import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.repo.BookRepository
+import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.collectNavigation
@@ -27,6 +29,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -45,6 +48,10 @@ import kotlin.time.Duration.Companion.milliseconds
 class SearchViewModelTest : BaseViewModelTest() {
 
     private val bookRepository = mockk<BookRepository>()
+    private val liveBooks = MutableStateFlow<List<MBook>>(emptyList())
+    private val fireRepository = mockk<FireRepository>().also { repo ->
+        every { repo.savedBooks } returns liveBooks
+    }
     private val coverTextReader = mockk<CoverTextReader>()
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: SearchViewModel
@@ -66,6 +73,7 @@ class SearchViewModelTest : BaseViewModelTest() {
         viewModel = SearchViewModel(
             services(),
             bookRepository,
+            fireRepository,
             coverTextReader,
             dispatcherProvider,
             handle
@@ -532,5 +540,21 @@ class SearchViewModelTest : BaseViewModelTest() {
         viewModel.onNoCameraApp()
 
         assertEquals(str(R.string.search_cover_no_camera), dialog().message)
+    }
+
+    @Test
+    fun shelfStatuses_tracksSavedBooksByGoogleBookId() = runTest {
+        assertTrue(viewModel.shelfStatuses.value.isEmpty())
+
+        liveBooks.value = TestData.books
+
+        assertEquals(
+            mapOf(
+                TestData.libraryBook.googleBookId!! to BookStatus.LIBRARY,
+                TestData.readingBook.googleBookId!! to BookStatus.READING,
+                TestData.finishedBook.googleBookId!! to BookStatus.FINISHED
+            ),
+            viewModel.shelfStatuses.value
+        )
     }
 }

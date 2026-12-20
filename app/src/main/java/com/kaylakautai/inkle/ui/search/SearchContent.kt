@@ -3,6 +3,7 @@ package com.kaylakautai.inkle.ui.search
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
@@ -52,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.ErrorType
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
@@ -63,6 +67,8 @@ import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
 import com.kaylakautai.inkle.ui.session.BorderedCard
 import com.kaylakautai.inkle.ui.theme.AppTheme
+import com.kaylakautai.inkle.ui.theme.CardBackground
+import com.kaylakautai.inkle.ui.theme.Cover
 import com.kaylakautai.inkle.ui.theme.Muted
 import com.kaylakautai.inkle.ui.theme.isAppInDarkTheme
 
@@ -88,16 +94,26 @@ fun SearchInput(
         },
         placeholder = stringResource(R.string.start_searching_here),
         trailingIcon = {
-            Row {
-                CoverScanButton(
-                    onTakePhotoClick = onTakeCoverPhotoClick,
-                    onPickPhotoClick = onPickCoverPhotoClick
-                )
-                IconButton(onClick = onScanClick) {
+            if (currentInput.isNotEmpty()) {
+                IconButton(onClick = { onInputChange("") }) {
                     Icon(
-                        imageVector = Icons.Rounded.QrCodeScanner,
-                        contentDescription = stringResource(R.string.search_scan_barcode)
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.home_search_clear),
+                        tint = Muted
                     )
+                }
+            } else {
+                Row {
+                    CoverScanButton(
+                        onTakePhotoClick = onTakeCoverPhotoClick,
+                        onPickPhotoClick = onPickCoverPhotoClick
+                    )
+                    IconButton(onClick = onScanClick) {
+                        Icon(
+                            imageVector = Icons.Rounded.QrCodeScanner,
+                            contentDescription = stringResource(R.string.search_scan_barcode)
+                        )
+                    }
                 }
             }
         },
@@ -152,7 +168,8 @@ fun SearchResultsContent(
     onBookClick: (String) -> Unit,
     onRetryClick: () -> Unit,
     onAddManuallyClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shelfStatuses: Map<String, BookStatus> = emptyMap()
 ) {
     when (results) {
         SearchResults.Idle -> SearchIdleContent(onAddManuallyClick, modifier)
@@ -164,7 +181,13 @@ fun SearchResultsContent(
         ) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
         }
-        is SearchResults.Success -> SearchResults(results.books, onBookClick, onAddManuallyClick, modifier)
+        is SearchResults.Success -> SearchResults(
+            books = results.books,
+            onBookClick = onBookClick,
+            onAddManuallyClick = onAddManuallyClick,
+            modifier = modifier,
+            shelfStatuses = shelfStatuses
+        )
         is SearchResults.Error -> {
             val error = results.exception as? ErrorType
                 ?: ErrorType.UnknownNetworkException(results.exception)
@@ -308,7 +331,8 @@ fun SearchResults(
     books: List<MBook>,
     onBookClick: (String) -> Unit,
     onAddManuallyClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shelfStatuses: Map<String, BookStatus> = emptyMap()
 ) {
     if (books.isEmpty()) {
         NoResultsContent(onAddManuallyClick = onAddManuallyClick, modifier = modifier)
@@ -324,6 +348,7 @@ fun SearchResults(
             SearchResultRow(
                 book = book,
                 cloth = cloths[index],
+                shelfStatus = book.googleBookId?.let(shelfStatuses::get),
                 onClick = { book.googleBookId?.let(onBookClick) }
             )
         }
@@ -419,6 +444,7 @@ private fun AddManuallyCard(
 private fun SearchResultRow(
     book: MBook,
     cloth: Color,
+    shelfStatus: BookStatus?,
     onClick: () -> Unit
 ) {
     Row(
@@ -436,7 +462,9 @@ private fun SearchResultRow(
                 .background(cloth)
         )
         Column(
-            modifier = Modifier.padding(start = 16.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
@@ -469,11 +497,107 @@ private fun SearchResultRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            if (shelfStatus != null) {
+                ShelfStatusBadge(
+                    status = shelfStatus,
+                    cloth = cloth,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun ShelfStatusBadge(
+    status: BookStatus,
+    cloth: Color,
+    modifier: Modifier = Modifier
+) {
+    val label = stringResource(
+        when (status) {
+            BookStatus.LIBRARY -> R.string.home_filter_want_to_read
+            BookStatus.READING -> R.string.home_filter_reading
+            BookStatus.FINISHED -> R.string.home_filter_finished
+            BookStatus.DID_NOT_FINISH -> R.string.home_filter_dnf
+        }
+    )
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .border(1.dp, Cover, CircleShape)
+            .background(CardBackground)
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(cloth)
+        )
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.labelMedium
+        )
     }
 }
 
 private fun String.publishedYear(): String {
     val year = take(4)
     return if (year.length == 4 && year.all { it.isDigit() }) year else this
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF7F4EF)
+@Composable
+private fun SearchResultsPreview() {
+    val books = listOf(
+        MBook(
+            googleBookId = "gb-1",
+            title = "Pride and Prejudice",
+            authors = listOf("Jane Austen"),
+            pubDate = "1813",
+            genres = listOf("Fiction")
+        ),
+        MBook(
+            googleBookId = "gb-2",
+            title = "Sense and Sensibility",
+            authors = listOf("Jane Austen"),
+            pubDate = "1811",
+            genres = listOf("Fiction")
+        ),
+        MBook(
+            googleBookId = "gb-3",
+            title = "Emma",
+            authors = listOf("Jane Austen"),
+            pubDate = "1815",
+            genres = listOf("Classics")
+        )
+    )
+    AppTheme {
+        Column(modifier = Modifier.padding(top = 16.dp)) {
+            SearchInput(
+                currentInput = "Austen",
+                keyboardController = null,
+                onInputChange = {},
+                onDoneClick = {},
+                onScanClick = {},
+                onTakeCoverPhotoClick = {},
+                onPickCoverPhotoClick = {},
+                modifier = Modifier.padding(horizontal = AppTheme.spacing.mdSpacing)
+            )
+            SearchResults(
+                books = books,
+                shelfStatuses = mapOf(
+                    "gb-1" to BookStatus.READING,
+                    "gb-3" to BookStatus.FINISHED
+                ),
+                onBookClick = {},
+                onAddManuallyClick = {},
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+    }
 }

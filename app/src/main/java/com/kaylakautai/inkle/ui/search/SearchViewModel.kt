@@ -11,11 +11,13 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.data.RemoteResult
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.Isbn
 import com.kaylakautai.inkle.nav.AddBook
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.BookRepository
+import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.ui.addbook.guessTitleAndAuthor
 import com.kaylakautai.inkle.ui.addbook.readableCoverLines
 import com.kaylakautai.inkle.ui.components.DialogState
@@ -46,6 +48,7 @@ import javax.inject.Inject
 class SearchViewModel @Inject constructor(
     services: ViewModelServices,
     private val bookRepository: BookRepository,
+    fireRepository: FireRepository,
     private val coverTextReader: CoverTextReader,
     dispatchers: CoroutineDispatcherProvider,
     private val savedStateHandle: SavedStateHandle
@@ -53,6 +56,15 @@ class SearchViewModel @Inject constructor(
 
     /** The text in the search box, exactly as typed. Survives process death. */
     val query: StateFlow<String> = savedStateHandle.getStateFlow(KEY_QUERY, "")
+
+    /** Saved books keyed by Google Books ID so search results can badge books already on the shelf. */
+    val shelfStatuses: StateFlow<Map<String, BookStatus>> = fireRepository.savedBooks
+        .map { books ->
+            books.mapNotNull { book ->
+                book.googleBookId?.let { id -> id to book.bookStatus }
+            }.toMap()
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** Fired by the keyboard's Search key to skip the typing delay. */
     private val searchNow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

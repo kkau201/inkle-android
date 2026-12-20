@@ -37,6 +37,7 @@ fun SearchScreen(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
+    val shelfStatuses by viewModel.shelfStatuses.collectAsStateWithLifecycle()
     val keyboardController = LocalSoftwareKeyboardController.current
     val isKeyboardOpen by keyboardAsState()
     val focusManager = LocalFocusManager.current
@@ -112,6 +113,7 @@ fun SearchScreen(
         )
         SearchResultsContent(
             results = results,
+            shelfStatuses = shelfStatuses,
             onBookClick = viewModel::onBookClick,
             onRetryClick = viewModel::onRetryClick,
             onAddManuallyClick = viewModel::onAddManuallyClick,
