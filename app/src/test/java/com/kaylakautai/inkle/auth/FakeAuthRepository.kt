@@ -22,6 +22,8 @@ class FakeAuthRepository : AuthRepository {
     var reauthMethod = ReauthMethod.GOOGLE
     var reauthError: Exception? = null
     var deleteError: Exception? = null
+    var updatePasswordError: Exception? = null
+    var emailChangeError: Exception? = null
 
     val existingUserDocuments = mutableSetOf<String>()
     val createdUserDocuments = mutableListOf<Pair<String, String>>()
@@ -34,6 +36,8 @@ class FakeAuthRepository : AuthRepository {
     val googleReauthTokens = mutableListOf<String>()
     val passwordReauths = mutableListOf<String>()
     var deleteCount = 0
+    val passwordUpdates = mutableListOf<String>()
+    val emailChangeRequests = mutableListOf<String>()
 
     override suspend fun signInWithEmail(email: String, password: String): AuthUser {
         emailSignIns += email to password
@@ -77,6 +81,16 @@ class FakeAuthRepository : AuthRepository {
     override suspend fun reauthenticateWithPassword(password: String) {
         passwordReauths += password
         reauthError?.let { throw it }
+    }
+
+    override suspend fun updatePassword(newPassword: String) {
+        updatePasswordError?.let { throw it }
+        passwordUpdates += newPassword
+    }
+
+    override suspend fun requestEmailChange(newEmail: String) {
+        emailChangeError?.let { throw it }
+        emailChangeRequests += newEmail
     }
 
     override suspend fun deleteAccount() {

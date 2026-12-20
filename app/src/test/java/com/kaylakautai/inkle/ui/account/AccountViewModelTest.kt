@@ -1,25 +1,24 @@
-package com.kaylakautai.inkle.ui.user
+package com.kaylakautai.inkle.ui.account
 
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.kaylakautai.inkle.R
-import com.kaylakautai.inkle.common.DebugFlagReset
 import com.kaylakautai.inkle.auth.AuthException
 import com.kaylakautai.inkle.auth.AuthFailure
-import com.kaylakautai.inkle.auth.EmailVerificationStatus
+import com.kaylakautai.inkle.auth.AuthUser
 import com.kaylakautai.inkle.auth.FakeAuthRepository
 import com.kaylakautai.inkle.auth.FakeGoogleIdTokenProvider
 import com.kaylakautai.inkle.auth.NoActivityException
 import com.kaylakautai.inkle.auth.NoGoogleAccountException
 import com.kaylakautai.inkle.auth.ReauthMethod
 import com.kaylakautai.inkle.common.LoadingState
+import com.kaylakautai.inkle.nav.ChangeEmail
+import com.kaylakautai.inkle.nav.ChangePassword
 import com.kaylakautai.inkle.nav.Login
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
 import com.kaylakautai.inkle.testing.BaseViewModelTest
-import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeFirestore
 import com.kaylakautai.inkle.testing.TestData
-import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
@@ -31,27 +30,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Logout and account deletion (with on-the-spot reauthentication) on the profile screen. */
-class UserViewModelAccountTest : BaseViewModelTest() {
+/**
+ * The account screen: what it shows about how the reader signs in, the way into changing it, and
+ * logging out and deleting the account (with on-the-spot reauthentication).
+ */
+class AccountViewModelTest : BaseViewModelTest() {
 
     private val authRepository = FakeAuthRepository().apply { current = TestData.authUser }
     private val tokenProvider = FakeGoogleIdTokenProvider()
     private val fireRepository =
         FakeFirestore(currentUserId = { authRepository.currentUserId }).repository
-    private lateinit var viewModel: UserViewModel
+    private lateinit var viewModel: AccountViewModel
 
     private val toLogin = NavigateTo(Login, clearBackStack = true)
 
     @Before
     fun setUp() {
-        viewModel = UserViewModel(
-            fireRepository,
-            authRepository,
-            tokenProvider,
-            FakeClock(),
-            DebugFlagReset(emptyMap()),
-            services()
-        )
+        viewModel = AccountViewModel(fireRepository, authRepository, tokenProvider, services())
     }
 
     private fun typePassword(password: String) = dialog().passwordInput!!.onValueChange(password)
@@ -60,6 +55,53 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         assertEquals(0, authRepository.deleteCount)
         verify(exactly = 0) { fireRepository.clearUserData() }
     }
+
+    // region What it shows
+
+    @Test
+    fun passwordAccount_showsItsEmailAndOffersToChangeIt() {
+        authRepository.reauthMethod = ReauthMethod.PASSWORD
+
+        val state = AccountViewModel(fireRepository, authRepository, tokenProvider, services()).uiState.value
+
+        assertEquals(TestData.EMAIL, state.email)
+        assertTrue(state.usesPassword)
+    }
+
+    @Test
+    fun googleAccount_showsItsEmailButNothingToChange() {
+        authRepository.reauthMethod = ReauthMethod.GOOGLE
+
+        val state = AccountViewModel(fireRepository, authRepository, tokenProvider, services()).uiState.value
+
+        assertEquals(TestData.EMAIL, state.email)
+        assertFalse(state.usesPassword)
+    }
+
+    @Test
+    fun onResume_picksUpAnEmailChangedByItsLink() {
+        assertEquals(TestData.EMAIL, viewModel.uiState.value.email)
+
+        authRepository.current = AuthUser(TestData.UID, TestData.DISPLAY_NAME, "new@example.com")
+        viewModel.onResume()
+
+        assertEquals("new@example.com", viewModel.uiState.value.email)
+    }
+
+    @Test
+    fun changeEmailAndPassword_openTheirScreens() = runTest {
+        collectNavigation()
+
+        viewModel.onChangeEmailClick()
+        viewModel.onChangePasswordClick()
+
+        assertEquals(
+            listOf<NavigationEvent?>(NavigateTo(ChangeEmail), NavigateTo(ChangePassword)),
+            navigationEvents
+        )
+    }
+
+    // endregion
 
     // region Logout
 
@@ -88,96 +130,6 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         verify(exactly = 0) { fireRepository.clearUserData() }
         assertTrue(navigationEvents.isEmpty())
         assertNull(appUi.dialogFlow.value)
-    }
-
-    // endregion
-
-    // region Verify email reminder
-
-    @Test
-    fun unverifiedEmailAccount_showsReminderWithTheirAddress() = runTest {
-        authRepository.verificationStatus = EmailVerificationStatus.PENDING
-
-        viewModel.loadUser()
-
-        assertEquals(TestData.EMAIL, viewModel.uiState.value.unverifiedEmail)
-        assertFalse(viewModel.uiState.value.emailJustVerified)
-    }
-
-    @Test
-    fun verifiedAccount_noReminderAndNoThanks() = runTest {
-        authRepository.verificationStatus = EmailVerificationStatus.NOT_NEEDED
-
-        viewModel.loadUser()
-
-        assertNull(viewModel.uiState.value.unverifiedEmail)
-        assertFalse(viewModel.uiState.value.emailJustVerified)
-    }
-
-    @Test
-    fun verifyingThenReturning_swapsReminderForThanksThenClears() = runTest {
-        authRepository.verificationStatus = EmailVerificationStatus.PENDING
-        viewModel.loadUser()
-        assertNotNull(viewModel.uiState.value.unverifiedEmail)
-
-        // User taps the link in the email, then comes back to the app (screen resumes).
-        authRepository.verificationStatus = EmailVerificationStatus.JUST_VERIFIED
-        viewModel.loadUser()
-
-        assertNull(viewModel.uiState.value.unverifiedEmail)
-        assertTrue(viewModel.uiState.value.emailJustVerified)
-
-        // After the card has shown for a moment.
-        viewModel.onEmailVerifiedShown()
-        assertFalse(viewModel.uiState.value.emailJustVerified)
-    }
-
-    @Test
-    fun justVerified_thanksShownEvenAfterNotNow() = runTest {
-        authRepository.verificationStatus = EmailVerificationStatus.PENDING
-        viewModel.loadUser()
-        viewModel.onDismissVerificationClick()
-
-        authRepository.verificationStatus = EmailVerificationStatus.JUST_VERIFIED
-        viewModel.loadUser()
-
-        assertTrue(viewModel.uiState.value.emailJustVerified)
-    }
-
-    @Test
-    fun resend_sendsOnceAndConfirms() = runTest {
-        authRepository.verificationStatus = EmailVerificationStatus.PENDING
-        viewModel.loadUser()
-
-        viewModel.onResendVerificationClick()
-        viewModel.onResendVerificationClick()
-
-        assertEquals(1, authRepository.verificationEmailsRequested)
-        assertTrue(viewModel.uiState.value.verificationResent)
-        assertEquals(str(R.string.verify_email_resent), appUi.toastFlow.value)
-    }
-
-    @Test
-    fun resend_fails_saysSoAndAllowsRetry() = runTest {
-        authRepository.verificationStatus = EmailVerificationStatus.PENDING
-        authRepository.verificationEmailSends = false
-        viewModel.loadUser()
-
-        viewModel.onResendVerificationClick()
-
-        assertEquals(str(R.string.verify_email_resend_failed), appUi.toastFlow.value)
-        assertEquals(false, viewModel.uiState.value.verificationResent)
-    }
-
-    @Test
-    fun notNow_hidesReminderEvenWhenScreenReloads() = runTest {
-        authRepository.verificationStatus = EmailVerificationStatus.PENDING
-        viewModel.loadUser()
-
-        viewModel.onDismissVerificationClick()
-        viewModel.loadUser()
-
-        assertNull(viewModel.uiState.value.unverifiedEmail)
     }
 
     // endregion
@@ -361,5 +313,4 @@ class UserViewModelAccountTest : BaseViewModelTest() {
         verify(exactly = 0) { fireRepository.clearUserData() }
         assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
     }
-
 }

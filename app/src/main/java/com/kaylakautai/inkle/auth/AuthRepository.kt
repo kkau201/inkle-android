@@ -84,6 +84,20 @@ interface AuthRepository {
     suspend fun reauthenticateWithPassword(password: String)
 
     /**
+     * Changes the signed-in email/password user's password to [newPassword]. Firebase needs a
+     * recent sign-in for this, so call [reauthenticateWithPassword] first. A password Firebase
+     * thinks too weak fails as [AuthFailure.WEAK_PASSWORD].
+     */
+    suspend fun updatePassword(newPassword: String)
+
+    /**
+     * Starts changing the signed-in user's email: a verification link goes to [newEmail], and the
+     * address only changes once it's opened, so a typo can't lock the user out. Call
+     * [reauthenticateWithPassword] first. An address already in use fails as [AuthFailure.EMAIL_IN_USE].
+     */
+    suspend fun requestEmailChange(newEmail: String)
+
+    /**
      * Deletes the user's books, sessions and profile, then the account itself.
      * Call right after reauthenticating, or Firebase may refuse to delete the account.
      */
@@ -133,12 +147,7 @@ class FirebaseAuthRepository @Inject constructor(
     override suspend fun sendEmailVerification(): Boolean {
         val user = Firebase.auth.currentUser ?: return false
         return try {
-            // The "verified" web page gets a Continue button that opens the app (via App Link).
-            val settings = ActionCodeSettings.newBuilder()
-                .setUrl(VERIFIED_CONTINUE_URL)
-                .setHandleCodeInApp(false)
-                .build()
-            user.sendEmailVerification(settings).await()
+            user.sendEmailVerification(verifiedContinueSettings()).await()
             markAwaitingVerification(user.uid, true)
             true
         } catch (e: CancellationException) {
@@ -218,6 +227,18 @@ class FirebaseAuthRepository @Inject constructor(
         Unit
     }
 
+    override suspend fun updatePassword(newPassword: String) = mapErrors {
+        val user = Firebase.auth.currentUser ?: throw AuthException(AuthFailure.UNKNOWN)
+        user.updatePassword(newPassword).await()
+        Unit
+    }
+
+    override suspend fun requestEmailChange(newEmail: String) = mapErrors {
+        val user = Firebase.auth.currentUser ?: throw AuthException(AuthFailure.UNKNOWN)
+        user.verifyBeforeUpdateEmail(newEmail, verifiedContinueSettings()).await()
+        Unit
+    }
+
     override suspend fun deleteAccount() = mapErrors {
         val user = Firebase.auth.currentUser ?: throw AuthException(AuthFailure.UNKNOWN)
 
@@ -243,6 +264,12 @@ class FirebaseAuthRepository @Inject constructor(
         val user = MUser(userId = uid, displayName = displayName).toMap()
         users().document(uid).set(user).await()
     }
+
+    /** The "verified" web page gets a Continue button that opens the app (via App Link). */
+    private fun verifiedContinueSettings(): ActionCodeSettings = ActionCodeSettings.newBuilder()
+        .setUrl(VERIFIED_CONTINUE_URL)
+        .setHandleCodeInApp(false)
+        .build()
 
     private suspend fun clearCredentialState() {
         // Best effort: signing out of Firebase is what matters; this just resets Google sign-in.

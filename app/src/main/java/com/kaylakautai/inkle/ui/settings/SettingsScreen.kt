@@ -33,6 +33,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         SettingsContent(
             state = uiState,
             onThemeSelected = viewModel::onThemeSelected,
+            onAccountClick = viewModel::onAccountClick,
+            onResetDebugFlag = viewModel::onResetDebugFlag,
             modifier = Modifier.padding(padding)
         )
     }

@@ -49,6 +49,18 @@ data object UpdateUser : NavKey
 @Serializable
 data object Settings : NavKey
 
+/** How the reader signs in, with log out and delete account. Opened from Settings. */
+@Serializable
+data object Account : NavKey
+
+/** Change the password of an email and password account. Opened from Account. */
+@Serializable
+data object ChangePassword : NavKey
+
+/** Change the email of an email and password account. Opened from Account. */
+@Serializable
+data object ChangeEmail : NavKey
+
 /** The reading receipt for a month ([month] 1 to 12) of [year], or the whole year when null. */
 @Serializable
 data class Recap(val year: Int, val month: Int? = null) : NavKey

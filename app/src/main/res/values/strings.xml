@@ -170,6 +170,43 @@
     <string name="settings_theme_system">Match my phone</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_account_title">Manage your account</string>
+    <string name="settings_account_summary">Email, password, log out and delete your account</string>
+
+    <!-- Account -->
+    <string name="account_title">Account</string>
+    <string name="account_sign_in">Sign-in</string>
+    <string name="account_email">Email</string>
+    <string name="account_change_password">Change password</string>
+    <string name="account_google_note">You sign in with Google, so your email and password are managed in your Google account.</string>
+
+    <!-- Change password -->
+    <string name="change_password_title">Change password</string>
+    <string name="change_password_intro">Enter your current password, then choose a new one.</string>
+    <string name="change_password_current">Current password</string>
+    <string name="change_password_new">New password</string>
+    <string name="change_password_confirm">Confirm new password</string>
+    <string name="change_password_save">Change password</string>
+    <string name="change_password_done">Password changed</string>
+    <string name="change_password_error">Couldn’t change your password. Please try again.</string>
+    <string name="password_error_missing">Enter your current password</string>
+    <string name="password_error_wrong">That password isn’t right</string>
+    <string name="password_error_too_short">Use at least 6 characters</string>
+    <string name="password_error_same">Choose a password different from your current one</string>
+    <string name="password_error_mismatch">The passwords don’t match</string>
+
+    <!-- Change email -->
+    <string name="change_email_title">Change email</string>
+    <string name="change_email_intro">We’ll send a link to your new address. Your email changes once you open it.</string>
+    <string name="change_email_current">Your email now: %1$s</string>
+    <string name="change_email_new">New email</string>
+    <string name="change_email_send">Send link</string>
+    <string name="change_email_error_invalid">Enter a valid email address</string>
+    <string name="change_email_error_same">That’s already your email</string>
+    <string name="change_email_error">Couldn’t send the link. Please try again.</string>
+    <string name="change_email_sent_title">Check your inbox</string>
+    <string name="change_email_sent_message">We sent a link to %1$s. Open it to finish changing your email. Until then, keep signing in with %2$s.</string>
     <string name="profile_stamp_progress">%1$d of %2$d stamps</string>
     <plurals name="profile_stamp_more">
         <item quantity="one">Plus %d more book past your goal</item>

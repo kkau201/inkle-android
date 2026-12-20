@@ -15,6 +15,9 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import com.kaylakautai.inkle.ui.account.AccountScreen
+import com.kaylakautai.inkle.ui.account.ChangeEmailScreen
+import com.kaylakautai.inkle.ui.account.ChangePasswordScreen
 import com.kaylakautai.inkle.ui.addbook.AddBookScreen
 import com.kaylakautai.inkle.ui.dashboard.DashboardScreen
 import com.kaylakautai.inkle.ui.details.DetailsScreen
@@ -62,6 +65,9 @@ fun InkleNavHost(events: Flow<NavigationEvent>) {
             entry<UpdateUser> { UpdateUserScreen() }
             entry<Recap> { key -> RecapScreen(key) }
             entry<Settings> { SettingsScreen() }
+            entry<Account> { AccountScreen() }
+            entry<ChangePassword> { ChangePasswordScreen() }
+            entry<ChangeEmail> { ChangeEmailScreen() }
         },
         transitionSpec = {
             slideInHorizontally(tween(SlideMillis)) { it } togetherWith

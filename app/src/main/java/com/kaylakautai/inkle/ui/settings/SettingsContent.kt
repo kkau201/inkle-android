@@ -1,36 +1,36 @@
 package com.kaylakautai.inkle.ui.settings
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.kaylakautai.inkle.BuildConfig
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.common.DebugFlag
 import com.kaylakautai.inkle.settings.ThemePreference
+import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
+import com.kaylakautai.inkle.ui.components.InkleMenuItem
 import com.kaylakautai.inkle.ui.theme.AppTheme
-import com.kaylakautai.inkle.ui.theme.CardBackground
-import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 
 /** The settings, in sections. Each section is a titled card of choices. */
@@ -38,6 +38,8 @@ import com.kaylakautai.inkle.ui.theme.Muted
 fun SettingsContent(
     state: SettingsUiState,
     onThemeSelected: (ThemePreference) -> Unit,
+    onAccountClick: () -> Unit,
+    onResetDebugFlag: (DebugFlag?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -49,13 +51,21 @@ fun SettingsContent(
     ) {
         SettingsSection(title = stringResource(R.string.settings_appearance)) {
             ThemePreference.entries.forEach { option ->
-                ChoiceRow(
+                SettingsChoiceRow(
                     label = stringResource(option.labelRes()),
                     selected = state.theme == option,
                     onClick = { onThemeSelected(option) }
                 )
             }
         }
+        SettingsSection(title = stringResource(R.string.settings_account)) {
+            SettingsRow(
+                title = stringResource(R.string.settings_account_title),
+                supporting = stringResource(R.string.settings_account_summary),
+                onClick = onAccountClick
+            )
+        }
+        VersionText(onResetDebugFlag = onResetDebugFlag)
     }
 }
 
@@ -66,49 +76,47 @@ private fun ThemePreference.labelRes(): Int = when (this) {
     ThemePreference.DARK -> R.string.settings_theme_dark
 }
 
-/** A titled card holding one group of settings. */
+/**
+ * The app version. In debug builds a long-press opens the developer menu, to forget what the app
+ * remembers having shown (one flag, or all of them) and retest first-time experiences.
+ */
 @Composable
-private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun VersionText(onResetDebugFlag: (DebugFlag?) -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Text(
-            text = title,
+            text = stringResource(R.string.profile_version, BuildConfig.VERSION_NAME),
             color = Muted,
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 4.dp)
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            modifier = if (BuildConfig.DEBUG) {
+                Modifier
+                    .padding(vertical = 8.dp)
+                    .pointerInput(Unit) { detectTapGestures(onLongPress = { menuOpen = true }) }
+            } else {
+                Modifier.padding(vertical = 8.dp)
+            }
         )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(CardBackground)
-                .selectableGroup(),
-            content = content
-        )
-    }
-}
-
-/** One of several choices, only one of which is on. The whole row is the target. */
-@Composable
-private fun ChoiceRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            color = Ink,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
-        )
-        // The row handles the click, so the button is only the picture of it.
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = Ink, unselectedColor = Muted)
-        )
+        if (BuildConfig.DEBUG) {
+            InkleDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DebugFlag.entries.forEach { flag ->
+                    InkleMenuItem(
+                        text = stringResource(flag.label),
+                        onClick = {
+                            menuOpen = false
+                            onResetDebugFlag(flag)
+                        }
+                    )
+                }
+                InkleMenuItem(
+                    text = stringResource(R.string.debug_reset_all),
+                    onClick = {
+                        menuOpen = false
+                        onResetDebugFlag(null)
+                    }
+                )
+            }
+        }
     }
 }
 
@@ -118,7 +126,9 @@ private fun SettingsContentPreview() {
     AppTheme {
         SettingsContent(
             state = SettingsUiState(theme = ThemePreference.DARK),
-            onThemeSelected = {}
+            onThemeSelected = {},
+            onAccountClick = {},
+            onResetDebugFlag = {}
         )
     }
 }
