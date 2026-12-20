@@ -4,9 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.config.Constants
 import com.kaylakautai.inkle.export.ExportShare
+import com.kaylakautai.inkle.reminder.ReadingReminderNotifier
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
 import com.kaylakautai.inkle.ui.theme.Ink
 import kotlinx.coroutines.CancellationException
@@ -97,7 +96,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
 
     LaunchedEffect(uiState.openNotificationSettings) {
         if (!uiState.openNotificationSettings) return@LaunchedEffect
-        openAppNotificationSettings(context)
+        ReadingReminderNotifier.openNotificationSettings(context)
         viewModel.onOpenNotificationSettingsHandled()
     }
 
@@ -165,6 +164,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             },
             onResetDebugFlag = viewModel::onResetDebugFlag,
             onDebugReminderInOneMinute = ::onDebugReminderInOneMinute,
+            onDebugOpenOnboarding = viewModel::onDebugOpenOnboarding,
             modifier = Modifier.padding(padding)
         )
     }
@@ -175,17 +175,3 @@ private fun openPrivacyPolicy(context: Context): Boolean =
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Constants.PRIVACY_POLICY_URL.toUri()))
     }.isSuccess
-
-/** Opens Android's notification settings for Inkle, falling back to app details if unavailable. */
-private fun openAppNotificationSettings(context: Context) {
-    val notificationSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    }
-    val opened = runCatching { context.startActivity(notificationSettings) }.isSuccess
-    if (!opened) {
-        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-        }
-        runCatching { context.startActivity(appDetails) }
-    }
-}

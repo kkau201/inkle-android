@@ -52,6 +52,7 @@ fun SettingsContent(
     onPrivacyPolicyClick: () -> Unit,
     onResetDebugFlag: (DebugFlag?) -> Unit,
     onDebugReminderInOneMinute: () -> Unit,
+    onDebugOpenOnboarding: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
@@ -123,7 +124,8 @@ fun SettingsContent(
         }
         VersionText(
             onResetDebugFlag = onResetDebugFlag,
-            onDebugReminderInOneMinute = onDebugReminderInOneMinute
+            onDebugReminderInOneMinute = onDebugReminderInOneMinute,
+            onDebugOpenOnboarding = onDebugOpenOnboarding
         )
     }
 }
@@ -143,12 +145,14 @@ private fun WeekStart.labelRes(): Int = when (this) {
 
 /**
  * The app version. In debug builds a long-press opens the developer menu, to forget what the app
- * remembers having shown (one flag, or all of them) or schedule the daily reminder 1 minute ahead.
+ * remembers having shown (one flag, or all of them), schedule the daily reminder 1 minute ahead,
+ * or reopen onboarding.
  */
 @Composable
 private fun VersionText(
     onResetDebugFlag: (DebugFlag?) -> Unit,
-    onDebugReminderInOneMinute: () -> Unit
+    onDebugReminderInOneMinute: () -> Unit,
+    onDebugOpenOnboarding: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -190,6 +194,13 @@ private fun VersionText(
                         onDebugReminderInOneMinute()
                     }
                 )
+                InkleMenuItem(
+                    text = stringResource(R.string.debug_open_onboarding),
+                    onClick = {
+                        menuOpen = false
+                        onDebugOpenOnboarding()
+                    }
+                )
             }
         }
     }
@@ -213,7 +224,8 @@ private fun SettingsContentPreview() {
             onAccountClick = {},
             onPrivacyPolicyClick = {},
             onResetDebugFlag = {},
-            onDebugReminderInOneMinute = {}
+            onDebugReminderInOneMinute = {},
+            onDebugOpenOnboarding = {}
         )
     }
 }

@@ -23,6 +23,7 @@ import com.kaylakautai.inkle.ui.dashboard.DashboardScreen
 import com.kaylakautai.inkle.ui.details.DetailsScreen
 import com.kaylakautai.inkle.ui.details.update.UpdateScreen
 import com.kaylakautai.inkle.ui.login.LoginScreen
+import com.kaylakautai.inkle.ui.onboarding.OnboardingScreen
 import com.kaylakautai.inkle.ui.recap.RecapScreen
 import com.kaylakautai.inkle.ui.settings.SettingsScreen
 import com.kaylakautai.inkle.ui.user.update.UpdateUserScreen
@@ -58,6 +59,7 @@ fun InkleNavHost(events: Flow<NavigationEvent>) {
         ),
         entryProvider = entryProvider {
             entry<Login> { LoginScreen() }
+            entry<Onboarding> { key -> OnboardingScreen(key) }
             entry<Dashboard> { DashboardScreen() }
             entry<Details> { key -> DetailsScreen(key) }
             entry<UpdateBook> { key -> UpdateScreen(key) }

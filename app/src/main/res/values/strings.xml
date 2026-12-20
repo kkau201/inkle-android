@@ -161,6 +161,7 @@
     <string name="debug_reset_all_done">Everything reset. Restart the app to see it again.</string>
     <string name="debug_reminder_in_one_minute">Reminder in 1 minute</string>
     <string name="debug_reminder_in_one_minute_done">Daily reminder set for 1 minute from now</string>
+    <string name="debug_open_onboarding">Open onboarding</string>
     <string name="profile_section_reading">Your reading</string>
     <string name="profile_books_error">We couldn’t load your books, so your stats aren’t shown. Check your connection and try again.</string>
     <string name="profile_recap_link">See your reading receipt</string>
@@ -555,5 +556,32 @@
         <item quantity="other">%d BOOKS</item>
     </plurals>
     <string name="receipt_thanks">THANK YOU FOR READING!</string>
+
+    <!-- Onboarding (shown once after sign-up for new accounts) -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_back">Previous step</string>
+    <string name="onboarding_goal_title">How many books in %1$d?</string>
+    <string name="onboarding_goal_body">Pick a gentle target for the year. You can change it anytime by flipping your stamp card on Profile.</string>
+    <string name="onboarding_goal_decrease">Decrease goal</string>
+    <string name="onboarding_goal_increase">Increase goal</string>
+    <plurals name="onboarding_goal_books">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <string name="onboarding_reward_label">Treat yourself when you reach it (optional)</string>
+    <string name="onboarding_reward_hint">e.g. a new bookshop haul</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_skip_step">Skip for now</string>
+    <string name="onboarding_reminder_title">A gentle daily nudge?</string>
+    <string name="onboarding_reminder_body">We’ll only remind you on days you haven’t logged any reading yet.</string>
+    <string name="onboarding_reminder_enable">Turn on reminder</string>
+    <string name="onboarding_reminder_not_now">Not now</string>
+    <string name="onboarding_first_book_title">Ready for your first book?</string>
+    <string name="onboarding_first_book_body">Add what you’re reading now, or something on your wish list.</string>
+    <string name="onboarding_first_book_search">Search by title or author</string>
+    <string name="onboarding_first_book_barcode">Scan a book’s barcode</string>
+    <string name="onboarding_first_book_cover">Snap a photo of the cover</string>
+    <string name="onboarding_find_book">Find a book</string>
+    <string name="onboarding_explore">Explore on my own</string>
 
 </resources>

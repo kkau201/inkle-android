@@ -12,6 +12,7 @@ import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.export.buildReadingExport
 import com.kaylakautai.inkle.nav.Account
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.Onboarding
 import com.kaylakautai.inkle.reminder.ReadingReminderScheduler
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.settings.AppSettings
@@ -280,6 +281,12 @@ class SettingsViewModel @Inject constructor(
         appSettings.setReminderEnabled(true)
         reminderScheduler.schedule(target.hour, target.minute)
         showToast(getString(R.string.debug_reminder_in_one_minute_done))
+    }
+
+    /** Debug builds only, from the developer menu on the version: opens Onboarding to retest it. */
+    fun onDebugOpenOnboarding() {
+        if (!BuildConfig.DEBUG) return
+        navigate(NavigateTo(Onboarding()))
     }
 
     private companion object {

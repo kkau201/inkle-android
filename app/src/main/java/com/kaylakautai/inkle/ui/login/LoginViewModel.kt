@@ -18,6 +18,7 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.common.messageRes
 import com.kaylakautai.inkle.nav.Dashboard
 import com.kaylakautai.inkle.nav.NavigateTo
+import com.kaylakautai.inkle.nav.Onboarding
 import com.kaylakautai.inkle.ui.components.DialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,32 +86,26 @@ class LoginViewModel @Inject constructor(
 
     private fun onLoginClick() = launchSignIn("Email login") {
         // Email is trimmed (keyboards often add a trailing space); the password is sent as typed.
-        authRepository.signInWithEmail(uiState.value.email.trim(), uiState.value.password)
+        SignInOutcome(
+            user = authRepository.signInWithEmail(uiState.value.email.trim(), uiState.value.password)
+        )
     }
 
     private fun onRegisterClick() = launchSignIn("Register") {
         val user = authRepository.registerWithEmail(uiState.value.email.trim(), uiState.value.password)
         // Optional: a verified address lets Firebase keep the password if the user later
         // signs in with Google using the same Gmail address.
-        if (authRepository.sendEmailVerification()) {
-            // Shown once, on top of the Dashboard. Naming the address also helps spot a typo.
-            val email = user.email ?: uiState.value.email.trim()
-            showDialog(
-                DialogState(
-                    title = getString(R.string.verify_email_sent_title),
-                    message = getString(R.string.verify_email_sent_message, email),
-                    primaryButtonText = getString(R.string.verify_email_sent_ok),
-                    onPrimaryClick = { dismissDialog() },
-                    onDismissRequest = { dismissDialog() }
-                )
-            )
+        val verifyEmail = if (authRepository.sendEmailVerification()) {
+            user.email ?: uiState.value.email.trim()
+        } else {
+            null
         }
-        user
+        SignInOutcome(user = user, verifyEmail = verifyEmail)
     }
 
     fun onGoogleSignInClick() = launchSignIn("Google sign-in") {
         val idToken = googleIdTokenProvider.requestIdToken()
-        authRepository.signInWithGoogle(idToken)
+        SignInOutcome(user = authRepository.signInWithGoogle(idToken))
     }
 
     /** Sends a password reset link to the email typed in the form. */
@@ -141,10 +136,10 @@ class LoginViewModel @Inject constructor(
 
     /**
      * Runs a sign-in [action] with the shared loading/error handling, makes sure the signed-in
-     * user has a profile document, then opens the Dashboard.
-     * Ignored while another sign-in is already loading.
+     * user has a profile document, then opens Onboarding for a brand-new account or Dashboard for
+     * a returning one. Ignored while another sign-in is already loading.
      */
-    private fun launchSignIn(name: String, action: suspend () -> AuthUser) {
+    private fun launchSignIn(name: String, action: suspend () -> SignInOutcome) {
         Log.d(TAG, "$name clicked")
         _uiState.update { it.copy(errorMessage = null) }
         if (getLoadingState().value is LoadingState.Loading) return
@@ -152,8 +147,14 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             updateLoadingState(LoadingState.Loading())
             try {
-                authRepository.ensureUserDocument(action())
-                navigate(NavigateTo(to = Dashboard, popCurrent = true))
+                val outcome = action()
+                val isNewProfile = authRepository.ensureUserDocument(outcome.user)
+                if (isNewProfile) {
+                    navigate(NavigateTo(to = Onboarding(verifyEmail = outcome.verifyEmail), popCurrent = true))
+                } else {
+                    outcome.verifyEmail?.let(::showVerifyEmailDialog)
+                    navigate(NavigateTo(to = Dashboard, popCurrent = true))
+                }
             } catch (e: GetCredentialCancellationException) {
                 // User dismissed the Google account picker: not an error.
                 Log.d(TAG, "$name cancelled: ${e.message}")
@@ -170,6 +171,20 @@ class LoginViewModel @Inject constructor(
             }
         }
     }
+
+    private fun showVerifyEmailDialog(email: String) {
+        showDialog(
+            DialogState(
+                title = getString(R.string.verify_email_sent_title),
+                message = getString(R.string.verify_email_sent_message, email),
+                primaryButtonText = getString(R.string.verify_email_sent_ok),
+                onPrimaryClick = { dismissDialog() },
+                onDismissRequest = { dismissDialog() }
+            )
+        )
+    }
+
+    private data class SignInOutcome(val user: AuthUser, val verifyEmail: String? = null)
 
     private fun errorMessageFor(e: Exception): String = when (e) {
         is AuthException -> getString(e.failure.messageRes())

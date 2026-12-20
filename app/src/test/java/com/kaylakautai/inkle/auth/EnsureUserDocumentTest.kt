@@ -2,6 +2,7 @@ package com.kaylakautai.inkle.auth
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -17,8 +18,9 @@ class EnsureUserDocumentTest {
 
     @Test
     fun missingProfile_isCreatedWithTheAccountsDisplayName() = runTest {
-        repository.ensureUserDocument(newUser)
+        val created = repository.ensureUserDocument(newUser)
 
+        assertTrue(created)
         assertEquals(listOf("uid-new" to "Jane Austen"), repository.createdUserDocuments)
     }
 
@@ -26,8 +28,9 @@ class EnsureUserDocumentTest {
     fun existingProfile_isLeftAlone() = runTest {
         repository.existingUserDocuments += "uid-new"
 
-        repository.ensureUserDocument(newUser)
+        val created = repository.ensureUserDocument(newUser)
 
+        assertFalse(created)
         assertTrue(repository.createdUserDocuments.isEmpty())
     }
 
@@ -39,7 +42,7 @@ class EnsureUserDocumentTest {
         assertTrue(repository.createdUserDocuments.isEmpty())
 
         repository.createDocumentError = null
-        repository.ensureUserDocument(newUser)
+        assertTrue(repository.ensureUserDocument(newUser))
 
         assertEquals(listOf("uid-new" to "Jane Austen"), repository.createdUserDocuments)
     }

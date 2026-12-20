@@ -15,6 +15,7 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.Dashboard
 import com.kaylakautai.inkle.nav.NavigationEvent
+import com.kaylakautai.inkle.nav.Onboarding
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
@@ -107,18 +108,19 @@ class LoginViewModelTest : BaseViewModelTest() {
     // endregion
 
     private val dashboard = NavigateTo(to = Dashboard, popCurrent = true)
+    private fun onboarding(verifyEmail: String? = null) = NavigateTo(to = Onboarding(verifyEmail), popCurrent = true)
 
     // region Google sign-in
 
     @Test
-    fun googleSignIn_newUser_createsUserDocumentAndNavigatesToDashboard() = runTest {
+    fun googleSignIn_newUser_createsUserDocumentAndNavigatesToOnboarding() = runTest {
         collectNavigation()
 
         viewModel.onGoogleSignInClick()
 
         assertEquals(listOf("fake-id-token"), authRepository.receivedIdTokens)
         assertEquals(listOf(UID to TestData.DISPLAY_NAME), authRepository.createdUserDocuments)
-        assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
+        assertEquals(listOf<NavigationEvent?>(onboarding()), navigationEvents)
         assertEquals(LoadingState.Idle, appUi.loadingFlow.value)
         assertNull(viewModel.uiState.value.errorMessage)
     }
@@ -286,7 +288,7 @@ class LoginViewModelTest : BaseViewModelTest() {
         viewModel.onSubmitClick()
 
         assertEquals(listOf("uid-4" to "lost.reader"), authRepository.createdUserDocuments)
-        assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
+        assertEquals(listOf<NavigationEvent?>(onboarding()), navigationEvents)
     }
 
     @Test
@@ -310,7 +312,7 @@ class LoginViewModelTest : BaseViewModelTest() {
         viewModel.onSubmitClick()
 
         assertEquals(listOf("uid-5" to "new.reader"), authRepository.createdUserDocuments)
-        assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
+        assertEquals(listOf<NavigationEvent?>(onboarding()), navigationEvents)
     }
 
     @Test
@@ -338,7 +340,7 @@ class LoginViewModelTest : BaseViewModelTest() {
     }
 
     @Test
-    fun register_success_createsUserDocumentFromEmailAndNavigates() = runTest {
+    fun register_success_createsUserDocumentFromEmailAndNavigatesToOnboarding() = runTest {
         collectNavigation()
         authRepository.signedInUser =
             AuthUser(uid = "uid-3", displayName = null, email = "new.reader@example.com")
@@ -353,26 +355,23 @@ class LoginViewModelTest : BaseViewModelTest() {
             authRepository.emailRegistrations
         )
         assertEquals(listOf("uid-3" to "new.reader"), authRepository.createdUserDocuments)
-        assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
+        assertEquals(listOf<NavigationEvent?>(onboarding(verifyEmail = "new.reader@example.com")), navigationEvents)
     }
 
     @Test
-    fun register_sendsVerificationEmailAndShowsCheckYourEmailDialog() = runTest {
+    fun register_sendsVerificationEmailAndDefersCheckYourEmailDialogUntilAfterOnboarding() = runTest {
+        collectNavigation()
         viewModel.onSwitchScreens(LoginScreenState.SIGN_UP)
 
         viewModel.onSubmitClick()
 
         assertEquals(1, authRepository.verificationEmailsRequested)
-        val dialog = appUi.dialogFlow.value
-        assertEquals(str(R.string.verify_email_sent_title), dialog?.title)
-        assertEquals(str(R.string.verify_email_sent_message), dialog?.message)
-
-        dialog?.onPrimaryClick?.invoke()
         assertNull(appUi.dialogFlow.value)
+        assertEquals(listOf<NavigationEvent?>(onboarding(verifyEmail = TestData.EMAIL)), navigationEvents)
     }
 
     @Test
-    fun register_verificationEmailFails_noDialogButStillSignsIn() = runTest {
+    fun register_verificationEmailFails_noDialogButStillOpensOnboarding() = runTest {
         collectNavigation()
         authRepository.verificationEmailSends = false
         viewModel.onSwitchScreens(LoginScreenState.SIGN_UP)
@@ -380,7 +379,7 @@ class LoginViewModelTest : BaseViewModelTest() {
         viewModel.onSubmitClick()
 
         assertNull(appUi.dialogFlow.value)
-        assertEquals(listOf<NavigationEvent?>(dashboard), navigationEvents)
+        assertEquals(listOf<NavigationEvent?>(onboarding(verifyEmail = null)), navigationEvents)
     }
 
     @Test

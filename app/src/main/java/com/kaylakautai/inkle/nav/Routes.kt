@@ -12,6 +12,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object Login : NavKey
 
+/**
+ * First-run setup shown once after a brand-new account is created. [verifyEmail] carries the
+ * address a verification link was just sent to, so the confirmation dialog shows once the reader
+ * reaches the Dashboard instead of interrupting step 1.
+ */
+@Serializable
+data class Onboarding(val verifyEmail: String? = null) : NavKey
+
 /** Home, Session, Search and Profile are tabs inside this one destination. */
 @Serializable
 data object Dashboard : NavKey

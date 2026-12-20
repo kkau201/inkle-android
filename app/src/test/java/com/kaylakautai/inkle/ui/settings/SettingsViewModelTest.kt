@@ -10,6 +10,7 @@ import com.kaylakautai.inkle.nav.Account
 import com.kaylakautai.inkle.nav.NavigateBack
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.NavigationEvent
+import com.kaylakautai.inkle.nav.Onboarding
 import com.kaylakautai.inkle.reminder.ReadingReminderScheduler
 import com.kaylakautai.inkle.reminder.ReminderSetting
 import com.kaylakautai.inkle.repo.FireRepository
@@ -565,6 +566,16 @@ class SettingsViewModelTest : BaseViewModelTest() {
 
         assertEquals(ReminderSetting(enabled = true, hour = 0, minute = 0), viewModel.uiState.value.reminder)
         assertEquals(listOf(0 to 0), reminderScheduler.scheduled)
+    }
+
+    @Test
+    fun debugOpenOnboarding_opensTheOnboardingScreen() = runTest {
+        val events = mutableListOf<NavigationEvent?>()
+        collectNavigation(appUi, into = events)
+
+        viewModel().onDebugOpenOnboarding()
+
+        assertEquals(listOf<NavigationEvent?>(NavigateTo(Onboarding())), events)
     }
 
     // endregion
