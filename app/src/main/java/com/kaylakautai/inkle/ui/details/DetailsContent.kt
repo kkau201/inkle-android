@@ -6,7 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,8 +37,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.firebase.Timestamp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -113,6 +118,7 @@ fun DetailsScreenContent(
         savedBook?.let { shelf ->
             YourShelfCard(
                 book = shelf,
+                cloth = cloth,
                 pageCount = shelf.pageCount?.takeIf { it > 0 } ?: book.pageCount?.takeIf { it > 0 },
                 place = readingPlace,
                 finishedDate = finishedDateLabel,
@@ -224,6 +230,7 @@ private fun BookHeading(
 @Composable
 private fun YourShelfCard(
     book: MBook,
+    cloth: Color,
     pageCount: Int?,
     place: Int,
     finishedDate: String?,
@@ -233,41 +240,55 @@ private fun YourShelfCard(
     val status = book.bookStatus
     val rating = book.shelfRating()
     val notes = book.notes?.takeIf { it.isNotBlank() }
-    val starColor = MaterialTheme.colorScheme.onBackground
+    val dateLabel = finishedDate?.takeIf { status == BookStatus.FINISHED && it.isNotBlank() }
+    val showProgress = status == BookStatus.READING || (status == BookStatus.DID_NOT_FINISH && place > 0)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ShelfCardShape)
             .border(1.dp, Cover, ShelfCardShape)
             .background(CardBackground)
-            .padding(20.dp),
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = stringResource(R.string.details_on_your_shelf),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.titleLarge
-        )
         Column(
-            modifier = Modifier.clickable(onClick = onStatusClick),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            ShelfLabel(text = stringResource(R.string.update_book_status))
-            Text(
-                text = status.shelfLabel(),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            if (status == BookStatus.FINISHED && !finishedDate.isNullOrBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusPill(
+                    status = status,
+                    cloth = cloth,
+                    onClick = onStatusClick
+                )
+                when {
+                    rating != null -> ShelfStars(rating = rating)
+                    dateLabel != null -> Text(
+                        text = dateLabel,
+                        color = Muted,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+            if (rating != null && dateLabel != null) {
                 Text(
-                    text = finishedDate,
+                    text = dateLabel,
                     color = Muted,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.align(Alignment.End)
                 )
             }
         }
-        if (status != BookStatus.LIBRARY && (place > 0 || status == BookStatus.READING)) {
+        if (showProgress) {
             ShelfProgress(place = place, total = pageCount)
+        }
+        if (notes != null) {
+            ShelfNote(note = notes, cloth = cloth)
         }
         if (status == BookStatus.READING) {
             InkleButton(
@@ -276,46 +297,85 @@ private fun YourShelfCard(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        if (rating != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ShelfLabel(text = stringResource(R.string.update_book_rating))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (star in 1..5) {
-                        val description = stringResource(R.string.cont_desc_star_number, star)
-                        OutlineStar(
-                            color = if (star <= rating) starColor else starColor.copy(alpha = 0.28f),
-                            filled = star <= rating,
-                            size = 22.dp,
-                            modifier = Modifier.semantics { contentDescription = description }
-                        )
-                    }
-                }
-            }
-        }
-        if (notes != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ShelfLabel(text = stringResource(R.string.update_book_notes))
-                Text(
-                    text = notes,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
+    }
+}
+
+@Composable
+private fun StatusPill(
+    status: BookStatus,
+    cloth: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .clip(CircleShape)
+            .border(1.dp, Cover, CircleShape)
+            .background(MaterialTheme.colorScheme.background)
+            .clickable(
+                onClickLabel = stringResource(R.string.details_update_status),
+                onClick = onClick
+            )
+            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(cloth)
+        )
+        Text(
+            text = status.shelfLabel(),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.labelLarge
+        )
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null,
+            tint = Muted,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun ShelfStars(rating: Int) {
+    val starColor = MaterialTheme.colorScheme.onBackground
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (star in 1..5) {
+            val description = stringResource(R.string.cont_desc_star_number, star)
+            OutlineStar(
+                color = if (star <= rating) starColor else starColor.copy(alpha = 0.28f),
+                filled = star <= rating,
+                size = 24.dp,
+                modifier = Modifier.semantics { contentDescription = description }
+            )
         }
     }
 }
 
 @Composable
 private fun ShelfProgress(place: Int, total: Int?) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ShelfLabel(text = stringResource(R.string.details_progress))
-        if (total != null) {
-            val fraction = (place.toFloat() / total).coerceIn(0f, 1f)
-            Text(
-                text = stringResource(R.string.session_progress, fraction * 100f),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.bodyLarge
-            )
+    if (total != null) {
+        val fraction = (place.toFloat() / total).coerceIn(0f, 1f)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Text(
+                    text = stringResource(R.string.session_progress, fraction * 100f),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 24.sp)
+                )
+                Text(
+                    text = stringResource(R.string.session_progress_of, place, total),
+                    color = Muted,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -332,32 +392,114 @@ private fun ShelfProgress(place: Int, total: Int?) {
                     )
                 }
             }
-            Text(
-                text = stringResource(R.string.session_progress_of, place, total),
-                color = Muted,
-                style = MaterialTheme.typography.bodySmall
-            )
-        } else {
-            Text(
-                text = if (place > 0) {
-                    stringResource(R.string.session_on_page, place)
-                } else {
-                    stringResource(R.string.session_progress, 0f)
-                },
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.bodyLarge
-            )
         }
+    } else {
+        Text(
+            text = if (place > 0) {
+                stringResource(R.string.session_on_page, place)
+            } else {
+                stringResource(R.string.session_progress, 0f)
+            },
+            color = Muted,
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 
 @Composable
-private fun ShelfLabel(text: String) {
-    Text(
-        text = text,
-        color = Muted,
-        style = MaterialTheme.typography.labelLarge
-    )
+private fun ShelfNote(note: String, cloth: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(2.dp))
+                .background(cloth)
+        )
+        Text(
+            text = note,
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.88f),
+            style = MaterialTheme.typography.bodyLarge
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFFF7F4EF)
+@Composable
+private fun YourShelfCardStatesPreview() {
+    val started = Timestamp(1_735_689_600, 0)
+    val finished = Timestamp(1_740_000_000, 0)
+    AppTheme {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            YourShelfCard(
+                book = MBook(
+                    id = "1",
+                    title = "A Room of One's Own",
+                    pageCount = 160,
+                    currentPage = 64,
+                    notes = "Re-reading for book club.",
+                    startedReading = started
+                ),
+                cloth = Color(0xFFEF8E24),
+                pageCount = 160,
+                place = 64,
+                finishedDate = null,
+                onStatusClick = {},
+                onLogSessionClick = {}
+            )
+            YourShelfCard(
+                book = MBook(
+                    id = "2",
+                    title = "Piranesi",
+                    pageCount = 245,
+                    rating = 5.0,
+                    notes = "Unforgettable atmosphere from the very first hall.",
+                    startedReading = started,
+                    finishedReading = finished,
+                    finishedOn = "14/03/2026"
+                ),
+                cloth = Color(0xFFCFA5D6),
+                pageCount = 245,
+                place = 245,
+                finishedDate = "14 March 2026",
+                onStatusClick = {},
+                onLogSessionClick = {}
+            )
+            YourShelfCard(
+                book = MBook(
+                    id = "3",
+                    title = "Infinite Jest",
+                    pageCount = 1079,
+                    currentPage = 140,
+                    startedReading = started,
+                    didNotFinish = true
+                ),
+                cloth = Color(0xFF5D8146),
+                pageCount = 1079,
+                place = 140,
+                finishedDate = null,
+                onStatusClick = {},
+                onLogSessionClick = {}
+            )
+            YourShelfCard(
+                book = MBook(id = "4", title = "Dune"),
+                cloth = Color(0xFF5E96CE),
+                pageCount = 688,
+                place = 0,
+                finishedDate = null,
+                onStatusClick = {},
+                onLogSessionClick = {}
+            )
+        }
+    }
 }
 
 @Composable

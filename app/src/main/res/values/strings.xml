@@ -140,8 +140,6 @@
     <string name="details_shelf_copy_title">Showing your saved copy</string>
     <string name="details_shelf_copy_body">The cover image, description and tags will load when you’re back online.</string>
 
-    <string name="details_on_your_shelf">On your shelf</string>
-    <string name="details_progress">Progress</string>
     <string name="details_save">Save</string>
     <string name="details_edit">Edit</string>
     <string name="details_remove">Remove</string>
