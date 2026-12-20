@@ -45,6 +45,7 @@ fun SessionContent(
     onRemove: (MSession) -> Unit,
     onRetry: () -> Unit,
     onMarkFinished: () -> Unit,
+    catchUpEnabled: Boolean,
     onCatchUpClick: (MBook, Int) -> Unit,
     onFinishRatingChanged: (Int) -> Unit,
     onFinishNoteChanged: (String) -> Unit,
@@ -97,6 +98,7 @@ fun SessionContent(
                     SelectedBook(
                         book = book,
                         sessions = state.sessions.filter { it.googleBookId == book.shelfId() },
+                        catchUpEnabled = catchUpEnabled,
                         onStartLog = onStartLog,
                         onMarkFinished = onMarkFinished,
                         onCatchUp = onCatchUpClick,

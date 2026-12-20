@@ -8,6 +8,8 @@ data class SettingsUiState(
     val theme: ThemePreference = ThemePreference.SYSTEM,
     /** The daily reading reminder switch and time. */
     val reminder: ReminderSetting = ReminderSetting(),
+    /** Whether AI chapter summaries are shown on the Session screen. */
+    val aiSummariesEnabled: Boolean = true,
     /** Whether the time picker dialog for the reminder is open. */
     val showReminderTimePicker: Boolean = false,
     /** Set when the reader asks to open the phone's notification settings for Inkle. */

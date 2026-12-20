@@ -42,6 +42,8 @@ internal sealed interface CatchUpResult {
 
 /** The chapter-summary sheet. Closed while [book] is null. */
 internal data class CatchUpUiState(
+    /** Whether AI chapter summaries are enabled in Settings. */
+    val enabled: Boolean = true,
     val book: CatchUpBook? = null,
     val mode: ChapterMode = ChapterMode.NUMBER,
     val input: String = "",

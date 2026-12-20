@@ -52,6 +52,7 @@ fun SessionScreen(
             onRemove = viewModel::onRemoveSession,
             onRetry = viewModel::onRetryClick,
             onMarkFinished = viewModel::onMarkFinishedClick,
+            catchUpEnabled = catchUp.enabled,
             onCatchUpClick = catchUpViewModel::onOpen,
             onFinishRatingChanged = viewModel::onFinishRatingChanged,
             onFinishNoteChanged = viewModel::onFinishNoteChanged,

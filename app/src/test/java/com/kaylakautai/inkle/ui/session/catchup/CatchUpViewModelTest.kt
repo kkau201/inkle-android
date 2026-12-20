@@ -3,11 +3,13 @@ package com.kaylakautai.inkle.ui.session.catchup
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.repo.BookRepository
+import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeRecapAgreement
 import com.kaylakautai.inkle.testing.FakeRecapCache
 import com.kaylakautai.inkle.testing.FakeRecapQuota
 import com.kaylakautai.inkle.testing.FakeRecapGenerator
+import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.str
 import io.mockk.every
@@ -38,6 +40,7 @@ class CatchUpViewModelTest : BaseViewModelTest() {
     private val agreement = FakeRecapAgreement(agreed = true)
     private val cache = FakeRecapCache()
     private val quota = FakeRecapQuota()
+    private val appSettings = AppSettings(FakeSharedPreferences())
     private lateinit var viewModel: CatchUpViewModel
 
     private val state get() = viewModel.uiState.value
@@ -49,7 +52,7 @@ class CatchUpViewModelTest : BaseViewModelTest() {
     }
 
     private fun createViewModel() {
-        viewModel = CatchUpViewModel(bookRepository, generator, agreement, cache, quota, services())
+        viewModel = CatchUpViewModel(bookRepository, generator, agreement, cache, quota, appSettings, services())
     }
 
     private fun givenDescription(description: String?) {
@@ -90,6 +93,28 @@ class CatchUpViewModelTest : BaseViewModelTest() {
 
         assertNull(state.book)
         assertNull(appUi.dialogFlow.value)
+    }
+
+    @Test
+    fun open_whenDisabledInSettings_doesNothingAndExposesDisabledState() {
+        appSettings.setAiSummariesEnabled(false)
+
+        open()
+
+        assertFalse(state.enabled)
+        assertNull(state.book)
+        assertNull(appUi.dialogFlow.value)
+    }
+
+    @Test
+    fun disablingInSettingsWhileSheetIsOpen_closesTheSheet() {
+        open()
+        assertEquals(bookId, state.book?.bookId)
+
+        appSettings.setAiSummariesEnabled(false)
+
+        assertFalse(state.enabled)
+        assertNull(state.book)
     }
 
     @Test

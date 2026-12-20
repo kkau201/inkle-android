@@ -41,6 +41,7 @@ import com.kaylakautai.inkle.ui.theme.Muted
 internal fun SelectedBook(
     book: MBook,
     sessions: List<MSession>,
+    catchUpEnabled: Boolean,
     onStartLog: () -> Unit,
     onMarkFinished: () -> Unit,
     onCatchUp: (MBook, Int) -> Unit,
@@ -54,8 +55,8 @@ internal fun SelectedBook(
     ) {
         PagesRead(place = place, total = book.pageCount?.takeIf { it > 0 })
         BookActions(
-            // Always there for a book that can have a chapter summarised, however long since the last session.
-            onCatchUp = if (catchUpEligible(book, place)) ({ onCatchUp(book, place) }) else null,
+            // Always there for a book that can have a chapter summarised, unless turned off in Settings.
+            onCatchUp = if (catchUpEnabled && catchUpEligible(book, place)) ({ onCatchUp(book, place) }) else null,
             onStartLog = onStartLog,
             onMarkFinished = onMarkFinished
         )

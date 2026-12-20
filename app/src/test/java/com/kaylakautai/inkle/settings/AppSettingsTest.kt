@@ -117,4 +117,23 @@ class AppSettingsTest {
     }
 
     // endregion
+
+    // region AI chapter summaries
+
+    @Test
+    fun aiSummaries_startEnabled() {
+        assertTrue(AppSettings(prefs).aiSummariesEnabled.value)
+    }
+
+    @Test
+    fun aiSummaries_togglePersistsAndEmitsThroughTheFlow() {
+        val settings = AppSettings(prefs)
+
+        settings.setAiSummariesEnabled(false)
+
+        assertFalse(settings.aiSummariesEnabled.value)
+        assertFalse(AppSettings(prefs).aiSummariesEnabled.value)
+    }
+
+    // endregion
 }

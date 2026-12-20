@@ -198,6 +198,32 @@ class SettingsViewModelTest : BaseViewModelTest() {
 
     // endregion
 
+    // region AI chapter summaries
+
+    @Test
+    fun aiSummaries_startsWithWhatIsSaved() {
+        settings.setAiSummariesEnabled(false)
+
+        assertFalse(viewModel().uiState.value.aiSummariesEnabled)
+    }
+
+    @Test
+    fun aiSummaries_toggling_savesAndShowsIt() {
+        val viewModel = viewModel()
+
+        viewModel.onAiSummariesToggled(false)
+
+        assertFalse(viewModel.uiState.value.aiSummariesEnabled)
+        assertFalse(AppSettings(prefs).aiSummariesEnabled.value)
+
+        viewModel.onAiSummariesToggled(true)
+
+        assertTrue(viewModel.uiState.value.aiSummariesEnabled)
+        assertTrue(AppSettings(prefs).aiSummariesEnabled.value)
+    }
+
+    // endregion
+
     // region Navigation
 
     @Test

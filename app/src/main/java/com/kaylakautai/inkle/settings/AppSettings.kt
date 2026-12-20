@@ -50,6 +50,9 @@ class AppSettings(private val prefs: SharedPreferences) {
     val reminder: StateFlow<ReminderSetting>
         field = MutableStateFlow(loadReminder())
 
+    val aiSummariesEnabled: StateFlow<Boolean>
+        field = MutableStateFlow(prefs.getBoolean(KEY_AI_SUMMARIES, true))
+
     fun setThemePreference(preference: ThemePreference) {
         prefs.edit { putString(KEY_THEME, preference.key) }
         themePreference.value = preference
@@ -70,6 +73,11 @@ class AppSettings(private val prefs: SharedPreferences) {
         reminder.value = reminder.value.copy(hour = clampedHour, minute = clampedMinute)
     }
 
+    fun setAiSummariesEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_AI_SUMMARIES, enabled) }
+        aiSummariesEnabled.value = enabled
+    }
+
     private fun loadReminder(): ReminderSetting = ReminderSetting.fromStored(
         enabled = prefs.getBoolean(KEY_REMINDER_ENABLED, false),
         hour = prefs.getInt(KEY_REMINDER_HOUR, ReminderSetting.DEFAULT_HOUR),
@@ -82,5 +90,6 @@ class AppSettings(private val prefs: SharedPreferences) {
         const val KEY_REMINDER_ENABLED = "reminder_enabled"
         const val KEY_REMINDER_HOUR = "reminder_hour"
         const val KEY_REMINDER_MINUTE = "reminder_minute"
+        const val KEY_AI_SUMMARIES = "ai_summaries"
     }
 }

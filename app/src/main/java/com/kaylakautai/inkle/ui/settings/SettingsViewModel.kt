@@ -43,7 +43,8 @@ class SettingsViewModel @Inject constructor(
         field: MutableStateFlow<SettingsUiState> = MutableStateFlow(
             SettingsUiState(
                 theme = appSettings.themePreference.value,
-                reminder = appSettings.reminder.value
+                reminder = appSettings.reminder.value,
+                aiSummariesEnabled = appSettings.aiSummariesEnabled.value
             )
         )
 
@@ -54,6 +55,11 @@ class SettingsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             appSettings.reminder.collect { reminder -> uiState.update { it.copy(reminder = reminder) } }
+        }
+        viewModelScope.launch {
+            appSettings.aiSummariesEnabled.collect { enabled ->
+                uiState.update { it.copy(aiSummariesEnabled = enabled) }
+            }
         }
     }
 
@@ -120,6 +126,11 @@ class SettingsViewModel @Inject constructor(
         if (reminder.enabled) {
             reminderScheduler.schedule(reminder.hour, reminder.minute)
         }
+    }
+
+    /** Turns AI chapter summaries on or off; takes effect straight away on the Session screen. */
+    fun onAiSummariesToggled(enabled: Boolean) {
+        appSettings.setAiSummariesEnabled(enabled)
     }
 
     fun onAccountClick() = navigate(NavigateTo(Account))

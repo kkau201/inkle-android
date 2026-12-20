@@ -9,6 +9,7 @@ import com.kaylakautai.inkle.common.ViewModelServices
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.repo.BookRepository
+import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.ui.components.DialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -33,19 +34,34 @@ internal class CatchUpViewModel @Inject constructor(
     private val agreement: RecapAgreement,
     private val cache: RecapCache,
     private val quota: RecapQuota,
+    private val appSettings: AppSettings,
     services: ViewModelServices
 ) : BaseViewModel(services) {
 
     val uiState: StateFlow<CatchUpUiState>
-        field: MutableStateFlow<CatchUpUiState> = MutableStateFlow(CatchUpUiState())
+        field: MutableStateFlow<CatchUpUiState> = MutableStateFlow(
+            CatchUpUiState(enabled = appSettings.aiSummariesEnabled.value)
+        )
 
     private var job: Job? = null
+
+    init {
+        viewModelScope.launch {
+            appSettings.aiSummariesEnabled.collect { enabled ->
+                if (!enabled) job?.cancel()
+                uiState.update { state ->
+                    if (enabled) state.copy(enabled = true) else CatchUpUiState(enabled = false)
+                }
+            }
+        }
+    }
 
     /**
      * The "Summarise a chapter" link was tapped for [book], with the reader on [place]. The first
      * time, the reader is warned about spoilers and the data sent, and must agree to go on.
      */
     fun onOpen(book: MBook, place: Int) {
+        if (!appSettings.aiSummariesEnabled.value) return
         if (!catchUpEligible(book, place)) return
         val bookId = book.googleBookId ?: return
         val pageCount = book.pageCount ?: return
@@ -83,7 +99,11 @@ internal class CatchUpViewModel @Inject constructor(
 
     private fun openSheet(book: CatchUpBook) {
         job?.cancel()
-        uiState.value = CatchUpUiState(book = book, summariesAvailable = generator.available)
+        uiState.value = CatchUpUiState(
+            enabled = appSettings.aiSummariesEnabled.value,
+            book = book,
+            summariesAvailable = generator.available
+        )
     }
 
     fun onModeChanged(mode: ChapterMode) {
@@ -100,6 +120,7 @@ internal class CatchUpViewModel @Inject constructor(
 
     /** Summarise was tapped. */
     fun onSummarise() {
+        if (!appSettings.aiSummariesEnabled.value) return
         val state = uiState.value
         val book = state.book ?: return
         if (state.result == CatchUpResult.Loading) return
@@ -194,7 +215,7 @@ internal class CatchUpViewModel @Inject constructor(
     /** The sheet was closed. */
     fun onDismiss() {
         job?.cancel()
-        uiState.value = CatchUpUiState()
+        uiState.value = CatchUpUiState(enabled = appSettings.aiSummariesEnabled.value)
     }
 
     private fun setResult(result: CatchUpResult) = uiState.update { it.copy(result = result) }

@@ -155,6 +155,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             onThemeSelected = viewModel::onThemeSelected,
             onReminderToggle = ::onReminderToggle,
             onReminderTimeClick = viewModel::onReminderTimeClick,
+            onAiSummariesToggle = viewModel::onAiSummariesToggled,
             // Saving to Downloads needs no permission from Android 10; older versions only get Share.
             onExportClick = { viewModel.onExportClick(canSaveToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) },
             onAccountClick = viewModel::onAccountClick,

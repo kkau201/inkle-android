@@ -44,6 +44,7 @@ fun SettingsContent(
     onThemeSelected: (ThemePreference) -> Unit,
     onReminderToggle: (Boolean) -> Unit,
     onReminderTimeClick: () -> Unit,
+    onAiSummariesToggle: (Boolean) -> Unit,
     onExportClick: () -> Unit,
     onAccountClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
@@ -68,7 +69,7 @@ fun SettingsContent(
                 )
             }
         }
-        SettingsSection(title = stringResource(R.string.settings_reminder)) {
+        SettingsSection(title = stringResource(R.string.settings_reading)) {
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_reminder_title),
                 supporting = stringResource(R.string.settings_reminder_summary),
@@ -82,6 +83,12 @@ fun SettingsContent(
                     onClick = onReminderTimeClick
                 )
             }
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_ai_summaries_title),
+                supporting = stringResource(R.string.settings_ai_summaries_summary),
+                checked = state.aiSummariesEnabled,
+                onCheckedChange = onAiSummariesToggle
+            )
         }
         SettingsSection(title = stringResource(R.string.settings_data)) {
             SettingsRow(
@@ -187,6 +194,7 @@ private fun SettingsContentPreview() {
             onThemeSelected = {},
             onReminderToggle = {},
             onReminderTimeClick = {},
+            onAiSummariesToggle = {},
             onExportClick = {},
             onAccountClick = {},
             onPrivacyPolicyClick = {},
