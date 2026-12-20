@@ -60,7 +60,7 @@ internal fun ReadingCarousel(
     val pagerState = rememberPagerState(initialPage = start, pageCount = { books.size })
     val scope = rememberCoroutineScope()
     val swatches = shelfSwatches(books.map { it.shelfKey() })
-    val openJournalLabel = stringResource(R.string.session_journal_open)
+    val openDetailsLabel = stringResource(R.string.session_open_details)
     LaunchedEffect(pagerState, books) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
             books.getOrNull(page)?.shelfId()?.let(onBookSelected)
@@ -99,7 +99,7 @@ internal fun ReadingCarousel(
                     contentPadding = CoverPadding,
                     titleStyle = MaterialTheme.typography.headlineLarge,
                     authorStyle = MaterialTheme.typography.bodyLarge,
-                    onClickLabel = if (page == pagerState.currentPage) openJournalLabel else null,
+                    onClickLabel = if (page == pagerState.currentPage) openDetailsLabel else null,
                     footer = { ink -> CoverProgress(place = place, total = total, ink = ink) },
                     onClick = {
                         if (page == pagerState.currentPage) {

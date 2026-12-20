@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -21,15 +22,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,71 +40,89 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.common.observeLifecycle
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
+import com.kaylakautai.inkle.nav.Journal
+import com.kaylakautai.inkle.ui.components.InkleAppBarNav
 import com.kaylakautai.inkle.ui.components.InkleButton
-import com.kaylakautai.inkle.ui.components.InkleIconButton
+import com.kaylakautai.inkle.ui.components.shelfKey
+import com.kaylakautai.inkle.ui.components.shelfSwatches
 import com.kaylakautai.inkle.ui.details.update.parseFinishedOn
 import com.kaylakautai.inkle.ui.details.update.readableLabel
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.CardBackground
 import com.kaylakautai.inkle.ui.theme.Cover
+import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 
-/**
- * A book's journal in a sheet over the Session screen, opened by tapping the book, so the screen
- * itself stays quiet: a summary strip and every sitting logged for the book, newest first,
- * grouped by day with margin-style notes accented in the book's cloth colour.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Full-screen reading journal for a single book, opened from Book Details. */
 @Composable
-internal fun JournalSheet(
-    book: MBook,
-    cloth: Color,
-    sessions: List<MSession>,
-    onLogSession: (() -> Unit)? = null,
-    onRemove: ((MSession) -> Unit)? = null,
-    onDismiss: () -> Unit
+fun JournalScreen(
+    route: Journal,
+    viewModel: JournalViewModel = hiltViewModel<JournalViewModel, JournalViewModel.Factory>(
+        creationCallback = { factory -> factory.create(route) }
+    ),
+    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        // Opens at full height (a journal can be long), not half-open.
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background
-    ) {
-        JournalSheetContent(
-            book = book,
-            cloth = cloth,
-            sessions = sessions,
-            onLogSession = onLogSession,
-            onRemove = onRemove
-        )
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(lifecycleOwner) {
+        viewModel.onLoad()
+    }
+    viewModel.observeLifecycle(lifecycleOwner)
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            InkleAppBarNav(
+                backgroundColor = MaterialTheme.colorScheme.background,
+                navIconTint = Ink,
+                onNavIconClick = viewModel::navigateBack
+            )
+        }
+    ) { padding ->
+        uiState.book?.let { book ->
+            val cloth = shelfSwatches(listOf(book.shelfKey())).first().cloth
+            JournalContent(
+                book = book,
+                cloth = cloth,
+                sessions = uiState.sessions,
+                onLogSession = if (uiState.isReading) viewModel::onLogSessionClick else null,
+                onRemove = if (uiState.isReading) viewModel::onRemoveSession else null,
+                modifier = Modifier.padding(padding)
+            )
+        }
     }
 }
 
 @Composable
-private fun JournalSheetContent(
+private fun JournalContent(
     book: MBook,
     cloth: Color,
     sessions: List<MSession>,
     onLogSession: (() -> Unit)?,
-    onRemove: ((MSession) -> Unit)?
+    onRemove: ((MSession) -> Unit)?,
+    modifier: Modifier = Modifier
 ) {
     val days = sessionsByDay(sessions)
     Column(
         verticalArrangement = Arrangement.spacedBy(20.dp),
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = AppPadding)
+            .padding(horizontal = AppTheme.spacing.mdSpacing)
+            .padding(top = 8.dp)
             .navigationBarsPadding()
             .padding(bottom = 28.dp)
     ) {
-        JournalHeader(
-            book = book,
-            onLogSession = onLogSession.takeIf { sessions.isNotEmpty() }
-        )
+        JournalHeader(book = book)
         if (sessions.isEmpty()) {
             EmptyJournalCard(onLogSession = onLogSession)
         } else {
@@ -124,51 +142,31 @@ private fun JournalSheetContent(
     }
 }
 
-private val AppPadding = 24.dp
-
 @Composable
-private fun JournalHeader(
-    book: MBook,
-    onLogSession: (() -> Unit)?
-) {
-    Row(
+private fun JournalHeader(book: MBook) {
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
+        Text(
+            text = stringResource(R.string.session_journal).uppercase(),
+            color = Muted,
+            style = MaterialTheme.typography.labelSmall
+        )
+        Text(
+            text = book.title.orEmpty(),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.headlineMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        book.authors?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { author ->
             Text(
-                text = stringResource(R.string.session_journal).uppercase(),
+                text = author,
                 color = Muted,
-                style = MaterialTheme.typography.labelSmall
-            )
-            Text(
-                text = book.title.orEmpty(),
-                color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.headlineMedium,
-                maxLines = 2,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
-            )
-            book.authors?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { author ->
-                Text(
-                    text = author,
-                    color = Muted,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        onLogSession?.let { onLog ->
-            InkleIconButton(
-                icon = Icons.Rounded.EditNote,
-                label = stringResource(R.string.session_log),
-                onClick = onLog,
-                filled = true,
-                size = 44.dp
             )
         }
     }
@@ -408,58 +406,53 @@ private fun SessionCard(
 
 @Preview(showBackground = true, backgroundColor = 0xFFF7F4EF)
 @Composable
-private fun JournalSheetFilledPreview() {
+private fun JournalScreenFilledPreview() {
     AppTheme {
-        JournalSheetContent(
-            book = MBook(
-                title = "Pride and Prejudice",
-                authors = listOf("Jane Austen")
-            ),
-            cloth = Color(0xFFEF8E24),
-            sessions = listOf(
-                MSession(
-                    id = "1",
-                    title = "Pride and Prejudice",
-                    pages = 28,
-                    endPage = 120,
-                    note = "Darcy's letter completely shifts how Elizabeth sees Wickham — such sharp writing.",
-                    readOn = "18/03/2026"
-                ),
-                MSession(
-                    id = "2",
-                    title = "Pride and Prejudice",
-                    pages = 14,
-                    endPage = 92,
-                    readOn = "18/03/2026"
-                ),
-                MSession(
-                    id = "3",
-                    title = "Pride and Prejudice",
-                    pages = 34,
-                    endPage = 78,
-                    note = "The Netherfield ball is comedy gold.",
-                    readOn = "16/03/2026"
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                InkleAppBarNav(
+                    backgroundColor = MaterialTheme.colorScheme.background,
+                    navIconTint = Ink,
+                    onNavIconClick = {}
                 )
-            ),
-            onLogSession = {},
-            onRemove = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, backgroundColor = 0xFFF7F4EF)
-@Composable
-private fun JournalSheetEmptyPreview() {
-    AppTheme {
-        JournalSheetContent(
-            book = MBook(
-                title = "Piranesi",
-                authors = listOf("Susanna Clarke")
-            ),
-            cloth = Color(0xFFCFA5D6),
-            sessions = emptyList(),
-            onLogSession = {},
-            onRemove = {}
-        )
+            }
+        ) { padding ->
+            JournalContent(
+                book = MBook(
+                    title = "Pride and Prejudice",
+                    authors = listOf("Jane Austen")
+                ),
+                cloth = Color(0xFFEF8E24),
+                sessions = listOf(
+                    MSession(
+                        id = "1",
+                        title = "Pride and Prejudice",
+                        pages = 28,
+                        endPage = 120,
+                        note = "Darcy's letter completely shifts how Elizabeth sees Wickham — such sharp writing.",
+                        readOn = "18/03/2026"
+                    ),
+                    MSession(
+                        id = "2",
+                        title = "Pride and Prejudice",
+                        pages = 14,
+                        endPage = 92,
+                        readOn = "18/03/2026"
+                    ),
+                    MSession(
+                        id = "3",
+                        title = "Pride and Prejudice",
+                        pages = 34,
+                        endPage = 78,
+                        note = "The Netherfield ball is comedy gold.",
+                        readOn = "16/03/2026"
+                    )
+                ),
+                onLogSession = {},
+                onRemove = {},
+                modifier = Modifier.padding(padding)
+            )
+        }
     }
 }

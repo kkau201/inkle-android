@@ -25,6 +25,7 @@ import com.kaylakautai.inkle.ui.details.update.UpdateScreen
 import com.kaylakautai.inkle.ui.login.LoginScreen
 import com.kaylakautai.inkle.ui.onboarding.OnboardingScreen
 import com.kaylakautai.inkle.ui.recap.RecapScreen
+import com.kaylakautai.inkle.ui.session.JournalScreen
 import com.kaylakautai.inkle.ui.settings.SettingsScreen
 import kotlinx.coroutines.flow.Flow
 
@@ -64,6 +65,7 @@ fun InkleNavHost(events: Flow<NavigationEvent>) {
             entry<UpdateBook> { key -> UpdateScreen(key) }
             entry<AddBook> { key -> AddBookScreen(key) }
             entry<Recap> { key -> RecapScreen(key) }
+            entry<Journal> { key -> JournalScreen(key) }
             entry<Settings> { SettingsScreen() }
             entry<Account> { AccountScreen() }
             entry<ChangePassword> { ChangePasswordScreen() }

@@ -13,6 +13,7 @@ import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.isManualBookId
 import com.kaylakautai.inkle.nav.Details
+import com.kaylakautai.inkle.nav.Journal
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.UpdateBook
 import com.kaylakautai.inkle.network.ConnectivityObserver
@@ -357,6 +358,13 @@ class DetailsViewModel @AssistedInject constructor(
         pendingSessionLog.request(shelfId)
         pendingTab.request(DashboardTab.Session)
         navigateBack()
+    }
+
+    /** Opens this book's reading journal screen. */
+    fun onOpenJournalClick() {
+        val shelfId = uiState.value.savedBook?.shelfId() ?: return
+        if (uiState.value.sessions.isEmpty()) return
+        navigate(NavigateTo(Journal(bookId = shelfId)))
     }
 
     fun navToUpdateScreen() {

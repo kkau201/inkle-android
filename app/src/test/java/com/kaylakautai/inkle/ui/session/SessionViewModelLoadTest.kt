@@ -3,6 +3,8 @@ package com.kaylakautai.inkle.ui.session
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.StoredBook
+import com.kaylakautai.inkle.nav.Details
+import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.TestData.UID
@@ -306,6 +308,19 @@ class SessionViewModelLoadTest : SessionViewModelTestBase() {
 
         assertFalse(state.saving)
         assertEquals(str(R.string.update_book_error), appUi.toastFlow.value)
+    }
+
+    @Test
+    fun onOpenBookDetails_navigatesToSelectedBooksDetails() = runTest {
+        collectNavigation()
+        viewModel.onLoad()
+
+        viewModel.onOpenBookDetails()
+
+        assertEquals(
+            listOf(NavigateTo(Details(TestData.otherReadingBook.googleBookId!!))),
+            navigationEvents
+        )
     }
 
     // endregion

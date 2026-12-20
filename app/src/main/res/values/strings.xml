@@ -439,7 +439,7 @@
 
     <string name="session_eyebrow">Currently reading</string>
     <string name="session_title">Sessions</string>
-    <string name="session_header_subtitle">%1$s · Tap a cover for journal</string>
+    <string name="session_header_subtitle">%1$s · Tap a cover for details</string>
     <string name="session_progress">%1$.2f%%</string>
     <string name="session_progress_of">%1$d of %2$d pages</string>
     <string name="session_log">Log a session</string>
@@ -479,7 +479,7 @@
     <string name="session_note_hint">Optional</string>
     <string name="session_empty_title">Nothing logged yet</string>
     <string name="session_empty_body">Log a sitting to start this book’s reading journal.</string>
-    <string name="session_journal_open">Open the journal</string>
+    <string name="session_open_details">Open book details</string>
     <string name="session_journal_stat_sessions">Sessions</string>
     <string name="session_journal_stat_pages">Pages</string>
     <string name="session_journal_stat_days">Days</string>

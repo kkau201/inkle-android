@@ -7,9 +7,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -20,13 +17,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.common.observeLifecycle
-import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.ui.components.ActionButton
 import com.kaylakautai.inkle.ui.components.InkleAppBarNav
-import com.kaylakautai.inkle.ui.components.shelfKey
-import com.kaylakautai.inkle.ui.components.shelfSwatches
-import com.kaylakautai.inkle.ui.session.JournalSheet
 import com.kaylakautai.inkle.ui.theme.Ink
 import com.kaylakautai.inkle.ui.theme.Muted
 
@@ -39,7 +32,6 @@ fun DetailsScreen(
     lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var journalOpen by rememberSaveable { mutableStateOf(false) }
 
     ObserveDetailsLifecycleEvents(lifecycleOwner, viewModel)
 
@@ -85,34 +77,11 @@ fun DetailsScreen(
                 finishedDateLabel = uiState.finishedDateLabel,
                 onStatusClick = viewModel::onChooseStatus,
                 onLogSessionClick = viewModel::onLogSessionClick,
-                onOpenJournalClick = { journalOpen = true },
+                onOpenJournalClick = viewModel::onOpenJournalClick,
                 modifier = Modifier.padding(padding),
                 showingShelfCopy = uiState.showingShelfCopy
             )
         }
-    }
-
-    val saved = uiState.savedBook
-    if (journalOpen && saved != null && uiState.sessions.isNotEmpty()) {
-        val displayBook = uiState.book ?: saved
-        val cloth = shelfSwatches(listOf(displayBook.shelfKey())).first().cloth
-        JournalSheet(
-            book = saved.copy(
-                title = saved.title?.takeIf { it.isNotBlank() } ?: displayBook.title,
-                authors = saved.authors?.takeIf { it.isNotEmpty() } ?: displayBook.authors
-            ),
-            cloth = cloth,
-            sessions = uiState.sessions,
-            onLogSession = if (saved.bookStatus == BookStatus.READING) {
-                {
-                    journalOpen = false
-                    viewModel.onLogSessionClick()
-                }
-            } else {
-                null
-            },
-            onDismiss = { journalOpen = false }
-        )
     }
 }
 

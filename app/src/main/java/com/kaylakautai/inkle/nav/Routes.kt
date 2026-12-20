@@ -69,3 +69,7 @@ data object ChangeEmail : NavKey
 /** The reading receipt for a month ([month] 1 to 12) of [year], or the whole year when null. */
 @Serializable
 data class Recap(val year: Int, val month: Int? = null) : NavKey
+
+/** A book's reading journal (all logged sittings and notes), by its shelf id. */
+@Serializable
+data class Journal(val bookId: String) : NavKey

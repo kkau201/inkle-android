@@ -13,10 +13,10 @@ import com.kaylakautai.inkle.model.TextLimits
 import com.kaylakautai.inkle.model.limitTo
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.nav.Details
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.repo.PageUpdate
 import com.kaylakautai.inkle.model.BookStatus
-import com.kaylakautai.inkle.ui.components.DialogState
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.dashboard.DashboardTab
 import com.kaylakautai.inkle.ui.dashboard.PendingDashboardTab
@@ -84,6 +84,11 @@ class SessionViewModel @Inject constructor(
     fun onRetryClick() = onLoad()
 
     fun onFindBooksClick() = pendingTab.request(DashboardTab.Search)
+
+    fun onOpenBookDetails() {
+        val bookId = uiState.value.selectedBookId ?: uiState.value.books.firstOrNull()?.shelfId() ?: return
+        navigate(NavigateTo(Details(bookId)))
+    }
 
     /** Marks a Want to read book as Reading so it appears in the carousel right away. */
     fun onStartBook(book: MBook) {
@@ -395,47 +400,6 @@ class SessionViewModel @Inject constructor(
             }
             showWriteToast(result, savedRes = R.string.session_marked_finished)
             celebrations.bookFinished(book.shelfKey(), finishedOn.toTimestamp())
-        }
-    }
-
-    fun onRemoveSession(session: MSession) {
-        // Not saved yet (no id), so there's nothing to remove.
-        if (session.id == null) return
-        showDialog(
-            DialogState(
-                title = getString(R.string.session_remove_title),
-                message = getString(R.string.session_remove_message),
-                primaryButtonText = getString(R.string.session_remove),
-                secondaryButtonText = getString(R.string.update_cancel),
-                onPrimaryClick = {
-                    dismissDialog()
-                    deleteSession(session)
-                },
-                onSecondaryClick = { dismissDialog() },
-                onDismissRequest = { dismissDialog() }
-            )
-        )
-    }
-
-    private fun deleteSession(session: MSession) {
-        val sessionId = session.id ?: return
-        val book = uiState.value.books.find { it.shelfId() == session.googleBookId }
-        // Removed together, so the book's page and its journal stay in step.
-        val page = book?.pageAfterRemoving(session)
-        viewModelScope.launch {
-            try {
-                val result = fireRepository.deleteSession(sessionId, page)
-                showWriteToast(
-                    result,
-                    savedRes = R.string.session_removed,
-                    offlineRes = R.string.removed_offline_toast
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("Error", "deleteSession: Error removing session", e)
-                showToast(getString(R.string.session_error))
-            }
         }
     }
 }

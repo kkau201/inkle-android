@@ -23,17 +23,13 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
-import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.ui.components.LibraryPageTitle
-import com.kaylakautai.inkle.ui.components.shelfKey
-import com.kaylakautai.inkle.ui.components.shelfSwatches
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Muted
 
 /**
- * The Session screen: the books being read in a carousel, the selected one's progress and
- * actions centred below the title, and the log and finish forms. Tapping the centred book opens
- * its journal in a sheet. Each part lives in its own file in this package.
+ * The Session screen: the books being read in a carousel, the selected one's actions centred below
+ * the title, and the log and finish forms. Tapping the centred book opens its Book Details screen.
  */
 @Composable
 fun SessionContent(
@@ -50,10 +46,10 @@ fun SessionContent(
     onChangeDay: () -> Unit,
     onUseToday: () -> Unit,
     onSave: () -> Unit,
-    onRemove: (MSession) -> Unit,
     onRetry: () -> Unit,
     onStartBook: (MBook) -> Unit = {},
     onFindBooks: () -> Unit = {},
+    onOpenBookDetails: () -> Unit = {},
     onMarkFinished: () -> Unit,
     catchUpEnabled: Boolean,
     onCatchUpClick: (MBook, Int) -> Unit,
@@ -65,7 +61,6 @@ fun SessionContent(
 ) {
     val selected =
         state.books.find { it.shelfId() == state.selectedBookId } ?: state.books.firstOrNull()
-    var journalOpen by rememberSaveable { mutableStateOf(false) }
     var startBookOpen by rememberSaveable { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxSize()) {
         SessionHeader(
@@ -107,7 +102,7 @@ fun SessionContent(
                     sessions = state.sessions,
                     selectedBookId = state.selectedBookId,
                     onBookSelected = onBookSelected,
-                    onSelectedBookClick = { journalOpen = true }
+                    onSelectedBookClick = onOpenBookDetails
                 )
                 selected?.let { book ->
                     SelectedBook(
@@ -121,21 +116,6 @@ fun SessionContent(
                     )
                 }
             }
-        }
-        if (journalOpen && selected != null) {
-            val swatches = shelfSwatches(state.books.map { it.shelfKey() })
-            val selectedIndex = state.books.indexOfFirst { it.shelfId() == selected.shelfId() }.coerceAtLeast(0)
-            JournalSheet(
-                book = selected,
-                cloth = swatches[selectedIndex].cloth,
-                sessions = state.sessions.filter { it.googleBookId == selected.shelfId() },
-                onLogSession = {
-                    journalOpen = false
-                    onStartLog()
-                },
-                onRemove = onRemove,
-                onDismiss = { journalOpen = false }
-            )
         }
         if (state.logging && selected != null) {
             SessionLogDialog(
@@ -256,7 +236,6 @@ private fun SessionContentPreview() {
             onChangeDay = {},
             onUseToday = {},
             onSave = {},
-            onRemove = {},
             onRetry = {},
             onMarkFinished = {},
             catchUpEnabled = true,

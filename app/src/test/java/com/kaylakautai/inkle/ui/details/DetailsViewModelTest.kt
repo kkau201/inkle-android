@@ -7,6 +7,7 @@ import com.kaylakautai.inkle.common.LoadingState
 import com.kaylakautai.inkle.data.RemoteResult
 import com.kaylakautai.inkle.model.StoredBook
 import com.kaylakautai.inkle.nav.Details
+import com.kaylakautai.inkle.nav.Journal
 import com.kaylakautai.inkle.nav.NavigateBack
 import com.kaylakautai.inkle.nav.NavigateTo
 import com.kaylakautai.inkle.nav.UpdateBook
@@ -822,6 +823,25 @@ class DetailsViewModelTest : BaseViewModelTest() {
         assertNull(pendingTab.requested.value)
         assertNull(pendingSessionLog.requestedBookId.value)
         assertTrue(navigationEvents.isEmpty())
+    }
+
+    @Test
+    fun onOpenJournalClick_opensJournalFromDetailsWhenBookHasSessions() = runTest {
+        collectNavigation()
+        val finishedSession = TestData.session.copy(
+            id = "session-fin",
+            googleBookId = datedFinishedBook.googleBookId
+        )
+        firestore.sessions = listOf(finishedSession)
+        open(datedFinishedBook.googleBookId!!)
+        viewModel.uiState.first { it.sessions.isNotEmpty() }
+
+        viewModel.onOpenJournalClick()
+
+        assertEquals(
+            listOf(NavigateTo(Journal(datedFinishedBook.googleBookId!!))),
+            navigationEvents
+        )
     }
 
     // endregion
