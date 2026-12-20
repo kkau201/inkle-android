@@ -18,6 +18,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,11 +42,36 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.export_share_title)
 
+    var pendingDebugReminder by remember { mutableStateOf(false) }
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
+        val runDebugReminder = pendingDebugReminder
+        pendingDebugReminder = false
+        if (!granted) {
+            viewModel.onNotificationPermissionDenied()
+        } else if (runDebugReminder) {
+            viewModel.onDebugSetReminderInOneMinute()
+        } else {
             viewModel.onReminderToggled(true)
+        }
+    }
+
+    fun requestNotificationPermissionOrRun(isDebugReminder: Boolean, onPermitted: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                onPermitted()
+            } else {
+                pendingDebugReminder = isDebugReminder
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            onPermitted()
         } else {
             viewModel.onNotificationPermissionDenied()
         }
@@ -54,20 +82,14 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             viewModel.onReminderToggled(false)
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                viewModel.onReminderToggled(true)
-            } else {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        } else if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+        requestNotificationPermissionOrRun(isDebugReminder = false) {
             viewModel.onReminderToggled(true)
-        } else {
-            viewModel.onNotificationPermissionDenied()
+        }
+    }
+
+    fun onDebugReminderInOneMinute() {
+        requestNotificationPermissionOrRun(isDebugReminder = true) {
+            viewModel.onDebugSetReminderInOneMinute()
         }
     }
 
@@ -135,6 +157,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             onExportClick = { viewModel.onExportClick(canSaveToDownloads = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) },
             onAccountClick = viewModel::onAccountClick,
             onResetDebugFlag = viewModel::onResetDebugFlag,
+            onDebugReminderInOneMinute = ::onDebugReminderInOneMinute,
             modifier = Modifier.padding(padding)
         )
     }

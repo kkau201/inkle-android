@@ -159,6 +159,8 @@
     <string name="debug_reset_all">Reset everything</string>
     <string name="debug_reset_one_done">%1$s reset. Restart the app to see it again.</string>
     <string name="debug_reset_all_done">Everything reset. Restart the app to see it again.</string>
+    <string name="debug_reminder_in_one_minute">Reminder in 1 minute</string>
+    <string name="debug_reminder_in_one_minute_done">Daily reminder set for 1 minute from now</string>
     <string name="profile_section_reading">Your reading</string>
     <string name="profile_books_error">We couldn’t load your books, so your stats aren’t shown. Check your connection and try again.</string>
     <string name="profile_recap_link">See your reading receipt</string>

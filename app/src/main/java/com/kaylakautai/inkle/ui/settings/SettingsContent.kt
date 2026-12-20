@@ -47,6 +47,7 @@ fun SettingsContent(
     onExportClick: () -> Unit,
     onAccountClick: () -> Unit,
     onResetDebugFlag: (DebugFlag?) -> Unit,
+    onDebugReminderInOneMinute: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
@@ -98,7 +99,10 @@ fun SettingsContent(
                 onClick = onAccountClick
             )
         }
-        VersionText(onResetDebugFlag = onResetDebugFlag)
+        VersionText(
+            onResetDebugFlag = onResetDebugFlag,
+            onDebugReminderInOneMinute = onDebugReminderInOneMinute
+        )
     }
 }
 
@@ -111,10 +115,13 @@ private fun ThemePreference.labelRes(): Int = when (this) {
 
 /**
  * The app version. In debug builds a long-press opens the developer menu, to forget what the app
- * remembers having shown (one flag, or all of them) and retest first-time experiences.
+ * remembers having shown (one flag, or all of them) or schedule the daily reminder 1 minute ahead.
  */
 @Composable
-private fun VersionText(onResetDebugFlag: (DebugFlag?) -> Unit) {
+private fun VersionText(
+    onResetDebugFlag: (DebugFlag?) -> Unit,
+    onDebugReminderInOneMinute: () -> Unit
+) {
     var menuOpen by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Text(
@@ -148,6 +155,13 @@ private fun VersionText(onResetDebugFlag: (DebugFlag?) -> Unit) {
                         onResetDebugFlag(null)
                     }
                 )
+                InkleMenuItem(
+                    text = stringResource(R.string.debug_reminder_in_one_minute),
+                    onClick = {
+                        menuOpen = false
+                        onDebugReminderInOneMinute()
+                    }
+                )
             }
         }
     }
@@ -167,7 +181,8 @@ private fun SettingsContentPreview() {
             onReminderTimeClick = {},
             onExportClick = {},
             onAccountClick = {},
-            onResetDebugFlag = {}
+            onResetDebugFlag = {},
+            onDebugReminderInOneMinute = {}
         )
     }
 }

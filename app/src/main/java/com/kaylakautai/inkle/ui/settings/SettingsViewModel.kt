@@ -2,6 +2,7 @@ package com.kaylakautai.inkle.ui.settings
 
 import android.util.Log
 import androidx.lifecycle.viewModelScope
+import com.kaylakautai.inkle.BuildConfig
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.AuthRepository
 import com.kaylakautai.inkle.common.BaseViewModel
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -214,6 +216,19 @@ class SettingsViewModel @Inject constructor(
                 getString(R.string.debug_reset_one_done, getString(flag.label))
             }
         )
+    }
+
+    /**
+     * Debug builds only, from the developer menu on the version: turns the daily reminder on and
+     * sets it one minute ahead of now so the notification can be tested straight away.
+     */
+    fun onDebugSetReminderInOneMinute() {
+        if (!BuildConfig.DEBUG) return
+        val target = ZonedDateTime.now(clock).plusMinutes(1)
+        appSettings.setReminderTime(target.hour, target.minute)
+        appSettings.setReminderEnabled(true)
+        reminderScheduler.schedule(target.hour, target.minute)
+        showToast(getString(R.string.debug_reminder_in_one_minute_done))
     }
 
     private companion object {

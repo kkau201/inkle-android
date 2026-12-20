@@ -468,6 +468,29 @@ class SettingsViewModelTest : BaseViewModelTest() {
         assertEquals(str(R.string.debug_reset_all_done), appUi.toastFlow.value)
     }
 
+    @Test
+    fun debugSetReminderInOneMinute_enablesSavesOneMinuteAheadAndSchedules() = runTest {
+        clock.set(2026, Month.DECEMBER, 20, hour = 13, minute = 54)
+        val viewModel = viewModel()
+
+        viewModel.onDebugSetReminderInOneMinute()
+
+        assertEquals(ReminderSetting(enabled = true, hour = 13, minute = 55), viewModel.uiState.value.reminder)
+        assertEquals(listOf(13 to 55), reminderScheduler.scheduled)
+        assertEquals(str(R.string.debug_reminder_in_one_minute_done), appUi.toastFlow.value)
+    }
+
+    @Test
+    fun debugSetReminderInOneMinute_rollsOverMidnight() = runTest {
+        clock.set(2026, Month.DECEMBER, 20, hour = 23, minute = 59)
+        val viewModel = viewModel()
+
+        viewModel.onDebugSetReminderInOneMinute()
+
+        assertEquals(ReminderSetting(enabled = true, hour = 0, minute = 0), viewModel.uiState.value.reminder)
+        assertEquals(listOf(0 to 0), reminderScheduler.scheduled)
+    }
+
     // endregion
 
     private class FakeReminderScheduler : ReadingReminderScheduler {
