@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The cover photo the camera app writes while scanning a cover (deleted after reading), and the
-    reading receipt picture handed to the share sheet (replaced on the next share).
+    The cover photo the camera app writes while scanning a cover (deleted after reading), the
+    reading receipt picture handed to the share sheet (replaced on the next share), and the
+    two CSV files of an export (replaced on the next export).
 -->
 <paths>
     <cache-path
@@ -10,4 +11,7 @@
     <cache-path
         name="receipt"
         path="receipt/" />
+    <cache-path
+        name="export"
+        path="export/" />
 </paths>

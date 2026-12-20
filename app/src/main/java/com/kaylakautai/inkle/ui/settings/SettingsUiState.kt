@@ -1,7 +1,28 @@
 package com.kaylakautai.inkle.ui.settings
 
+import com.kaylakautai.inkle.export.ReadingExport
 import com.kaylakautai.inkle.settings.ThemePreference
 
 data class SettingsUiState(
-    val theme: ThemePreference = ThemePreference.SYSTEM
-)
+    val theme: ThemePreference = ThemePreference.SYSTEM,
+    /** The reader's books and sessions are being gathered for an export. */
+    val exporting: Boolean = false,
+    /** An export that's ready and waiting for the screen to share or save it. */
+    val exportReady: ReadyExport? = null
+) {
+    /** True while an export is being gathered or handed off to the system. */
+    val isExportBusy: Boolean
+        get() = exporting || exportReady != null
+}
+
+/** What to do with a finished export. */
+enum class ExportAction {
+    /** Hand the files to the share sheet. */
+    SHARE,
+
+    /** Save the files in the Downloads folder. */
+    SAVE
+}
+
+/** The files of an export, and what the reader asked to do with them. */
+data class ReadyExport(val files: ReadingExport, val action: ExportAction)

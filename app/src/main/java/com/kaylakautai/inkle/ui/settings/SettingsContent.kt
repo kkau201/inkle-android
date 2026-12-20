@@ -38,6 +38,7 @@ import com.kaylakautai.inkle.ui.theme.Muted
 fun SettingsContent(
     state: SettingsUiState,
     onThemeSelected: (ThemePreference) -> Unit,
+    onExportClick: () -> Unit,
     onAccountClick: () -> Unit,
     onResetDebugFlag: (DebugFlag?) -> Unit,
     modifier: Modifier = Modifier
@@ -57,6 +58,16 @@ fun SettingsContent(
                     onClick = { onThemeSelected(option) }
                 )
             }
+        }
+        SettingsSection(title = stringResource(R.string.settings_data)) {
+            SettingsRow(
+                title = stringResource(R.string.settings_export_title),
+                supporting = stringResource(
+                    if (state.isExportBusy) R.string.settings_export_preparing else R.string.settings_export_summary
+                ),
+                // Ignored while an export is being gathered or handed off, so a second tap doesn't start another.
+                onClick = onExportClick.takeUnless { state.isExportBusy }
+            )
         }
         SettingsSection(title = stringResource(R.string.settings_account)) {
             SettingsRow(
@@ -127,6 +138,7 @@ private fun SettingsContentPreview() {
         SettingsContent(
             state = SettingsUiState(theme = ThemePreference.DARK),
             onThemeSelected = {},
+            onExportClick = {},
             onAccountClick = {},
             onResetDebugFlag = {}
         )
