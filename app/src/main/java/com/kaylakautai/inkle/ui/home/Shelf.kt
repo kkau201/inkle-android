@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.GhostSpine
 import com.kaylakautai.inkle.ui.components.PulledHeight
@@ -40,14 +41,18 @@ private val ShelfEdge = Color(0xFFD3C3AB)
 private val SpineWidths = listOf(36.dp, 42.dp, 48.dp, 54.dp)
 private val SpineHeights = listOf(156.dp, 172.dp, 188.dp, 204.dp)
 
+internal data class PackedShelf(
+    val indices: List<Int>,
+    val pulledIndex: Int?
+)
+
 /**
- * The books as spines on shelves, filling each shelf before starting the next. The book
- * matching [pulledKey] is pulled out to show its cover.
+ * The books as spines on shelves, filling each shelf before starting the next. Every other
+ * shelf pulls one book face-out to show its cover.
  */
 @Composable
 internal fun ShelfRow(
     books: List<MBook>,
-    pulledKey: String?,
     onBookClick: (String) -> Unit
 ) {
     val animate = rememberMotionEnabled()
@@ -59,18 +64,18 @@ internal fun ShelfRow(
             .padding(horizontal = AppTheme.spacing.mdSpacing)
     ) {
         val styles = shelfStyles(books)
-        val shelves = packShelves(books, styles, pulledKey, maxWidth)
+        val shelves = packShelves(books, styles.map { it.width }, maxWidth)
         Column(verticalArrangement = Arrangement.spacedBy(36.dp)) {
-            shelves.forEach { indexes ->
+            shelves.forEach { shelf ->
                 Shelf {
-                    indexes.forEach { index ->
+                    shelf.indices.forEach { index ->
                         val book = books[index]
                         // Keyed so a book keeps its drop state as others come and go.
                         key(book.shelfKey()) {
                             ShelfBook(
                                 book = book,
                                 style = styles[index],
-                                pulled = pulledKey != null && book.shelfKey() == pulledKey,
+                                pulled = index == shelf.pulledIndex,
                                 // Shelves are packed in order, so index = landing order.
                                 dropDelayMillis = if (firstFill) index * DropStaggerMillis else 0L,
                                 animate = animate,
@@ -188,33 +193,74 @@ private fun ShelfLedge() {
     )
 }
 
-/** Splits the books into shelves that each fit [maxWidth], keeping their order. */
-private fun packShelves(
+/**
+ * Splits [books] into shelves that each fit [maxWidth], keeping their order. Every other shelf
+ * (0, 2, 4, …) pulls one book face-out — preferring a book being read, then a 4★+ favourite,
+ * and staggering fallback spots so face-out covers don't line up in one column.
+ */
+internal fun packShelves(
     books: List<MBook>,
-    styles: List<SpineStyle>,
-    pulledKey: String?,
+    spineWidths: List<Dp>,
     maxWidth: Dp
-): List<List<Int>> {
-    val shelves = mutableListOf<List<Int>>()
-    val current = mutableListOf<Int>()
-    var used = 0.dp
-    books.indices.forEach { index ->
-        val width = if (pulledKey != null && books[index].shelfKey() == pulledKey) {
-            PulledWidth
+): List<PackedShelf> {
+    if (books.isEmpty()) return emptyList()
+    val shelves = mutableListOf<PackedShelf>()
+    val staggerOffsets = intArrayOf(0, 2, 1, 3)
+    var start = 0
+    while (start < books.size) {
+        val shelfIndex = shelves.size
+        val pulledIndex = if (shelfIndex % 2 == 0) {
+            pickPulledForShelf(
+                books = books,
+                spineWidths = spineWidths,
+                start = start,
+                maxWidth = maxWidth,
+                fallbackOffset = staggerOffsets[(shelfIndex / 2) % staggerOffsets.size]
+            )
         } else {
-            styles[index].width
+            null
         }
-        if (current.isNotEmpty() && used + SpineGap + width > maxWidth) {
-            shelves += current.toList()
-            current.clear()
-            used = 0.dp
+        val indices = mutableListOf<Int>()
+        var used = 0.dp
+        var i = start
+        while (i < books.size) {
+            val width = if (i == pulledIndex) PulledWidth else spineWidths[i]
+            if (indices.isNotEmpty() && used + SpineGap + width > maxWidth) break
+            if (indices.isNotEmpty()) used += SpineGap
+            indices += i
+            used += width
+            i++
         }
-        if (current.isNotEmpty()) used += SpineGap
-        current += index
-        used += width
+        shelves += PackedShelf(indices = indices, pulledIndex = pulledIndex)
+        start = i
     }
-    if (current.isNotEmpty()) shelves += current.toList()
     return shelves
+}
+
+/**
+ * Picks one book starting at [start] that is guaranteed to fit on this shelf at [PulledWidth].
+ */
+private fun pickPulledForShelf(
+    books: List<MBook>,
+    spineWidths: List<Dp>,
+    start: Int,
+    maxWidth: Dp,
+    fallbackOffset: Int
+): Int {
+    val candidates = mutableListOf(start)
+    var prefixSpines = spineWidths[start]
+    var i = start + 1
+    while (i < books.size) {
+        if (prefixSpines + SpineGap + PulledWidth > maxWidth) break
+        candidates += i
+        prefixSpines += SpineGap + spineWidths[i]
+        i++
+    }
+    return candidates.firstOrNull { books[it].bookStatus == BookStatus.READING }
+        ?: candidates
+            .filter { (books[it].rating ?: 0.0) >= TOP_RATED_MIN_RATING }
+            .maxByOrNull { books[it].rating ?: 0.0 }
+        ?: candidates[fallbackOffset.coerceAtMost(candidates.lastIndex)]
 }
 
 /** Each book's colour and size, stable for the same book so the shelf doesn't reshuffle. */

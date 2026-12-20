@@ -35,7 +35,6 @@ fun HomeScreen(
                 padding = padding,
                 displayName = loadedState.displayName,
                 readingList = loadedState.readingList,
-                currentReadingList = loadedState.currentReadingList,
                 onBookClick = viewModel::onBookClick,
                 recapPromptYear = loadedState.recapPromptYear,
                 onRecapPromptClick = viewModel::onRecapPromptClick,

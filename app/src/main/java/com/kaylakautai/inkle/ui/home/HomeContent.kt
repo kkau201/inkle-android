@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
-import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.theme.AppTheme
 
 /**
@@ -40,7 +39,6 @@ fun HomeContent(
     padding: PaddingValues,
     displayName: String?,
     readingList: List<MBook>,
-    currentReadingList: List<MBook>,
     onBookClick: (String) -> Unit,
     recapPromptYear: Int? = null,
     onRecapPromptClick: () -> Unit = {},
@@ -80,9 +78,6 @@ fun HomeContent(
             finishedYear = effectiveYear,
             topRatedOnly = effectiveTopRated
         )
-    }
-    val featured = currentReadingList.firstOrNull()?.takeIf {
-        filter == ShelfFilter.All && sort == ShelfSort.Default && searchQuery.isBlank()
     }
     val hasFinishedSubFilters = filter == ShelfFilter.Finished && (years.size >= 2 || showTopRated)
 
@@ -189,7 +184,6 @@ fun HomeContent(
         } else {
             ShelfRow(
                 books = shelf,
-                pulledKey = featured?.shelfKey(),
                 onBookClick = onBookClick
             )
         }
@@ -206,7 +200,7 @@ private fun HomeSectionTitle(title: String, modifier: Modifier = Modifier) {
     )
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFFF7F4EF)
+@Preview(showBackground = true, backgroundColor = 0xFFF7F4EF, heightDp = 960)
 @Composable
 private fun HomeContentPreview() {
     val started = Timestamp(1_735_689_600, 0)
@@ -214,14 +208,25 @@ private fun HomeContentPreview() {
     val books = listOf(
         MBook(id = "1", title = "Pride and Prejudice", authors = listOf("Jane Austen"), startedReading = started),
         MBook(id = "2", title = "Piranesi", authors = listOf("Susanna Clarke"), startedReading = started, finishedReading = finished, finishedOn = "2026", rating = 5.0),
-        MBook(id = "3", title = "The Left Hand of Darkness", authors = listOf("Ursula K. Le Guin"), startedReading = started, finishedReading = finished, finishedOn = "2025", rating = 4.0)
+        MBook(id = "3", title = "The Left Hand of Darkness", authors = listOf("Ursula K. Le Guin"), startedReading = started, finishedReading = finished, finishedOn = "2025", rating = 4.0),
+        MBook(id = "4", title = "Dune", authors = listOf("Frank Herbert")),
+        MBook(id = "5", title = "Circe", authors = listOf("Madeline Miller")),
+        MBook(id = "6", title = "A Wizard of Earthsea", authors = listOf("Ursula K. Le Guin")),
+        MBook(id = "7", title = "Rebecca", authors = listOf("Daphne du Maurier")),
+        MBook(id = "8", title = "Pachinko", authors = listOf("Min Jin Lee")),
+        MBook(id = "9", title = "Frankenstein", authors = listOf("Mary Shelley")),
+        MBook(id = "10", title = "Emma", authors = listOf("Jane Austen")),
+        MBook(id = "11", title = "Jane Eyre", authors = listOf("Charlotte Brontë")),
+        MBook(id = "12", title = "The Secret History", authors = listOf("Donna Tartt"), startedReading = started, finishedReading = finished, finishedOn = "2025", rating = 5.0),
+        MBook(id = "13", title = "Normal People", authors = listOf("Sally Rooney")),
+        MBook(id = "14", title = "Beloved", authors = listOf("Toni Morrison")),
+        MBook(id = "15", title = "Small Things Like These", authors = listOf("Claire Keegan"))
     )
     AppTheme {
         HomeContent(
             padding = PaddingValues(0.dp),
             displayName = "Jane",
             readingList = books,
-            currentReadingList = listOf(books.first()),
             onBookClick = {}
         )
     }

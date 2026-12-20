@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.model.BookStatus
 import com.kaylakautai.inkle.model.MBook
 import androidx.compose.ui.tooling.preview.Preview
 import com.kaylakautai.inkle.ui.theme.AppTheme
@@ -52,6 +53,14 @@ fun PulledBook(
     onClickLabel: String? = null
 ) {
     val ink = cloth.onCloth()
+    val statusLabel = stringResource(
+        when (book.bookStatus) {
+            BookStatus.LIBRARY -> R.string.home_filter_want_to_read
+            BookStatus.READING -> R.string.home_filter_reading
+            BookStatus.FINISHED -> R.string.home_filter_finished
+            BookStatus.DID_NOT_FINISH -> R.string.home_filter_dnf
+        }
+    )
     Column(
         modifier = modifier
             .width(width)
@@ -69,7 +78,7 @@ fun PulledBook(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            text = stringResource(R.string.home_filter_reading).uppercase(),
+            text = statusLabel.uppercase(),
             color = ink.copy(alpha = 0.72f),
             style = MaterialTheme.typography.labelSmall
         )
