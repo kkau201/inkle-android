@@ -12,7 +12,7 @@ internal enum class ShelfFilter {
 }
 
 internal enum class ShelfSort {
-    Default, RecentlyRead, Title, Author, HighestRated, Shortest, Longest
+    RecentlyRead, Title, Author, HighestRated, Shortest, Longest
 }
 
 internal const val TOP_RATED_MIN_RATING = 4.0
@@ -48,7 +48,7 @@ internal fun hasDidNotFinish(books: List<MBook>): Boolean =
 internal fun filterAndSortShelf(
     books: List<MBook>,
     filter: ShelfFilter,
-    sort: ShelfSort = ShelfSort.Default,
+    sort: ShelfSort = ShelfSort.RecentlyRead,
     query: String = "",
     finishedYear: Int? = null,
     topRatedOnly: Boolean = false,
@@ -80,10 +80,10 @@ internal fun filterAndSortShelf(
 }
 
 private fun sortShelf(books: List<MBook>, sort: ShelfSort): List<MBook> = when (sort) {
-    ShelfSort.Default -> books
     ShelfSort.RecentlyRead -> books.withIndex()
         .sortedWith(
-            compareByDescending<IndexedValue<MBook>> { it.value.lastActivitySeconds() != null }
+            compareByDescending<IndexedValue<MBook>> { it.value.bookStatus == BookStatus.READING }
+                .thenByDescending { it.value.lastActivitySeconds() != null }
                 .thenByDescending { it.value.lastActivitySeconds() ?: Long.MIN_VALUE }
                 .thenBy { it.index }
         )

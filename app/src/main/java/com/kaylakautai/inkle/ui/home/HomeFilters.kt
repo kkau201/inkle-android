@@ -286,7 +286,7 @@ internal fun ShelfSortMenu(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val active = selected != ShelfSort.Default
+    val active = selected != ShelfSort.RecentlyRead
     val tint = if (active) Ink else Muted
     Box(modifier = modifier) {
         Row(
@@ -356,7 +356,6 @@ private fun ShelfFilter.label(): String = when (this) {
 
 @Composable
 private fun ShelfSort.label(): String = when (this) {
-    ShelfSort.Default -> stringResource(R.string.home_sort_default)
     ShelfSort.RecentlyRead -> stringResource(R.string.home_sort_recent)
     ShelfSort.Title -> stringResource(R.string.home_sort_title)
     ShelfSort.Author -> stringResource(R.string.home_sort_author)

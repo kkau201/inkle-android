@@ -45,7 +45,7 @@ fun HomeContent(
     onRecapPromptDismiss: () -> Unit = {}
 ) {
     var filterName by rememberSaveable { mutableStateOf(ShelfFilter.All.name) }
-    var sortName by rememberSaveable { mutableStateOf(ShelfSort.Default.name) }
+    var sortName by rememberSaveable { mutableStateOf(ShelfSort.RecentlyRead.name) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedYear by rememberSaveable { mutableStateOf<Int?>(null) }

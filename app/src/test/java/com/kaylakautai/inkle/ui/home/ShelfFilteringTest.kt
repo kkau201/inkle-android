@@ -131,7 +131,7 @@ class ShelfFilteringTest {
             topRatedOnly = true,
             zone = utc
         )
-        assertEquals(allBooks, all)
+        assertEquals(allBooks.toSet(), all.toSet())
     }
 
     @Test
@@ -151,10 +151,16 @@ class ShelfFilteringTest {
     }
 
     @Test
-    fun filterAndSortShelf_sortsByRecentlyReadWithUnstartedLast() {
-        val sorted = filterAndSortShelf(allBooks, ShelfFilter.All, sort = ShelfSort.RecentlyRead)
+    fun filterAndSortShelf_defaultsToReadingFirstThenRecentlyReadWithUnstartedLast() {
+        val olderReading = MBook(
+            id = "older-reading",
+            title = "Middlemarch",
+            authors = listOf("George Eliot"),
+            startedReading = ts("2025-01-01T12:00:00Z")
+        )
+        val sorted = filterAndSortShelf(allBooks + olderReading, ShelfFilter.All)
         assertEquals(
-            listOf(reading, finished2026FiveStar, finished2025FourStar, finished2025LowRating, wantToRead),
+            listOf(reading, olderReading, finished2026FiveStar, finished2025FourStar, finished2025LowRating, wantToRead),
             sorted
         )
     }
