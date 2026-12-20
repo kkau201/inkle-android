@@ -29,6 +29,7 @@ import com.kaylakautai.inkle.ui.details.update.todaySessionParts
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -41,6 +42,7 @@ class SessionViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val celebrations: StampCelebrations,
     private val clock: Clock,
+    private val pendingSessionLog: PendingSessionLog,
     services: ViewModelServices
 ) : BaseViewModel(services), DefaultLifecycleObserver {
 
@@ -64,6 +66,7 @@ class SessionViewModel @Inject constructor(
                     state.copy(sessions = sessions).withShelf(books)
                         .copy(booksLoaded = true, loadFailed = false)
                 }
+                applyPendingSessionLog()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -90,10 +93,24 @@ class SessionViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch {
+            pendingSessionLog.requestedBookId.filterNotNull().collect {
+                applyPendingSessionLog()
+            }
+        }
     }
 
-    fun onStartLog() {
+    private fun applyPendingSessionLog() {
+        val bookId = pendingSessionLog.requestedBookId.value ?: return
+        if (!uiState.value.booksLoaded) return
+        pendingSessionLog.clear()
+        if (uiState.value.books.none { it.shelfId() == bookId }) return
+        onStartLog(bookId)
+    }
+
+    fun onStartLog(bookId: String? = null) {
         uiState.update { state ->
+            val targetId = bookId ?: state.selectedBookId
             state.withToday(clock).copy(
                 logging = true,
                 changingDate = false,
@@ -102,7 +119,7 @@ class SessionViewModel @Inject constructor(
                 bookError = false,
                 pagesError = null,
                 dateError = false,
-                selectedBookId = state.selectedBookId?.takeIf { id ->
+                selectedBookId = targetId?.takeIf { id ->
                     state.books.any { it.shelfId() == id }
                 } ?: state.books.firstOrNull()?.shelfId()
             ).withUsableLogBy()

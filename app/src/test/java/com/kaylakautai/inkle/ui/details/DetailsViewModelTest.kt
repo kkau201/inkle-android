@@ -21,6 +21,9 @@ import com.kaylakautai.inkle.testing.TestData.datedFinishedBook
 import com.kaylakautai.inkle.testing.TestData.unsavedBook
 import com.kaylakautai.inkle.testing.fakeContext
 import com.kaylakautai.inkle.testing.str
+import com.kaylakautai.inkle.ui.dashboard.DashboardTab
+import com.kaylakautai.inkle.ui.dashboard.PendingDashboardTab
+import com.kaylakautai.inkle.ui.session.PendingSessionLog
 import com.kaylakautai.inkle.ui.session.readingPlace
 import com.kaylakautai.inkle.ui.stamps.StampCelebrations
 import com.kaylakautai.inkle.model.BookStatus
@@ -49,6 +52,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
     private val connectivity = FakeConnectivityObserver()
     private val clock = FakeClock()
     private val celebrations = StampCelebrations(clock)
+    private val pendingTab = PendingDashboardTab()
+    private val pendingSessionLog = PendingSessionLog()
     private lateinit var viewModel: DetailsViewModel
 
     private val state get() = viewModel.uiState.value
@@ -79,6 +84,8 @@ class DetailsViewModelTest : BaseViewModelTest() {
             connectivity,
             celebrations,
             clock,
+            pendingTab,
+            pendingSessionLog,
             Details(googleBookId),
             services()
         )
@@ -778,6 +785,30 @@ class DetailsViewModelTest : BaseViewModelTest() {
 
         assertEquals(str(R.string.update_book_error), appUi.toastFlow.value)
         assertEquals(BookStatus.READING, state.savedBook?.bookStatus)
+    }
+
+    @Test
+    fun onLogSessionClick_forReadingBook_requestsSessionTabAndBookLogAndGoesBack() = runTest {
+        collectNavigation()
+        open(TestData.readingBook.googleBookId!!)
+
+        viewModel.onLogSessionClick()
+
+        assertEquals(DashboardTab.Session, pendingTab.requested.value)
+        assertEquals(TestData.readingBook.googleBookId, pendingSessionLog.requestedBookId.value)
+        assertEquals(listOf(NavigateBack), navigationEvents)
+    }
+
+    @Test
+    fun onLogSessionClick_forNonReadingBook_doesNothing() = runTest {
+        collectNavigation()
+        open(datedFinishedBook.googleBookId!!)
+
+        viewModel.onLogSessionClick()
+
+        assertNull(pendingTab.requested.value)
+        assertNull(pendingSessionLog.requestedBookId.value)
+        assertTrue(navigationEvents.isEmpty())
     }
 
     // endregion

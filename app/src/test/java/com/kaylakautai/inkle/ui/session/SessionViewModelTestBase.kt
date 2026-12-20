@@ -40,6 +40,7 @@ abstract class SessionViewModelTestBase : BaseViewModelTest() {
     }
     protected val clock = FakeClock()
     protected val celebrations = StampCelebrations(clock)
+    protected val pendingSessionLog = PendingSessionLog()
     protected lateinit var viewModel: SessionViewModel
 
     protected val state get() = viewModel.uiState.value
@@ -66,6 +67,7 @@ abstract class SessionViewModelTestBase : BaseViewModelTest() {
             authRepository,
             celebrations,
             clock,
+            pendingSessionLog,
             services()
         )
     }

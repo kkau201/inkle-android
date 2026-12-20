@@ -42,6 +42,7 @@ import coil.request.ImageRequest
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.ui.components.BookTags
+import com.kaylakautai.inkle.ui.components.InkleButton
 import com.kaylakautai.inkle.ui.components.OutlineStar
 import com.kaylakautai.inkle.ui.components.shelfKey
 import com.kaylakautai.inkle.ui.components.shelfSwatches
@@ -90,6 +91,7 @@ fun DetailsScreenContent(
     savedBook: MBook?,
     onStatusClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLogSessionClick: () -> Unit = {},
     showingShelfCopy: Boolean = false,
     readingPlace: Int = 0,
     finishedDateLabel: String? = null
@@ -114,7 +116,8 @@ fun DetailsScreenContent(
                 pageCount = shelf.pageCount?.takeIf { it > 0 } ?: book.pageCount?.takeIf { it > 0 },
                 place = readingPlace,
                 finishedDate = finishedDateLabel,
-                onStatusClick = onStatusClick
+                onStatusClick = onStatusClick,
+                onLogSessionClick = onLogSessionClick
             )
         }
         book.description?.takeIf { it.isNotBlank() }?.let { description ->
@@ -224,7 +227,8 @@ private fun YourShelfCard(
     pageCount: Int?,
     place: Int,
     finishedDate: String?,
-    onStatusClick: () -> Unit
+    onStatusClick: () -> Unit,
+    onLogSessionClick: () -> Unit
 ) {
     val status = book.bookStatus
     val rating = book.shelfRating()
@@ -264,6 +268,13 @@ private fun YourShelfCard(
         }
         if (status != BookStatus.LIBRARY && (place > 0 || status == BookStatus.READING)) {
             ShelfProgress(place = place, total = pageCount)
+        }
+        if (status == BookStatus.READING) {
+            InkleButton(
+                text = stringResource(R.string.session_log),
+                onClick = onLogSessionClick,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         if (rating != null) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

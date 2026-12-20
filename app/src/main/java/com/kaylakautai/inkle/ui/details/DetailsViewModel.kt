@@ -28,7 +28,11 @@ import com.kaylakautai.inkle.ui.details.update.FinishedOn
 import com.kaylakautai.inkle.ui.details.update.finishedDateLabel
 import com.kaylakautai.inkle.ui.details.update.finishedParts
 import com.kaylakautai.inkle.model.StoredBook
+import com.kaylakautai.inkle.ui.dashboard.DashboardTab
+import com.kaylakautai.inkle.ui.dashboard.PendingDashboardTab
+import com.kaylakautai.inkle.ui.session.PendingSessionLog
 import com.kaylakautai.inkle.ui.session.readingPlace
+import com.kaylakautai.inkle.ui.session.shelfId
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -51,6 +55,8 @@ class DetailsViewModel @AssistedInject constructor(
     private val connectivity: ConnectivityObserver,
     private val celebrations: StampCelebrations,
     private val clock: Clock,
+    private val pendingTab: PendingDashboardTab,
+    private val pendingSessionLog: PendingSessionLog,
     /** The book this screen is for: the route it was opened with. */
     @Assisted private val args: Details,
     services: ViewModelServices
@@ -337,6 +343,16 @@ class DetailsViewModel @AssistedInject constructor(
                 showToast(getString(R.string.book_remove_error))
             }
         }
+    }
+
+    /** Switches to the Sessions tab with this book selected and the log dialog open. */
+    fun onLogSessionClick() {
+        val saved = uiState.value.savedBook ?: return
+        if (saved.bookStatus != BookStatus.READING) return
+        val shelfId = saved.shelfId() ?: return
+        pendingSessionLog.request(shelfId)
+        pendingTab.request(DashboardTab.Session)
+        navigateBack()
     }
 
     fun navToUpdateScreen() {

@@ -242,5 +242,28 @@ class SessionViewModelLoadTest : SessionViewModelTestBase() {
         assertTrue(state.books.isEmpty())
     }
 
+    @Test
+    fun pendingSessionLog_requestedBeforeLoad_selectsBookAndOpensLogOnLoad() = runTest {
+        pendingSessionLog.request(TestData.otherReadingBook.googleBookId!!)
+
+        viewModel.onLoad()
+
+        assertEquals(TestData.otherReadingBook.googleBookId, state.selectedBookId)
+        assertTrue(state.logging)
+        assertNull(pendingSessionLog.requestedBookId.value)
+    }
+
+    @Test
+    fun pendingSessionLog_requestedAfterLoad_selectsBookAndOpensLogImmediately() = runTest {
+        viewModel.onLoad()
+        assertFalse(state.logging)
+
+        pendingSessionLog.request(TestData.otherReadingBook.googleBookId!!)
+
+        assertEquals(TestData.otherReadingBook.googleBookId, state.selectedBookId)
+        assertTrue(state.logging)
+        assertNull(pendingSessionLog.requestedBookId.value)
+    }
+
     // endregion
 }
