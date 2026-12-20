@@ -31,6 +31,7 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.BookStatus
+import com.kaylakautai.inkle.settings.WeekStart
 import com.kaylakautai.inkle.ui.session.WeeklyDayStatus
 import com.kaylakautai.inkle.ui.session.weeklyReadingStatus
 import com.kaylakautai.inkle.ui.theme.CardBackground
@@ -44,6 +45,7 @@ import com.kaylakautai.inkle.ui.theme.OnInk
 internal fun ReadingSummary(
     books: List<MBook>,
     sessions: List<MSession> = emptyList(),
+    weekStart: WeekStart = WeekStart.MONDAY,
     onRecapClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -69,7 +71,7 @@ internal fun ReadingSummary(
                 )
             }
             HorizontalDivider(color = Cover.copy(alpha = 0.5f))
-            WeeklyReadingContent(sessions = sessions)
+            WeeklyReadingContent(sessions = sessions, weekStart = weekStart)
             HorizontalDivider(color = Cover.copy(alpha = 0.5f))
             Row(
                 modifier = Modifier
@@ -96,8 +98,8 @@ internal fun ReadingSummary(
 }
 
 @Composable
-private fun WeeklyReadingContent(sessions: List<MSession>) {
-    val statusList = sessions.weeklyReadingStatus()
+private fun WeeklyReadingContent(sessions: List<MSession>, weekStart: WeekStart) {
+    val statusList = sessions.weeklyReadingStatus(firstDayOfWeek = weekStart.dayOfWeek)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = stringResource(R.string.habit_weekly_activity),

@@ -7,6 +7,7 @@ import com.kaylakautai.inkle.reminder.ReminderSetting
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.DayOfWeek
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,6 +33,21 @@ enum class ThemePreference(
     }
 }
 
+/** Which day the reading week starts on, for the Profile strip and home screen widget. */
+enum class WeekStart(
+    /** How it's written in the saved settings. Fixed, so a rename can't lose anyone's choice. */
+    val key: String,
+    val dayOfWeek: DayOfWeek
+) {
+    MONDAY("monday", DayOfWeek.MONDAY),
+    SUNDAY("sunday", DayOfWeek.SUNDAY);
+
+    companion object {
+        /** The choice saved as [key]; Monday for none or one this version doesn't know. */
+        fun fromKey(key: String?): WeekStart = entries.firstOrNull { it.key == key } ?: MONDAY
+    }
+}
+
 /**
  * What the reader has chosen in Settings, kept on the device. Settings are about this phone (the
  * app backs nothing up), so they aren't in Firestore. Exposed as flows, so a change shows at once
@@ -52,6 +68,9 @@ class AppSettings(private val prefs: SharedPreferences) {
 
     val aiSummariesEnabled: StateFlow<Boolean>
         field = MutableStateFlow(prefs.getBoolean(KEY_AI_SUMMARIES, true))
+
+    val weekStart: StateFlow<WeekStart>
+        field = MutableStateFlow(WeekStart.fromKey(prefs.getString(KEY_WEEK_START, null)))
 
     fun setThemePreference(preference: ThemePreference) {
         prefs.edit { putString(KEY_THEME, preference.key) }
@@ -78,6 +97,11 @@ class AppSettings(private val prefs: SharedPreferences) {
         aiSummariesEnabled.value = enabled
     }
 
+    fun setWeekStart(weekStart: WeekStart) {
+        prefs.edit { putString(KEY_WEEK_START, weekStart.key) }
+        this.weekStart.value = weekStart
+    }
+
     private fun loadReminder(): ReminderSetting = ReminderSetting.fromStored(
         enabled = prefs.getBoolean(KEY_REMINDER_ENABLED, false),
         hour = prefs.getInt(KEY_REMINDER_HOUR, ReminderSetting.DEFAULT_HOUR),
@@ -91,5 +115,6 @@ class AppSettings(private val prefs: SharedPreferences) {
         const val KEY_REMINDER_HOUR = "reminder_hour"
         const val KEY_REMINDER_MINUTE = "reminder_minute"
         const val KEY_AI_SUMMARIES = "ai_summaries"
+        const val KEY_WEEK_START = "week_start"
     }
 }

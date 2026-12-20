@@ -44,6 +44,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.kaylakautai.inkle.MainActivity
 import com.kaylakautai.inkle.R
+import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.ui.dashboard.DashboardTab
 import com.kaylakautai.inkle.ui.dashboard.EXTRA_OPEN_TAB
 import com.kaylakautai.inkle.ui.dashboard.linkKey
@@ -102,8 +103,9 @@ class ReadingWidget : GlanceAppWidget() {
             // A redraw changes the revision (see [refreshReadingWidgets]), which recomposes this.
             val revision = currentState<Preferences>()[RevisionKey]
             val snapshot = remember(revision) { store.load() }
+            val weekStart = remember(revision) { AppSettings(context).weekStart.value.dayOfWeek }
             val today = remember(revision) { LocalDate.now() }
-            ReadingWidgetContent(context, snapshot, today)
+            ReadingWidgetContent(context, snapshot, today, weekStart)
         }
     }
 }
@@ -129,7 +131,12 @@ private fun sessionIntent(context: Context): Intent =
     Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_TAB, DashboardTab.Session.linkKey())
 
 @Composable
-private fun ReadingWidgetContent(context: Context, snapshot: WidgetSnapshot, today: LocalDate) {
+private fun ReadingWidgetContent(
+    context: Context,
+    snapshot: WidgetSnapshot,
+    today: LocalDate,
+    firstDayOfWeek: DayOfWeek
+) {
     val height = LocalSize.current.height
     val showLetters = height >= LettersMinHeight
     val showFooter = height >= FooterMinHeight
@@ -181,7 +188,7 @@ private fun ReadingWidgetContent(context: Context, snapshot: WidgetSnapshot, tod
             modifier = GlanceModifier.fillMaxWidth().padding(top = if (showLetters) 10.dp else 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            snapshot.week(today).forEach { day -> DayColumn(context, day, showLetters) }
+            snapshot.week(today, firstDayOfWeek).forEach { day -> DayColumn(context, day, showLetters) }
         }
         if (showFooter) {
             Text(

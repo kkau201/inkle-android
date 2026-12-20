@@ -4,6 +4,8 @@ import com.google.firebase.Timestamp
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.MUser
 import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.settings.AppSettings
+import com.kaylakautai.inkle.settings.WeekStart
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.testing.MainDispatcherRule
@@ -39,11 +41,13 @@ class ReadingWidgetUpdaterTest {
         coEvery { it.fetchSessions(any()) } returns emptyList()
     }
     private val store = ReadingWidgetStore(FakeSharedPreferences())
+    private val appSettings = AppSettings(FakeSharedPreferences())
     private var redraws = 0
 
     private fun startUpdater() = ReadingWidgetUpdater(
         fireRepository,
         store,
+        appSettings,
         clock,
         TestDispatcherProvider(mainDispatcherRule.testDispatcher)
     ) { redraws++ }.also { it.start() }
@@ -58,6 +62,15 @@ class ReadingWidgetUpdaterTest {
         // A cold start looks like no user for a moment; it must not wipe what the widget shows.
         assertEquals(WidgetSnapshot.SignedOut, store.load())
         assertEquals(0, redraws)
+    }
+
+    @Test
+    fun changingStartOfWeekInSettings_redrawsTheWidget() {
+        startUpdater()
+
+        appSettings.setWeekStart(WeekStart.SUNDAY)
+
+        assertEquals(1, redraws)
     }
 
     @Test

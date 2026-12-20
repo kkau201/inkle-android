@@ -15,6 +15,7 @@ import com.kaylakautai.inkle.reminder.ReminderSetting
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.settings.ThemePreference
+import com.kaylakautai.inkle.settings.WeekStart
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeSharedPreferences
@@ -220,6 +221,48 @@ class SettingsViewModelTest : BaseViewModelTest() {
 
         assertTrue(viewModel.uiState.value.aiSummariesEnabled)
         assertTrue(AppSettings(prefs).aiSummariesEnabled.value)
+    }
+
+    // endregion
+
+    // region Start of week
+
+    @Test
+    fun weekStart_startsWithWhatIsSaved() {
+        settings.setWeekStart(WeekStart.SUNDAY)
+
+        assertEquals(WeekStart.SUNDAY, viewModel().uiState.value.weekStart)
+    }
+
+    @Test
+    fun weekStart_dialogOffersMondayAndSunday_andPickingOneSavesAndDismisses() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onWeekStartClick()
+
+        assertEquals(str(R.string.settings_week_start_title), dialog().title)
+        assertEquals(
+            listOf(str(R.string.settings_week_start_monday), str(R.string.settings_week_start_sunday)),
+            dialog().choices.map { it.text }
+        )
+        assertEquals(listOf(true, false), dialog().choices.map { it.selected })
+
+        dialog().choices[1].onClick()
+
+        assertNull(appUi.dialogFlow.value)
+        assertEquals(WeekStart.SUNDAY, viewModel.uiState.value.weekStart)
+        assertEquals(WeekStart.SUNDAY, AppSettings(prefs).weekStart.value)
+    }
+
+    @Test
+    fun weekStart_dismissingDialog_leavesChoiceUnchanged() = runTest {
+        val viewModel = viewModel()
+        viewModel.onWeekStartClick()
+
+        dialog().onDismissRequest!!()
+
+        assertNull(appUi.dialogFlow.value)
+        assertEquals(WeekStart.MONDAY, viewModel.uiState.value.weekStart)
     }
 
     // endregion

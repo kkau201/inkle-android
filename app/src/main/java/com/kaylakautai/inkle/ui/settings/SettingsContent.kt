@@ -32,6 +32,7 @@ import com.kaylakautai.inkle.common.DebugFlag
 import com.kaylakautai.inkle.reminder.ReminderSetting
 import com.kaylakautai.inkle.reminder.formatReminderTime
 import com.kaylakautai.inkle.settings.ThemePreference
+import com.kaylakautai.inkle.settings.WeekStart
 import com.kaylakautai.inkle.ui.components.InkleDropdownMenu
 import com.kaylakautai.inkle.ui.components.InkleMenuItem
 import com.kaylakautai.inkle.ui.theme.AppTheme
@@ -45,6 +46,7 @@ fun SettingsContent(
     onReminderToggle: (Boolean) -> Unit,
     onReminderTimeClick: () -> Unit,
     onAiSummariesToggle: (Boolean) -> Unit,
+    onWeekStartClick: () -> Unit,
     onExportClick: () -> Unit,
     onAccountClick: () -> Unit,
     onPrivacyPolicyClick: () -> Unit,
@@ -89,6 +91,11 @@ fun SettingsContent(
                 checked = state.aiSummariesEnabled,
                 onCheckedChange = onAiSummariesToggle
             )
+            SettingsRow(
+                title = stringResource(R.string.settings_week_start_title),
+                supporting = stringResource(state.weekStart.labelRes()),
+                onClick = onWeekStartClick
+            )
         }
         SettingsSection(title = stringResource(R.string.settings_data)) {
             SettingsRow(
@@ -126,6 +133,12 @@ private fun ThemePreference.labelRes(): Int = when (this) {
     ThemePreference.SYSTEM -> R.string.settings_theme_system
     ThemePreference.LIGHT -> R.string.settings_theme_light
     ThemePreference.DARK -> R.string.settings_theme_dark
+}
+
+@StringRes
+private fun WeekStart.labelRes(): Int = when (this) {
+    WeekStart.MONDAY -> R.string.settings_week_start_monday
+    WeekStart.SUNDAY -> R.string.settings_week_start_sunday
 }
 
 /**
@@ -195,6 +208,7 @@ private fun SettingsContentPreview() {
             onReminderToggle = {},
             onReminderTimeClick = {},
             onAiSummariesToggle = {},
+            onWeekStartClick = {},
             onExportClick = {},
             onAccountClick = {},
             onPrivacyPolicyClick = {},

@@ -20,6 +20,9 @@ import com.kaylakautai.inkle.model.READING_GOAL
 import com.kaylakautai.inkle.model.REWARD
 import com.kaylakautai.inkle.model.REWARD_YEAR
 import com.kaylakautai.inkle.model.TextLimits
+import com.kaylakautai.inkle.settings.AppSettings
+import com.kaylakautai.inkle.settings.WeekStart
+import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.testing.str
 import io.mockk.verify
 import java.util.Calendar
@@ -37,6 +40,7 @@ class UserViewModelProfileTest : BaseViewModelTest() {
     private val authRepository = FakeAuthRepository().apply { current = TestData.authUser }
     private val firestore = FakeFirestore(currentUserId = { authRepository.currentUserId })
     private val fireRepository = firestore.repository
+    private val appSettings = AppSettings(FakeSharedPreferences())
     private val clock = FakeClock()
     private lateinit var viewModel: UserViewModel
 
@@ -50,9 +54,19 @@ class UserViewModelProfileTest : BaseViewModelTest() {
         viewModel = UserViewModel(
             fireRepository,
             authRepository,
+            appSettings,
             clock,
             services()
         )
+    }
+
+    @Test
+    fun weekStart_followsSettings() {
+        assertEquals(WeekStart.MONDAY, state.weekStart)
+
+        appSettings.setWeekStart(WeekStart.SUNDAY)
+
+        assertEquals(WeekStart.SUNDAY, state.weekStart)
     }
 
     // region Loading

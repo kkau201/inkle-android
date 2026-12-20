@@ -16,6 +16,8 @@ import com.kaylakautai.inkle.reminder.ReadingReminderScheduler
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.settings.ThemePreference
+import com.kaylakautai.inkle.settings.WeekStart
+import com.kaylakautai.inkle.ui.components.DialogChoice
 import com.kaylakautai.inkle.ui.components.DialogState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,7 +46,8 @@ class SettingsViewModel @Inject constructor(
             SettingsUiState(
                 theme = appSettings.themePreference.value,
                 reminder = appSettings.reminder.value,
-                aiSummariesEnabled = appSettings.aiSummariesEnabled.value
+                aiSummariesEnabled = appSettings.aiSummariesEnabled.value,
+                weekStart = appSettings.weekStart.value
             )
         )
 
@@ -59,6 +62,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             appSettings.aiSummariesEnabled.collect { enabled ->
                 uiState.update { it.copy(aiSummariesEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            appSettings.weekStart.collect { weekStart ->
+                uiState.update { it.copy(weekStart = weekStart) }
             }
         }
     }
@@ -131,6 +139,33 @@ class SettingsViewModel @Inject constructor(
     /** Turns AI chapter summaries on or off; takes effect straight away on the Session screen. */
     fun onAiSummariesToggled(enabled: Boolean) {
         appSettings.setAiSummariesEnabled(enabled)
+    }
+
+    /** Asks whether the reading week should start on Monday or Sunday. */
+    fun onWeekStartClick() {
+        val current = uiState.value.weekStart
+        showDialog(
+            DialogState(
+                title = getString(R.string.settings_week_start_title),
+                message = getString(R.string.settings_week_start_message),
+                choices = WeekStart.entries.map { option ->
+                    DialogChoice(
+                        text = getString(
+                            when (option) {
+                                WeekStart.MONDAY -> R.string.settings_week_start_monday
+                                WeekStart.SUNDAY -> R.string.settings_week_start_sunday
+                            }
+                        ),
+                        selected = option == current,
+                        onClick = {
+                            appSettings.setWeekStart(option)
+                            dismissDialog()
+                        }
+                    )
+                },
+                onDismissRequest = { dismissDialog() }
+            )
+        )
     }
 
     fun onAccountClick() = navigate(NavigateTo(Account))

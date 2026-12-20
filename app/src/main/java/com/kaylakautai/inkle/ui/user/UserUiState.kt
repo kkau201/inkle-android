@@ -3,6 +3,7 @@ package com.kaylakautai.inkle.ui.user
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
 import com.kaylakautai.inkle.model.MUser
+import com.kaylakautai.inkle.settings.WeekStart
 
 data class UserUiState(
     val user: MUser? = null,
@@ -10,6 +11,8 @@ data class UserUiState(
     val year: Int = 0,
     val books: List<MBook> = emptyList(),
     val sessions: List<MSession> = emptyList(),
+    /** Which day the weekly reading strip starts on. */
+    val weekStart: WeekStart = WeekStart.MONDAY,
     /** True when the saved books couldn't be loaded, so [books] being empty isn't real. */
     val booksFailed: Boolean = false,
     /** True once the saved books have loaded, so [books] being empty is real. */

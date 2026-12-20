@@ -200,25 +200,30 @@ internal data class WeeklyDayStatus(
     val isFuture: Boolean
 )
 
-/** Returns status for each day of the current week (Monday through Sunday) containing [today]. */
+/** Returns status for each day of the current week containing [today], starting on [firstDayOfWeek]. */
 internal fun List<MSession>.weeklyReadingStatus(
     today: LocalDate = LocalDate.now(),
-    zone: ZoneId = ZoneId.systemDefault()
+    zone: ZoneId = ZoneId.systemDefault(),
+    firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY
 ): List<WeeklyDayStatus> {
     val readDates = mapNotNull { session ->
         session.readAt?.let { Instant.ofEpochSecond(it.seconds).atZone(zone).toLocalDate() }
     }.toSet()
-    return weeklyStatusFor(readDates, today)
+    return weeklyStatusFor(readDates, today, firstDayOfWeek)
 }
 
 /**
  * The same week from just the days something was read, for callers that don't have the sessions
  * (the home screen widget keeps only the days).
  */
-internal fun weeklyStatusFor(readDates: Set<LocalDate>, today: LocalDate): List<WeeklyDayStatus> {
-    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+internal fun weeklyStatusFor(
+    readDates: Set<LocalDate>,
+    today: LocalDate,
+    firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY
+): List<WeeklyDayStatus> {
+    val start = today.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
     return (0..6).map { offset ->
-        val date = monday.plusDays(offset.toLong())
+        val date = start.plusDays(offset.toLong())
         WeeklyDayStatus(
             dayOfWeek = date.dayOfWeek,
             date = date,

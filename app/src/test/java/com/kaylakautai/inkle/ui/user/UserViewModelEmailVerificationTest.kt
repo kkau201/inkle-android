@@ -3,9 +3,11 @@ package com.kaylakautai.inkle.ui.user
 import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.auth.EmailVerificationStatus
 import com.kaylakautai.inkle.auth.FakeAuthRepository
+import com.kaylakautai.inkle.settings.AppSettings
 import com.kaylakautai.inkle.testing.BaseViewModelTest
 import com.kaylakautai.inkle.testing.FakeClock
 import com.kaylakautai.inkle.testing.FakeFirestore
+import com.kaylakautai.inkle.testing.FakeSharedPreferences
 import com.kaylakautai.inkle.testing.TestData
 import com.kaylakautai.inkle.testing.str
 import kotlinx.coroutines.test.runTest
@@ -27,7 +29,13 @@ class UserViewModelEmailVerificationTest : BaseViewModelTest() {
 
     @Before
     fun setUp() {
-        viewModel = UserViewModel(fireRepository, authRepository, FakeClock(), services())
+        viewModel = UserViewModel(
+            fireRepository,
+            authRepository,
+            AppSettings(FakeSharedPreferences()),
+            FakeClock(),
+            services()
+        )
     }
 
     @Test

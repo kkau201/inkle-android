@@ -178,6 +178,10 @@
     <string name="settings_reminder_time_title">Reminder time</string>
     <string name="settings_ai_summaries_title">AI chapter summaries</string>
     <string name="settings_ai_summaries_summary">Show the summarise button on books you’re reading</string>
+    <string name="settings_week_start_title">Start of week</string>
+    <string name="settings_week_start_message">Used for your weekly reading strip and home screen widget.</string>
+    <string name="settings_week_start_monday">Monday</string>
+    <string name="settings_week_start_sunday">Sunday</string>
     <string name="reminder_time_picker_title">Reminder time</string>
     <string name="reminder_time_picker_save">Save</string>
     <string name="reminder_time_picker_cancel">Cancel</string>

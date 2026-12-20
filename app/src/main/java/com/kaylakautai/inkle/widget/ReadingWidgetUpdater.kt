@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.kaylakautai.inkle.coroutines.CoroutineDispatcherProvider
 import com.kaylakautai.inkle.repo.FireRepository
+import com.kaylakautai.inkle.settings.AppSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -33,6 +35,7 @@ import javax.inject.Singleton
 class ReadingWidgetUpdater internal constructor(
     private val fireRepository: FireRepository,
     private val store: ReadingWidgetStore,
+    private val appSettings: AppSettings,
     private val clock: Clock,
     dispatchers: CoroutineDispatcherProvider,
     private val redrawWidget: suspend () -> Unit
@@ -42,10 +45,11 @@ class ReadingWidgetUpdater internal constructor(
     constructor(
         fireRepository: FireRepository,
         store: ReadingWidgetStore,
+        appSettings: AppSettings,
         clock: Clock,
         dispatchers: CoroutineDispatcherProvider,
         @ApplicationContext context: Context
-    ) : this(fireRepository, store, clock, dispatchers, { refreshReadingWidgets(context) })
+    ) : this(fireRepository, store, appSettings, clock, dispatchers, { refreshReadingWidgets(context) })
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.getDefault())
     private var started = false
@@ -101,6 +105,10 @@ class ReadingWidgetUpdater internal constructor(
                     store.save(snapshot, LocalDate.now(clock))
                     redrawWidget()
                 }
+        }
+        scope.launch {
+            // Redraw straight away when the reader switches the start of the week in Settings.
+            appSettings.weekStart.drop(1).collect { redrawWidget() }
         }
     }
 

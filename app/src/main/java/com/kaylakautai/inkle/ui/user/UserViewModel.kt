@@ -23,6 +23,7 @@ import com.kaylakautai.inkle.nav.Settings
 import com.kaylakautai.inkle.nav.UpdateUser
 import com.kaylakautai.inkle.repo.FireRepository
 import com.kaylakautai.inkle.repo.getProfileOrThrow
+import com.kaylakautai.inkle.settings.AppSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,16 +38,27 @@ import kotlin.coroutines.cancellation.CancellationException
 class UserViewModel @Inject constructor(
     private val fireRepository: FireRepository,
     private val authRepository: AuthRepository,
+    private val appSettings: AppSettings,
     private val clock: Clock,
     services: ViewModelServices
 ) : BaseViewModel(services), DefaultLifecycleObserver {
     val uiState: StateFlow<UserUiState>
-        field: MutableStateFlow<UserUiState> = MutableStateFlow(UserUiState(year = clock.currentYear()))
+        field: MutableStateFlow<UserUiState> = MutableStateFlow(
+            UserUiState(year = clock.currentYear(), weekStart = appSettings.weekStart.value)
+        )
 
     private var isWatchingProfile = false
 
     /** "Not now" on the verify-email card hides it until the app is next opened. */
     private var verifyReminderDismissed = false
+
+    init {
+        viewModelScope.launch {
+            appSettings.weekStart.collect { weekStart ->
+                uiState.update { it.copy(weekStart = weekStart) }
+            }
+        }
+    }
 
     fun loadUser() {
         // Runs on every resume, so a link clicked in the email app is picked up on return.

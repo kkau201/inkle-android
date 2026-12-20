@@ -26,6 +26,7 @@ import com.kaylakautai.inkle.R
 import com.kaylakautai.inkle.model.DEFAULT_READING_GOAL
 import com.kaylakautai.inkle.model.MBook
 import com.kaylakautai.inkle.model.MSession
+import com.kaylakautai.inkle.settings.WeekStart
 import com.kaylakautai.inkle.ui.model.Avatar
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.CardBackground
@@ -45,6 +46,7 @@ fun UserContent(
     userAvatar: Avatar? = null,
     books: List<MBook> = emptyList(),
     sessions: List<MSession> = emptyList(),
+    weekStart: WeekStart = WeekStart.MONDAY,
     booksFailed: Boolean = false,
     booksLoaded: Boolean = true,
     onRetryBooks: () -> Unit = {},
@@ -108,6 +110,7 @@ fun UserContent(
             ReadingSummary(
                 books = books,
                 sessions = sessions,
+                weekStart = weekStart,
                 onRecapClick = onRecapClick,
                 modifier = Modifier.padding(horizontal = pagePadding)
             )

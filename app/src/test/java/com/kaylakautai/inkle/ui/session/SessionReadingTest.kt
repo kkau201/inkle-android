@@ -322,6 +322,40 @@ class SessionReadingTest {
         assertTrue(status[4].isFuture)
     }
 
+    @Test
+    fun weeklyReadingStatus_sundayStart_returnsSevenDaysSunThroughSat() {
+        // today is Thursday 2026-12-03; Sunday before it is 2026-11-29.
+        val sunday = LocalDate.of(2026, 11, 29)
+        val sessions = listOf(sessionAt(sunday), sessionAt(today))
+
+        val status = sessions.weeklyReadingStatus(today = today, zone = zone, firstDayOfWeek = DayOfWeek.SUNDAY)
+
+        assertEquals(7, status.size)
+        assertEquals(DayOfWeek.SUNDAY, status[0].dayOfWeek)
+        assertEquals(sunday, status[0].date)
+        assertTrue(status[0].hasRead)
+        assertEquals(DayOfWeek.SATURDAY, status[6].dayOfWeek)
+        assertTrue(status[4].isToday)
+        assertTrue(status[4].hasRead)
+        assertTrue(status[6].isFuture)
+    }
+
+    @Test
+    fun weeklyReadingStatus_sundayStart_whenTodayIsSunday_startsOnToday() {
+        val sunday = LocalDate.of(2026, 12, 6)
+
+        val status = listOf(sessionAt(sunday)).weeklyReadingStatus(
+            today = sunday,
+            zone = zone,
+            firstDayOfWeek = DayOfWeek.SUNDAY
+        )
+
+        assertEquals(sunday, status.first().date)
+        assertTrue(status.first().isToday)
+        assertTrue(status.first().hasRead)
+        assertEquals(DayOfWeek.SATURDAY, status.last().dayOfWeek)
+    }
+
     // endregion
 
     // region sessionsByDay

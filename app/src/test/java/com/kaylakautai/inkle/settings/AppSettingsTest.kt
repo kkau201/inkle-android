@@ -136,4 +136,36 @@ class AppSettingsTest {
     }
 
     // endregion
+
+    // region Start of week
+
+    @Test
+    fun weekStart_startsOnMonday() {
+        assertEquals(WeekStart.MONDAY, AppSettings(prefs).weekStart.value)
+    }
+
+    @Test
+    fun weekStart_changePersistsAndEmitsThroughTheFlow() {
+        val settings = AppSettings(prefs)
+
+        settings.setWeekStart(WeekStart.SUNDAY)
+
+        assertEquals(WeekStart.SUNDAY, settings.weekStart.value)
+        assertEquals(WeekStart.SUNDAY, AppSettings(prefs).weekStart.value)
+    }
+
+    @Test
+    fun weekStart_savedAsSomethingUnknown_fallsBackToMonday() {
+        prefs.edit().putString("week_start", "friday").commit()
+
+        assertEquals(WeekStart.MONDAY, AppSettings(prefs).weekStart.value)
+    }
+
+    @Test
+    fun weekStart_keysRoundTrip_andAreStable() {
+        WeekStart.entries.forEach { assertEquals(it, WeekStart.fromKey(it.key)) }
+        assertEquals(listOf("monday", "sunday"), WeekStart.entries.map { it.key })
+    }
+
+    // endregion
 }

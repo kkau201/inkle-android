@@ -42,6 +42,7 @@ fun UserScreen(
             userAvatar = uiState.user?.avatar,
             books = uiState.books,
             sessions = uiState.sessions,
+            weekStart = uiState.weekStart,
             booksFailed = uiState.booksFailed,
             booksLoaded = uiState.booksLoaded,
             onRetryBooks = viewModel::onRetryBooksClick,

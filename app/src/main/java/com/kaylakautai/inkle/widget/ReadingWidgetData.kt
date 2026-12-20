@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import com.kaylakautai.inkle.ui.session.WeeklyDayStatus
 import com.kaylakautai.inkle.ui.session.weeklyStatusFor
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.DayOfWeek
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -21,8 +22,11 @@ data class WidgetSnapshot(
     val signedIn: Boolean,
     val readDays: Set<LocalDate>
 ) {
-    /** The week (Monday to Sunday) containing [today], each day marked read or not. */
-    internal fun week(today: LocalDate): List<WeeklyDayStatus> = weeklyStatusFor(readDays, today)
+    /** The week containing [today], starting on [firstDayOfWeek], each day marked read or not. */
+    internal fun week(
+        today: LocalDate,
+        firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY
+    ): List<WeeklyDayStatus> = weeklyStatusFor(readDays, today, firstDayOfWeek)
 
     /**
      * Days read in a row. Today counts when it's been read; if it hasn't yet, the streak is still

@@ -76,6 +76,18 @@ class ReadingWidgetDataTest {
         assertTrue(week.none { it.hasRead })
     }
 
+    @Test
+    fun week_whenStartingOnSunday_isSundayToSaturday() {
+        val sunday = LocalDate.of(2026, 12, 13)
+
+        val week = snapshot(sunday, today).week(today, firstDayOfWeek = DayOfWeek.SUNDAY)
+
+        assertEquals(DayOfWeek.SUNDAY, week.first().dayOfWeek)
+        assertEquals(DayOfWeek.SATURDAY, week.last().dayOfWeek)
+        assertEquals(listOf(true, false, false, true, false, false, false), week.map { it.hasRead })
+        assertEquals(listOf(false, false, false, true, false, false, false), week.map { it.isToday })
+    }
+
     // endregion
 
     // region Store
