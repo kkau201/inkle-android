@@ -52,6 +52,26 @@
     <string name="home_filter_want_to_read">Want to read</string>
     <string name="home_filter_reading">Reading</string>
     <string name="home_filter_finished">Finished</string>
+    <string name="home_filter_top_rated">★ 4+</string>
+    <string name="home_filter_year">Year</string>
+    <string name="home_filter_all_years">All years</string>
+    <string name="home_search_hint">Search your shelf</string>
+    <string name="home_search_open">Search your shelf</string>
+    <string name="home_search_close">Close shelf search</string>
+    <string name="home_search_clear">Clear search</string>
+    <string name="home_search_empty">No books match your search.</string>
+    <plurals name="home_search_matches">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <string name="home_sort">Sort</string>
+    <string name="home_sort_default">Default</string>
+    <string name="home_sort_recent">Recently read</string>
+    <string name="home_sort_title">Title (A–Z)</string>
+    <string name="home_sort_author">Author (A–Z)</string>
+    <string name="home_sort_rating">Highest rated</string>
+    <string name="home_sort_shortest">Shortest first</string>
+    <string name="home_sort_longest">Longest first</string>
     <string name="home_empty_title">Dust settled in</string>
     <string name="home_empty_body">Books you save will gather here.</string>
     <string name="home_filter_empty">Getting a wee bit dusty in here…</string>

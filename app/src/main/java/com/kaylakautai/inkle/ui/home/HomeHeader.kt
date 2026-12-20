@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,11 +24,14 @@ import com.kaylakautai.inkle.ui.components.LibraryPageTitle
 import com.kaylakautai.inkle.ui.theme.AppTheme
 import com.kaylakautai.inkle.ui.theme.Muted
 
-/** "Hello, name", the Library title and book count. */
+/** "Hello, name", the Library title, book count, and an optional shelf-search toggle. */
 @Composable
 internal fun HomeHeader(
     displayName: String?,
-    bookCount: Int
+    bookCount: Int,
+    showSearchAction: Boolean = false,
+    searchOpen: Boolean = false,
+    onSearchToggle: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -53,6 +61,17 @@ internal fun HomeHeader(
                 color = Muted,
                 style = MaterialTheme.typography.bodyLarge,
             )
+        }
+        if (showSearchAction) {
+            IconButton(onClick = onSearchToggle) {
+                Icon(
+                    imageVector = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+                    contentDescription = stringResource(
+                        if (searchOpen) R.string.home_search_close else R.string.home_search_open
+                    ),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
         }
     }
 }
